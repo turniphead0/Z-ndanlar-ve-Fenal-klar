@@ -21,6 +21,8 @@ const { kurProfil } = require("./profil");
 const { kurRozetler } = require("./rozetler");
 const { kurArama } = require("./arama");
 const { kurGizlilik, gizlilikKurallari } = require("./gizlilik");
+const { kurHatalar, olaganMi } = require("./hatalar");
+const { kurYonetim } = require("./yonetim");
 
 const WEB = path.join(__dirname, "..", "web");
 const ASSET_TYPES = /^(image\/|audio\/|video\/|application\/pdf$)/;
@@ -160,6 +162,9 @@ function createServer(opts = {}) {
   dosyalar.yerSusle = (uid, yer, y) => Object.assign(y, yedek.izin(uid, yer));
   // Gizlilik, engelleme, şikâyet, verilerimi indir, hesap silme (server/gizlilik.js).
   const gizlilik = kurGizlilik({ store, conns, roller, hesap, kurallar, dosyalar, bildirim, assetDir, dataDir, guvenlik: GUVENLIK, surum: require("../package.json").version });
+  // Hata kaydı: sunucuda ve tarayıcılarda oluşan hatalar (server/hatalar.js); yönetim paneli (server/yonetim.js).
+  const hatalar = kurHatalar({ dataDir, roller, store, kimlik: t => tokens.get(t) || null, ipOf });
+  const yonetim = kurYonetim({ store, conns, roller, hatalar, dosyalar, dataDir, assetDir, surum: require("../package.json").version });
   botlar = kurBotlar({ store, conns, roller, kartMasa, sohbeteYaz: (gid, by, text) => sohbeteYaz(gid, by, text), yapayZeka, gecikme: opts.botGecikme });
 
   /* ---------------- HTTP ---------------- */
@@ -280,6 +285,14 @@ function createServer(opts = {}) {
       if (hesap.http(req, res, p, send, ipOf)) return;
       // Bağlantı testi: sunucuya ulaşma süresini ve canlı bağlantıyı ölçer (sorun ararken).
       if (req.method === "GET" && (p === "/baglanti" || p === "/baglanti/")) return sunDosya(req, res, path.join(WEB, "baglanti", "index.html"), "text/html; charset=utf-8");
+      // Yönetim paneli (yalnızca adminler; sayfa herkese açılır ama işlemleri sunucu admin değilse reddeder).
+      if (req.method === "GET" && (p === "/yonetim" || p === "/yonetim/")) return sunDosya(req, res, path.join(WEB, "yonetim", "index.html"), "text/html; charset=utf-8");
+      if (req.method === "GET" && /^\/yonetim\/[a-z0-9-]+\.(js|css)$/.test(p)) {
+        const f = path.join(WEB, p);
+        if (!fs.existsSync(f)) return send(res, 404, { code: "not_found" });
+        return sunDosya(req, res, f, EXT_TYPES[path.extname(f)]);
+      }
+      if (hatalar.http(req, res, p, send)) return;
       // Profil sayfası: /profil (kendi profilin), /profil?kisi=<kimlik> ya da /profil?ad=<kullanıcı adı>
       if (req.method === "GET" && (p === "/profil" || p === "/profil/")) return sunDosya(req, res, path.join(WEB, "profil", "index.html"), "text/html; charset=utf-8");
       if (req.method === "GET" && /^\/profil\/[a-z0-9-]+\.(js|css)$/.test(p)) {
@@ -307,7 +320,7 @@ function createServer(opts = {}) {
         return send(res, 200, { ok: true });
       }
       send(res, 404, { code: "not_found" });
-    } catch (e) { console.error(e); send(res, 500, { code: "internal", message: "Sunucuda bir hata oldu" }); }
+    } catch (e) { hatalar.kaydet("sunucu", "http", e, { islem: req.method + " " + p, uid: authed(req) }); console.error(e); send(res, 500, { code: "internal", message: "Sunucuda bir hata oldu" }); }
   });
 
   function uploadAsset(req, res) {
@@ -387,7 +400,7 @@ function createServer(opts = {}) {
     ipSayac.set(ip, n);
     ws.canli = true; ws.on("pong", () => { ws.canli = true; });
     ws.once("close", () => { const k = (ipSayac.get(ip) || 1) - 1; if (k > 0) ipSayac.set(ip, k); else ipSayac.delete(ip); });
-    const c = { ws, uid: null, peer: rid(6), presence: {}, subs: new Map(), ai: new Map(), send: m => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); }, sendRaw: t => { if (ws.readyState === 1) ws.send(t); } };
+    const c = { ws, uid: null, peer: rid(6), baglandi: Date.now(), presence: {}, subs: new Map(), ai: new Map(), send: m => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); }, sendRaw: t => { if (ws.readyState === 1) ws.send(t); } };
     conns.add(c);
     ws.on("message", async raw => {
       let m; try { m = JSON.parse(raw); } catch { return; }
@@ -468,9 +481,15 @@ function createServer(opts = {}) {
             if (rozetler.OPS.has(m.op)) return reply(rozetler.op(c, m)); // profil rozetleri (server/rozetler.js)
             if (arama.OPS.has(m.op)) return reply(arama.op(c, m)); // genel arama, Ctrl+K (server/arama.js)
             if (gizlilik.OPS.has(m.op)) return reply(gizlilik.op(c, m)); // gizlilik, engel, şikâyet, KVKK (server/gizlilik.js)
+            if (yonetim.OPS.has(m.op)) return reply(yonetim.op(c, m)); // yönetim paneli (server/yonetim.js)
+            if (hatalar.OPS.has(m.op)) return reply(hatalar.op(c, m)); // hata kaydı (server/hatalar.js)
             return fail("unknown_op", "Bilinmeyen işlem: " + m.op);
         }
-      } catch (e) { fail(e.code || "internal", String(e.message || e)); }
+      } catch (e) {
+        // Oyuncuya gösterilen olağan hatalar (izin yok, bulunamadı…) değil, beklenmeyen hatalar kayda girer.
+        if (!olaganMi(e)) { hatalar.kaydet("sunucu", "islem", e, { uid: c.uid, islem: m.op }); console.error("[" + m.op + "]", e); }
+        fail(e.code || "internal", String(e.message || e));
+      }
     });
     ws.on("close", () => {
       conns.delete(c);
@@ -489,6 +508,9 @@ function createServer(opts = {}) {
     if (hesapModu === "zorunlu" && !hesapli) return fail("login_required", "Kullanıcı adın ve şifrenle giriş yap");
     // E-posta zorunluysa, adresini henüz doğrulamamış eski hesaplar önce e-posta ekler (sahip bağlantısı hariç).
     if (hesapli && !isOwner && hesap.epostaGerekli(uid)) return fail("eposta_gerekli", "Devam etmek için hesabına bir e-posta adresi ekle");
+    // Yönetimden askıya alınmış hesap giremez (sahip bağlantısı hariç).
+    const aski = hesapli && !isOwner && yonetim.askida(uid);
+    if (aski) return fail("askida", "Hesabın yönetici tarafından askıya alındı" + (aski.neden ? ": " + aski.neden : "."));
     if (!valid) { uid = "u-" + rid(8); secret = rid(16); }
     const prev = store.get("_sys/users/" + uid) || { created: Date.now() };
     const nm = prev.username || String(m.name || "").trim().slice(0, 40) || "Oyuncu", color = String(m.color || prev.color || "#2f8f86").slice(0, 20);
@@ -652,9 +674,9 @@ function createServer(opts = {}) {
   }
 
   return {
-    server, store, ownerKey,
+    server, store, ownerKey, hatalar,
     listen(port = 7373, host = "0.0.0.0") { return new Promise((res, rej) => { server.once("error", rej); server.listen(port, host, () => res(server.address().port)); }); },
-    async close() { clearInterval(yoklama); hesap.kapat(); botlar.kapat(); bildirim.kapat(); for (const c of conns) c.ws.terminate(); wss.close(); await new Promise(r => server.close(r)); store.flush(); },
+    async close() { clearInterval(yoklama); hesap.kapat(); botlar.kapat(); bildirim.kapat(); hatalar.flush(); for (const c of conns) c.ws.terminate(); wss.close(); await new Promise(r => server.close(r)); store.flush(); },
   };
 }
 

@@ -10,6 +10,39 @@
   const LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
   const root = document.documentElement;
 
+  /* ================= Hata kaydı ================= */
+  // Sayfada beklenmeyen bir hata olursa (betik hatası, yakalanmamış söz, console.error'a yazılan hata) sunucuya
+  // bildirilir; adminler /yonetim > Hatalar'da görür. Aynı hata bir sayfada bir kez, toplamda en çok 15 kez gider.
+  // Oyuncuya gösterilen olağan hatalar (izin yok, bulunamadı…) küçük harfli kod taşır ve gönderilmez.
+  (function hataKaydi() {
+    if (window.zmHataKaydi) return;
+    const gorulen = new Set(); let kuyruk = [], zaman = null, gonderilen = 0;
+    const OLAGAN = e => e && typeof e.code === "string" && /^[a-z][a-z_]*$/.test(e.code) && e.code !== "internal";
+    function gonder() {
+      zaman = null; if (!kuyruk.length) return;
+      const Z = window.zmSunucu, token = (Z && Z.token && Z.token()) || "";
+      const govde = JSON.stringify({ token, hatalar: kuyruk.splice(0, 10) });
+      try { fetch("/api/hata", { method: "POST", headers: { "Content-Type": "application/json" }, body: govde, keepalive: true }).catch(() => {}); } catch (e) {}
+    }
+    function bildir(tur, e, satir) {
+      try {
+        if (OLAGAN(e) || gonderilen >= 15) return;
+        const mesaj = String((e && e.message) || e || "").slice(0, 500), yigin = String((e && e.stack) || "").slice(0, 4000);
+        if (!mesaj || mesaj === "Script error." || /-extension:\/\//.test(yigin + (satir || ""))) return;
+        const k = mesaj + "|" + yigin.split("\n")[1];
+        if (gorulen.has(k)) return; gorulen.add(k); gonderilen++;
+        kuyruk.push({ tur, ad: e && e.name, mesaj, yigin, satir: satir || "", sayfa: location.pathname + location.search.replace(/([?&](owner|secret|token)=)[^&]*/g, "$1…") });
+        if (!zaman) zaman = setTimeout(gonder, 1500);
+      } catch (x) {}
+    }
+    window.addEventListener("error", ev => { if (ev && (ev.error || ev.message)) bildir("hata", ev.error || ev.message, ev.filename ? `${ev.filename}:${ev.lineno}:${ev.colno}` : ""); });
+    window.addEventListener("unhandledrejection", ev => { const r = ev && ev.reason; if (r instanceof Error) bildir("soz", r); });
+    const eskiKonsol = console.error;
+    console.error = function () { try { for (const a of arguments) if (a instanceof Error) { bildir("konsol", a); break; } } catch (x) {} return eskiKonsol.apply(console, arguments); };
+    window.addEventListener("pagehide", gonder);
+    window.zmHataKaydi = { bildir };
+  })();
+
   /* ================= Görünüm: tema ve yazı boyutu ================= */
   const TEMALAR = [["sistem", "Sistem", "◐"], ["acik", "Açık", "☀"], ["koyu", "Koyu", "☾"]];
   const YAZILAR = [["kucuk", "Küçük", "A−"], ["normal", "Normal", "A"], ["buyuk", "Büyük", "A+"], ["cokbuyuk", "Çok büyük", "A++"]];
@@ -66,7 +99,8 @@
   const q = new URLSearchParams(location.search);
   const SAYFA = location.pathname === "/" || location.pathname === "/index.html" ? "uygulama"
     : location.pathname.startsWith("/oyunlar") ? "oyunlar" : location.pathname.startsWith("/forum") ? "forum"
-    : location.pathname.startsWith("/profil") ? "profil" : location.pathname.startsWith("/mobil") ? "mobil" : "diger";
+    : location.pathname.startsWith("/profil") ? "profil" : location.pathname.startsWith("/mobil") ? "mobil"
+    : location.pathname.startsWith("/yonetim") ? "yonetim" : "diger";
   if (SAYFA === "uygulama") root.classList.add("zo-uygulama"); else if (SAYFA === "mobil") root.classList.add("zo-mobil");
   // Ayrı pencere (?pop=…), mesajlar penceresinin içi (?gomulu=1) ve mobil uygulama kendi düzenini kullanır.
   const MENULU = !q.has("pop") && !q.has("gomulu") && SAYFA !== "mobil" && SAYFA !== "diger";
@@ -120,7 +154,7 @@
       <span data-zm-bildirim-yer></span>
       <div class="zo-ben"><button type="button" class="zo-benbtn" data-zo-ben aria-haspopup="menu" aria-expanded="false" title="Profil ve ayarlar"${a === "profil" ? ' aria-current="page"' : ""}>${av(me.color, me.foto, ad)}<span class="zo-ad"${hesapli ? " data-noi18n" : ""}>${esc(hesapli ? ad : "Profil")}</span></button>
         <div class="zo-acilir" role="menu" hidden>
-          ${hesapli ? `<a role="menuitem" href="/profil">👤 Profilim</a><button type="button" role="menuitem" class="zo-oge" data-zo-rota="arkadaslar">🤝 Arkadaşlar</button><a role="menuitem" href="/mobil#dosyalar">📁 Yüklediklerim</a><a role="menuitem" href="/profil#ayarlar">⚙ Hesap ayarları</a>`
+          ${hesapli ? `<a role="menuitem" href="/profil">👤 Profilim</a><button type="button" role="menuitem" class="zo-oge" data-zo-rota="arkadaslar">🤝 Arkadaşlar</button><a role="menuitem" href="/mobil#dosyalar">📁 Yüklediklerim</a><a role="menuitem" href="/profil#ayarlar">⚙ Hesap ayarları</a>${me.rol === "admin" || (Z && Z.isOwner()) ? `<a role="menuitem" href="/yonetim">🛡 Yönetim paneli</a>` : ""}`
             : `<button type="button" role="menuitem" class="zo-oge" data-zo-giris>🔑 Giriş yap ya da hesap oluştur</button>`}
           <hr><div class="zo-gor"><span class="zo-lbl">Tema</span>${segHtml("tema")}<span class="zo-lbl">Yazı boyutu</span>${segHtml("yazi")}<span class="zo-lbl" data-noi18n>Dil · Language</span>${dilHtml()}</div>
           ${hesapli ? `<hr><button type="button" role="menuitem" class="zo-oge zo-kotu" data-zo-cikis>Çıkış yap</button>` : ""}
