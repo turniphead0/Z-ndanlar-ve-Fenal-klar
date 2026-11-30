@@ -22,7 +22,9 @@
   .zd-adim{margin:6px 0 10px;padding-left:20px;font-size:13px;color:var(--muted)}
   .zd-adim li{margin:2px 0}
   .zd-duyuru{display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
-  .zd-duyuru textarea{min-height:56px}`;
+  .zd-duyuru textarea{min-height:56px}
+  .zd-komut{margin:6px 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+  .zd-komut a.btn{color:inherit;text-decoration:none}`;
   document.head.appendChild(stil);
 
   const dil = () => (typeof window.LANG === "function" ? window.LANG() : "tr") === "en" ? "en" : "tr";
@@ -38,7 +40,7 @@
   function bolum(gid) {
     const d = durum.get(gid), dm = typeof isDM === "function" && isDM();
     if (!d || d === "yukleniyor" || d.yok) return "";
-    if (!dm) return d.bagli && d.zar ? `<section class="panel" id="zdPanel"><h3>${IKON} Discord</h3><p class="hint" style="margin:0">Bu oyunun zar sonuçları DM'in Discord kanalına da gönderiliyor. Gizli DM zarları gönderilmez.</p></section>` : "";
+    if (!dm) return d.bagli && (d.zar || d.komutlar) ? `<section class="panel" id="zdPanel"><h3>${IKON} Discord</h3>${d.zar ? `<p class="hint" style="margin:0">Bu oyunun zar sonuçları DM'in Discord kanalına da gönderiliyor. Gizli DM zarları gönderilmez.</p>` : ""}${d.komutlar ? `<p class="hint" style="margin:6px 0 0">Discord kanalında da zar atabilirsin: <b>/zar 1d20+5</b>. Sonuç buradaki zar geçmişine düşer. <b>/yardim</b> bütün komutları gösterir.</p>` : ""}</section>` : "";
     if (d.kapali) return `<section class="panel" id="zdPanel"><h3>${IKON} Discord</h3><p class="hint" style="margin:0">Discord bağlantısı bu sunucuda kapalı.</p></section>`;
     if (!d.bagli) return `<section class="panel" id="zdPanel"><h3>${IKON} Discord</h3>
       <p class="hint" style="margin-top:0">Zar sonuçları ve oturum duyuruları grubunuzun Discord kanalına düşsün. Bot kurmak gerekmez, ücretsizdir.</p>
@@ -50,6 +52,10 @@
     return `<section class="panel" id="zdPanel"><h3>${IKON} Discord <span class="rbadge ${hata ? "" : "pl"}">${hata ? "Durdu" : "Bağlı"}</span></h3>
       <p class="zd-adres" data-noi18n>${esc(d.adres || "")}</p>
       ${hata ? `<div class="zd-hata">${hata}</div><form class="zd-satir" data-zd-form="bagla"><input class="f" type="url" name="url" required placeholder="https://discord.com/api/webhooks/…" aria-label="Yeni Discord Webhook URL'si" value="${esc(taslak.url)}" autocomplete="off"><button class="btn pri" ${mesgul ? "disabled" : ""}>Yeni adresi kaydet</button></form>` : ""}
+      ${d.davet ? `<div class="zd-komut"><b>Discord komutları</b>
+        <p class="hint" style="margin:4px 0">Bu kanalda <b>/zar 1d20+5</b>, <b>/masa</b>, <b>/karakter</b>, <b>/kimler</b> ve <b>/yardim</b> yazılabilir; Discord'da atılan zar buradaki zar geçmişine de düşer. Komutların görünmesi için Zar Masası'nı Discord sunucuna bir kez ekle.</p>
+        ${d.komutlar ? "" : `<p class="hint" style="margin:4px 0">Bu webhook'un kanalı henüz öğrenilemedi. Deneme mesajı gönder ya da adresi yeniden kaydet.</p>`}
+        <div class="chips"><a class="btn sm" href="${esc(d.davet)}" target="_blank" rel="noopener">Komutları Discord sunucuna ekle</a></div></div>` : ""}
       <label class="toggle"><input type="checkbox" data-zd-ayar="zar" ${d.zar ? "checked" : ""}> Zar sonuçlarını gönder (gizli DM zarları hariç)</label>
       <label class="toggle"><input type="checkbox" data-zd-ayar="katilim" ${d.katilim ? "checked" : ""}> Oyuna katılanları duyur</label>
       <div class="zd-duyuru"><span class="lbl">Oturum duyurusu</span>
