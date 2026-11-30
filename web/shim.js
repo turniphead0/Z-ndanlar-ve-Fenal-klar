@@ -101,15 +101,32 @@
     banner.textContent = text;
   }
 
+  // Sayfa açılırken sunucu kısa bir an ulaşılamazsa (yeniden başlıyor, bağlantı sınırı, ağ geçişi) hemen giriş
+  // ekranına düşme: birkaç kez yeniden dene, ancak hâlâ olmuyorsa hatayı göster.
+  async function baglanTekrarla(form) {
+    let e = null;
+    for (const bekle of [0, 700, 1500, 3000, 5000]) {
+      if (bekle) { setBanner("Sunucuya bağlanılıyor…"); await new Promise(r => setTimeout(r, bekle)); }
+      e = await new Promise(r => connect(form, r));
+      if (!e || e.code !== "network") break;
+    }
+    setBanner(null);
+    return e;
+  }
+
   /* ---------------- Katılım ekranı ---------------- */
   async function start() {
     let info = { name: "Zar Masası", needsPassword: false };
-    try { info = await (await fetch("/api/info")).json(); } catch (e) {}
+    for (const bekle of [0, 700, 1500, 3000, 5000]) {
+      if (bekle) { setBanner("Sunucuya bağlanılıyor…"); await new Promise(r => setTimeout(r, bekle)); }
+      try { info = await (await fetch("/api/info")).json(); break; } catch (e) {}
+    }
+    setBanner(null);
     const saved = { name: LS.get("zm-name"), color: LS.get("zm-color") };
     if (info.hesap === "zorunlu") {
       // Hesaplı sunucu: kayıtlı oturumla bağlan, olmazsa kullanıcı adı + şifre sor.
       if (LS.get("zm-uid") && LS.get("zm-secret")) {
-        const e = await new Promise(r => connect(saved, r));
+        const e = await baglanTekrarla(saved);
         if (!e) return readyRes();
         if (e.code === "eposta_gerekli") return showEposta(info);
         if (e.code === "network") return showGiris(info, { hata: e.message });
@@ -117,7 +134,7 @@
       return showGiris(info);
     }
     if (saved.name && (!info.needsPassword || LS.get("zm-pass") || LS.get("zm-owner") || LS.get("zm-hesap"))) {
-      const e = await new Promise(r => connect(saved, r));
+      const e = await baglanTekrarla(saved);
       if (!e) return readyRes();
       if (e.code === "bad_password") LS.set("zm-pass", "");
     }
@@ -178,7 +195,7 @@
         yeni: `<b>${kacir(maske)}</b> adresine bu e-postayla açılmış bir hesap varsa kod gönderildi. Kodu ve yeni şifreni yaz.`,
       }[mod];
       const dugme = { giris: "Giriş yap", kayit: eposta ? "Devam et" : "Hesabı oluştur", kod: "Doğrula ve hesabı aç", unuttum: "Kod gönder", yeni: "Şifreyi yenile" }[mod];
-      ov.innerHTML = `<form class="joincard" autocomplete="on"><h2></h2>
+      ov.innerHTML = `<form class="joincard" autocomplete="on"><h2 data-noi18n></h2>
         ${sekme ? `<div class="zm-gsek" role="tablist"><button type="button" role="tab" data-gmod="giris" aria-selected="${mod === "giris"}">Giriş yap</button><button type="button" role="tab" data-gmod="kayit" aria-selected="${mod === "kayit"}">Hesap oluştur</button></div>` : `<h3 style="margin:0;font-size:17px">${mod === "kod" ? "E-postanı doğrula" : "Şifremi unuttum"}</h3>`}
         <p>${aciklama}</p>
         ${mod === "giris" || mod === "kayit" ? `<label><span class="lbl">${mod === "giris" && eposta ? "Kullanıcı adı ya da e-posta" : "Kullanıcı adı"}</span><input class="f" name="kullanici" maxlength="${mod === "giris" ? 254 : 20}" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>` : ""}
@@ -265,7 +282,7 @@
     const ov = document.createElement("div"); ov.className = "joinov zm-giris";
     const kimlik = () => ({ userId: LS.get("zm-uid"), secret: LS.get("zm-secret") });
     const ciz = (hataMetni, bilgi) => {
-      ov.innerHTML = `<form class="joincard"><h2></h2><h3 style="margin:0;font-size:17px">E-posta adresini ekle</h3>
+      ov.innerHTML = `<form class="joincard"><h2 data-noi18n></h2><h3 style="margin:0;font-size:17px">E-posta adresini ekle</h3>
         <p>${adim === "adres" ? `Merhaba <b>${kacir(LS.get("zm-hesap") || "")}</b>. Hesabını korumak ve şifreni unutursan geri alabilmen için artık her hesapta doğrulanmış bir e-posta adresi gerekiyor. Adresin kimseye gösterilmez.` : `<b>${kacir(maske)}</b> adresine 6 haneli bir kod gönderdik. Gelen kutunu (ve spam klasörünü) kontrol et.`}</p>
         ${adim === "adres" ? `<label><span class="lbl">E-posta</span><input class="f" name="eposta" type="email" maxlength="254" required autocomplete="email" autocapitalize="none" spellcheck="false"></label>` : KOD_ALANI}
         <p class="zm-gbilgi" role="status" style="color:var(--good,#2e7d32)" ${bilgi ? "" : "hidden"}></p>
@@ -311,7 +328,7 @@
     const desk = window.zmDesktop;
     const ov = document.createElement("div"); ov.className = "joinov";
     let color = LS.get("zm-color") || COLORS[Math.floor(Math.random() * COLORS.length)];
-    ov.innerHTML = `<form class="joincard"><h2></h2><p>Masaya katılmak için adını ve rengini seç.</p>
+    ov.innerHTML = `<form class="joincard"><h2 data-noi18n></h2><p>Masaya katılmak için adını ve rengini seç.</p>
       <label><span class="lbl">Adın</span><input class="f" name="name" maxlength="40" required autocomplete="nickname"></label>
       <div><span class="lbl">Rengin</span><div class="jcolors">${COLORS.map(c => `<button type="button" class="jc" data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join("")}</div></div>
       ${info.needsPassword && !LS.get("zm-owner") ? `<label><span class="lbl">Masa şifresi</span><input class="f" name="password" type="password" required></label>` : ""}

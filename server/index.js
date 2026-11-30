@@ -375,10 +375,15 @@ function createServer(opts = {}) {
   });
 
   const ipSayac = new Map(); // adres -> açık bağlantı sayısı
+  // Sessizce kopan bağlantılar (uyku, ağ değişimi) kapanmış sayılmaz ve adresin bağlantı hakkını doldurur.
+  // Yarım dakikada bir yoklanır; cevap vermeyen bağlantı kapatılır.
+  const yoklama = setInterval(() => { for (const ws of wss.clients) { if (!ws.canli) { ws.terminate(); continue; } ws.canli = false; try { ws.ping(); } catch (e) {} } }, 30000);
+  yoklama.unref();
   wss.on("connection", (ws, req) => {
     const ip = ipOf(req), n = (ipSayac.get(ip) || 0) + 1;
-    if (n > BAGLANTI_SINIRI) return ws.close(1008, "Bu adresten çok fazla bağlantı var");
+    if (n > BAGLANTI_SINIRI) { console.warn(`Bağlantı sınırı: ${ip} adresinden ${n - 1} açık bağlantı var, yenisi reddedildi`); return ws.close(1008, "Bu adresten çok fazla bağlantı var"); }
     ipSayac.set(ip, n);
+    ws.canli = true; ws.on("pong", () => { ws.canli = true; });
     ws.once("close", () => { const k = (ipSayac.get(ip) || 1) - 1; if (k > 0) ipSayac.set(ip, k); else ipSayac.delete(ip); });
     const c = { ws, uid: null, peer: rid(6), presence: {}, subs: new Map(), ai: new Map(), send: m => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); }, sendRaw: t => { if (ws.readyState === 1) ws.send(t); } };
     conns.add(c);
@@ -647,7 +652,7 @@ function createServer(opts = {}) {
   return {
     server, store, ownerKey,
     listen(port = 7373, host = "0.0.0.0") { return new Promise((res, rej) => { server.once("error", rej); server.listen(port, host, () => res(server.address().port)); }); },
-    async close() { hesap.kapat(); botlar.kapat(); bildirim.kapat(); for (const c of conns) c.ws.terminate(); wss.close(); await new Promise(r => server.close(r)); store.flush(); },
+    async close() { clearInterval(yoklama); hesap.kapat(); botlar.kapat(); bildirim.kapat(); for (const c of conns) c.ws.terminate(); wss.close(); await new Promise(r => server.close(r)); store.flush(); },
   };
 }
 
