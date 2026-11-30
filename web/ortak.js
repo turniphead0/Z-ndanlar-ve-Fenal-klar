@@ -31,11 +31,19 @@
     return `<div class="zo-seg" role="group" aria-label="${tur === "tema" ? "Tema" : "Yazı boyutu"}" data-zo-gorunum-seg="${tur}">${l.map(([k, ad, s]) =>
       `<button type="button" data-zo-set="${tur}" data-v="${k}" aria-pressed="${k === cur}" title="${ad}"><span aria-hidden="true">${s}</span>${tur === "tema" ? ` ${ad}` : `<span class="zo-gizli" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">${ad}</span>`}</button>`).join("")}</div>`;
   };
+  // Dil: Türkçe / English (web/i18n.js). Düğme adları her dilde kendi dilinde yazılır. i18n-yok
+  const dil = () => (window.LANG ? LANG() : "tr");
+  const dilHtml = () => `<div class="zo-seg" role="group" aria-label="Dil / Language" data-noi18n data-zo-dil-seg>${[["tr", "Türkçe"], ["en", "English"]].map(([k, ad]) =>
+    `<button type="button" data-zo-dil="${k}" aria-pressed="${k === dil()}" lang="${k}">${ad}</button>`).join("")}</div>`;
+  const dilBoya = () => { for (const b of document.querySelectorAll("[data-zo-dil]")) b.setAttribute("aria-pressed", String(b.dataset.zoDil === dil())); };
+  window.addEventListener("zm-lang", dilBoya);
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-zo-dil]"); if (b && window.I18N) { e.preventDefault(); I18N.set(b.dataset.zoDil); dilBoya(); } });
   function segBoya(el) { const cur = el.dataset.zoGorunumSeg === "tema" ? tema() : yazi(); for (const b of el.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === cur)); }
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-zo-set]"); if (b) { e.preventDefault(); ayarla(b.dataset.zoSet, b.dataset.v); } });
   // Profil > Ayarlar'daki "Görünüm" bölümü (web/profil/profil.js bir yer açar, buradan doldurulur).
   const gorunumBolumu = () => `<div class="zo-gorunum"><div><p class="zo-lbl" style="margin:0 0 6px;font-weight:700">Tema</p>${segHtml("tema")}</div>
     <div><p class="zo-lbl" style="margin:0 0 6px;font-weight:700">Yazı boyutu</p>${segHtml("yazi")}</div>
+    <div><p class="zo-lbl" style="margin:0 0 6px;font-weight:700" data-noi18n>Dil · Language</p>${dilHtml()}</div>
     <p class="zo-onizle">"Sistem" seçiliyse bilgisayarının ya da telefonunun açık/koyu ayarına uyar. Bu ayarlar bu cihazda saklanır ve hemen uygulanır.</p></div>`;
 
   /* ================= Yardımcılar ================= */
@@ -110,11 +118,11 @@
       <span class="zo-sp"></span>
       <button type="button" class="zo-ara" data-zo-ara aria-label="Ara (${KISAYOL})" title="Oyuncu, masa ve forum konusu ara (${KISAYOL})">${IKON.ara}<span>Ara…</span><kbd>${KISAYOL}</kbd></button>
       <span data-zm-bildirim-yer></span>
-      <div class="zo-ben"><button type="button" class="zo-benbtn" data-zo-ben aria-haspopup="menu" aria-expanded="false" title="Profil ve ayarlar"${a === "profil" ? ' aria-current="page"' : ""}>${av(me.color, me.foto, ad)}<span class="zo-ad" data-noi18n>${esc(hesapli ? ad : "Profil")}</span></button>
+      <div class="zo-ben"><button type="button" class="zo-benbtn" data-zo-ben aria-haspopup="menu" aria-expanded="false" title="Profil ve ayarlar"${a === "profil" ? ' aria-current="page"' : ""}>${av(me.color, me.foto, ad)}<span class="zo-ad"${hesapli ? " data-noi18n" : ""}>${esc(hesapli ? ad : "Profil")}</span></button>
         <div class="zo-acilir" role="menu" hidden>
           ${hesapli ? `<a role="menuitem" href="/profil">👤 Profilim</a><button type="button" role="menuitem" class="zo-oge" data-zo-rota="arkadaslar">🤝 Arkadaşlar</button><a role="menuitem" href="/mobil#dosyalar">📁 Yüklediklerim</a><a role="menuitem" href="/profil#ayarlar">⚙ Hesap ayarları</a>`
             : `<button type="button" role="menuitem" class="zo-oge" data-zo-giris>🔑 Giriş yap ya da hesap oluştur</button>`}
-          <hr><div class="zo-gor"><span class="zo-lbl">Tema</span>${segHtml("tema")}<span class="zo-lbl">Yazı boyutu</span>${segHtml("yazi")}</div>
+          <hr><div class="zo-gor"><span class="zo-lbl">Tema</span>${segHtml("tema")}<span class="zo-lbl">Yazı boyutu</span>${segHtml("yazi")}<span class="zo-lbl" data-noi18n>Dil · Language</span>${dilHtml()}</div>
           ${hesapli ? `<hr><button type="button" role="menuitem" class="zo-oge zo-kotu" data-zo-cikis>Çıkış yap</button>` : ""}
         </div></div>`;
   }

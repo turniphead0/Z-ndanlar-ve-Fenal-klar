@@ -33,6 +33,7 @@
   function apply(l) {
     if (l === lang && (l === "tr" || active)) return;
     lang = l; document.documentElement.lang = l; labels();
+    try { window.dispatchEvent(new CustomEvent("zm-lang", { detail: l })); } catch (e) { }
     if (l === "en") { if (dict) on(); else load(); } else off();
   }
   function load() { if (loading) return; loading = true; const sc = document.createElement("script"); sc.src = "/i18n/en.js"; sc.onerror = () => { loading = false; }; document.head.appendChild(sc); }
@@ -48,7 +49,8 @@
   function compile(D) {
     exact = new Map(); tpls = [];
     for (const [k, v] of Object.entries(D)) {
-      if (v == null || v === "") continue;
+      // null: bilerek çevrilmez (oyun içeriği, özel ad); kalıplar da ona dokunmasın.
+      if (v == null || v === "") { if (!/\{\d+\}/.test(k)) exact.set(k, k); continue; }
       if (!/\{\d+\}/.test(k)) { exact.set(k, v); continue; }
       const parts = k.split(/(\{\d+\})/), order = [];
       // Boş da olabilir; art arda iki parçada ilki açgözlüdür (sonraki çoğu zaman isteğe bağlı bir ektir).
@@ -69,9 +71,13 @@
     const lead = raw.match(/^\s*/)[0], trail = raw.match(/\s*$/)[0];
     return (lead ? " " : "") + out + (trail && raw.trim() ? " " : "");
   }
+  // Sözlükle çevrilemeyen kalıplar için sayfaların eklediği çeviriciler (ör. kart masası günlüğü): I18N.kalip(s => "…" | null)
+  const hooks = [];
+  I.kalip = f => { hooks.push(f); cache.clear(); };
   function look(s, depth) {
     const e = exact.get(s); if (e != null) return e;
     if (depth > 3) return s;
+    for (const f of hooks) { try { const r = f(s, x => t(x, depth + 1)); if (r) return r; } catch (er) { } }
     // Birden çok kalıp uyabilir ("Gizli {0}" ve "{0} at"); parçaları da çevrilebilen ilk kalıp seçilir.
     let first = null;
     for (const x of tpls) {
@@ -82,9 +88,14 @@
       if (clean) return out;
       if (first == null) first = out;
     }
-    if (first != null) return first;
+    // Kalıp ancak parçaları da çevrilebildiyse hemen seçilir; yoksa önce ayırıcılar denenir
+    // ("Bir FRP masasına oyuncu ya da DM olarak katıldı · 30 Kasım" "{0} oyuncu{1}" kalıbına takılmasın).
+    let yedek = null;
     // Ayırıcılarla birleşmiş metinler (zar kayıtları, alt bilgiler): her parça ayrı çevrilir.
-    for (const sep of [" · ", " — ", " → ", ": ", ", "]) if (s.includes(sep)) { const ps = s.split(sep), tr = ps.map(p => t(p, depth + 1)); if (tr.some((p, i) => p !== ps[i])) return tr.join(sep); }
+    for (const sep of [" · ", " — ", " → ", ": ", ", "]) if (s.includes(sep)) { const ps = s.split(sep), tr = ps.map(p => t(p, depth + 1)); if (tr.some((p, i) => p !== ps[i])) { const r = tr.join(sep); if (!TR.test(r) || first == null) return r; yedek = yedek || r; break; } }
+    // Başında ya da sonunda ayırıcı kalan parça ("· 3 oyuncu ·"): ayırıcı kalır, arası çevrilir.
+    const um = s.match(/^([·—→]\s*)?(.+?)(\s*[·—→])?$/); if (um && (um[1] || um[3])) { const r = t(um[2], depth + 1); if (r !== um[2]) return (um[1] || "") + r + (um[3] || ""); }
+    if (first != null) return yedek && TR.test(first) && (yedek.match(/[çğıöşüÇĞİÖŞÜ]/g) || []).length < (first.match(/[çğıöşüÇĞİÖŞÜ]/g) || []).length ? yedek : first;
     // Sayıyla başlayan metin ("3 kesici", "2 kişi"): sayı kalır, gerisi çevrilir.
     const nm = s.match(/^([\dd\s+\-−×=.,\/()]*\d)\s+([^\d\s].*)$/); if (nm) { const r = t(nm[2], depth + 1); if (r !== nm[2]) return nm[1] + " " + r; }
     const pm = s.match(/^(.*?)\s*\(([^()]+)\)$/); if (pm) { const a = t(pm[1], depth + 1), b = t(pm[2], depth + 1); if (a !== pm[1] || b !== pm[2]) return `${a} (${b})`; }
@@ -100,8 +111,19 @@
   const origT = new WeakMap(), origA = new WeakMap(), touched = new Set();
   function doText(n) { const v = n.nodeValue; if (!v || !v.trim()) return; const p = n.parentElement; if (!p || skipEl(p)) return; const r = t(v); if (r !== v) { origT.set(n, [v, r]); n.nodeValue = r; touched.add(new WeakRef(n)); } }
   function setA(el, a, v, r) { let m = origA.get(el); if (!m) { m = {}; origA.set(el, m); touched.add(new WeakRef(el)); } m[a] = [v, r]; a === "value" ? (el.value = r) : el.setAttribute(a, r); }
-  function doAttrs(el) { for (const a of ATTRS) { const v = el.getAttribute && el.getAttribute(a); if (v) { const r = t(v); if (r !== v) setA(el, a, v, r); } }
-    if (el.tagName === "INPUT" && (el.type === "button" || el.type === "submit") && el.value) { const r = t(el.value); if (r !== el.value) setA(el, "value", el.value, r); } }
+  // Kutulardaki hazır değerler (CoC beceri adları, "Yumruk" silahı, Year Zero özellikleri…) veride Türkçe durur;
+  // yazı kutusunda gösterilirken yalnızca sözlükte birebir karşılığı varsa çevrilir. Oyuncu kutuyu değiştirirse yazdığı saklanır.
+  const TEXTIN = new Set(["", "text"]);
+  function valueT(v) {
+    const s = ws(v); if (!s || !TR.test(s) && !exact.has(s)) return v;
+    let r = exact.get(s);
+    if (r == null) { const pm = s.match(/^(.*?)\s*\(([^()]+)\)$/); if (pm) { const a = exact.get(pm[1]), b = exact.get(pm[2]); if (a != null || b != null) r = `${a ?? pm[1]} (${b ?? pm[2]})`; } }
+    return r == null || TR.test(r) ? v : r;
+  }
+  function doAttrs(el) { for (const a of ATTRS) { const v = el.getAttribute && el.getAttribute(a); if (v) { const r = v.includes("\n") ? v.split("\n").map(x => t(x)).join("\n") : t(v); if (r !== v) setA(el, a, v, r); } }
+    if (el.tagName !== "INPUT" || !el.value) return;
+    if (el.type === "button" || el.type === "submit") { const r = t(el.value); if (r !== el.value) setA(el, "value", el.value, r); }
+    else if (TEXTIN.has(el.getAttribute("type") || "") && el.hasAttribute("value")) { const r = valueT(el.value); if (r !== el.value) setA(el, "value", el.value, r); } }
   // Uzun oturumda silinen düğümlerin kayıtlarını temizler.
   setInterval(() => { if (touched.size > 20000) for (const w of touched) if (!w.deref() || !w.deref().isConnected) touched.delete(w); }, 60000);
   // Bir öğenin çevrilmemiş (Türkçe) metni: eklentiler başlıkları buna göre bulur.
@@ -116,10 +138,12 @@
   }
   function walk(root) {
     if (root.nodeType === 3) return doText(root);
-    if (root.nodeType !== 1 || SKIP.has(root.tagName)) return;
+    if (root.nodeType !== 1) return;
+    if (root.tagName === "TEXTAREA") return doAttrs(root);   // içi yazı, ama ipucu ve etiketi çevrilir
+    if (SKIP.has(root.tagName)) return;
     if (root.dataset && "noi18n" in root.dataset) return;
     doAttrs(root);
-    const tw = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: n => n.nodeType === 1 && (SKIP.has(n.tagName) || (n.dataset && "noi18n" in n.dataset)) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: n => { if (n.nodeType !== 1) return NodeFilter.FILTER_ACCEPT; if (n.dataset && "noi18n" in n.dataset) return NodeFilter.FILTER_REJECT; if (n.tagName === "TEXTAREA") { doAttrs(n); return NodeFilter.FILTER_REJECT; } return SKIP.has(n.tagName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } });
     let n; while ((n = tw.nextNode())) n.nodeType === 3 ? doText(n) : doAttrs(n);
   }
   let busy = false;
@@ -149,6 +173,16 @@
     loading = false; dict = D || window.ZM_EN || {}; compile(dict);
     if (lang === "en" && !active) on();
   };
+  // Tarih, saat ve sayılar: kod "tr-TR" ile biçimlendirir; İngilizcede ay ve gün adları İngilizce çıksın.
+  const yerel = l => (active && (l === "tr-TR" || l === "tr") ? "en-GB" : l);
+  for (const [P, ad] of [[Date.prototype, "toLocaleDateString"], [Date.prototype, "toLocaleTimeString"], [Date.prototype, "toLocaleString"], [Number.prototype, "toLocaleString"]]) {
+    const asil = P[ad]; P[ad] = function (l, o) { return asil.call(this, yerel(l), o); };
+  }
+  // Tarayıcının kendi kutuları (onay, soru): ileti satır satır çevrilir.
+  for (const ad of ["alert", "confirm", "prompt"]) {
+    const asil = window[ad]; if (typeof asil !== "function") continue;
+    window[ad] = function (m, ...r) { return asil.call(window, active && typeof m === "string" ? m.split("\n").map(x => t(x)).join("\n") : m, ...r); };
+  }
   // Tuval (harita, birinci şahıs) ve bildirimler için: window.tr("…")
   window.tr = s => t(s);
 })();

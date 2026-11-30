@@ -50,6 +50,7 @@ function pieces(t, where) {
 function looksText(s) {
   const t = s.replace(new RegExp(M0 + "\\d+" + M1, "g"), "").trim();
   if (!LETTER.test(t)) return false;
+  if (/[{};]/.test(t) && /[a-z-]+:[^ ]/.test(t) && !/[.!?…] /.test(t)) return false;   // CSS
   if (TRCH.test(t)) return true;
   if (/^[a-z0-9_.\-:#\[\]=*>+~()"' ,]+$/.test(t) && !/^[a-z]+( [a-z]+){2,}$/.test(t)) return false;   // anahtar, seçici, sınıf listesi
   if (/^[^A-Za-z]{0,3}[A-Z][a-zçğıöşü]+/.test(t) || / [a-zçğıöşü]{3,} /.test(" " + t + " ")) return true;
@@ -59,7 +60,11 @@ function looksText(s) {
 function scanJs(code, file, base = 0) {
   let ast; try { ast = acorn.parse(code, { ecmaVersion: "latest", sourceType: "script", locations: true, allowHashBang: true }); }
   catch (e) { console.error("ayrıştırılamadı:", file, e.message); return; }
+  // "i18n-yok" yazan satırlar ve "i18n-yok{" … "i18n-yok}" arası taranmaz (bilerek İngilizce yazılmış adlar, kalıplar).
+  const yok = new Set(); let blok = false;
+  code.split("\n").forEach((l, i) => { if (l.includes("i18n-yok{")) blok = true; if (blok || l.includes("i18n-yok")) yok.add(i + 1); if (l.includes("i18n-yok}")) blok = false; });
   walk.full(ast, node => {
+    if (node.loc && yok.has(node.loc.start.line)) return;
     const where = `${file}:${(node.loc?.start.line || 0) + base}`;
     if (node.type === "Literal" && typeof node.value === "string") scanHtml(node.value, where, true);
     else if (node.type === "TemplateLiteral") {
@@ -75,6 +80,19 @@ scanHtml(html.slice(0, sStart).replace(/<style>[\s\S]*?<\/style>/g, ""), "web/ap
 scanJs(html.slice(sStart + 8, sEnd), "web/app.html", html.slice(0, sStart + 8).split("\n").length - 1);
 const extDir = path.join(ROOT, "web/ext");
 for (const f of fs.readdirSync(extDir).filter(f => f.endsWith(".js") && f !== "dil-en.js")) scanJs(fs.readFileSync(path.join(extDir, f), "utf8"), "web/ext/" + f);
+// Uygulamanın öbür sayfaları: ana ekran, forum, profil, oyunlar, mobil, ortak menü ve görsel seçici.
+const SKIPJS = new Set(["web/i18n.js", "web/zip.js"]);
+for (const d of ["web", "web/forum", "web/profil", "web/oyunlar", "web/mobil", "web/gorsel"]) {
+  for (const f of fs.readdirSync(path.join(ROOT, d))) {
+    const rel = d + "/" + f, full = path.join(ROOT, rel);
+    if (f.endsWith(".js") && !SKIPJS.has(rel)) scanJs(fs.readFileSync(full, "utf8"), rel);
+    else if (f.endsWith(".html") && rel !== "web/app.html") {
+      const h = fs.readFileSync(full, "utf8");
+      scanHtml(h.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<style>[\s\S]*?<\/style>/g, ""), rel, false);
+      h.replace(/<script>([\s\S]*?)<\/script>/g, (_, js) => scanJs(js, rel));
+    }
+  }
+}
 
 const dictFile = path.join(ROOT, "web/i18n/en.json");
 const dict = fs.existsSync(dictFile) ? JSON.parse(fs.readFileSync(dictFile, "utf8")) : {};

@@ -517,7 +517,7 @@
   function kisiHtml(id, ad, o) {
     o = o || {}; const a = escH(ad);
     if (!KISI_ID.test(String(id || ""))) return a;
-    const ort = ` class="zm-kisi${o.cls ? " " + escH(o.cls) : ""}" data-zm-kisi="${escH(id)}" data-noi18n title="${escH(String(ad || "") + " · profilini aç")}"`;
+    const ort = ` class="zm-kisi${o.cls ? " " + escH(o.cls) : ""}" data-zm-kisi="${escH(id)}" data-noi18n title="${escH(String(ad || "") + " · " + (window.tr ? tr("profilini aç") : "profilini aç"))}"`;
     return o.ic ? `<span role="link"${ort}>${a}</span>` : `<a href="${profilAdresi(id)}"${ort}>${a}</a>`;
   }
   // Oyun masasındayken (FRP ya da masa oyunu) profil yeni sekmede/pencerede açılır, masa kapanmasın.
