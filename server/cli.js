@@ -25,6 +25,19 @@ const arg = (k, env, d) => { const i = args.indexOf("--" + k); return i >= 0 ? a
   console.log(`Zar Masası sunucusu çalışıyor: port ${port}`);
   for (const ip of ["localhost", ...ips]) console.log(`  http://${ip}:${port}/`);
   console.log(`Sahip bağlantısı (kimseyle paylaşma): http://localhost:${port}/?owner=${srv.ownerKey}`);
+  // Hata kaydı: console.error ile yazılan ve hiçbir yerde yakalanmayan hatalar da yönetim panelindeki
+  // "Hatalar" listesine girer (server/hatalar.js).
+  const konsolHata = console.error.bind(console);
+  console.error = (...a) => { konsolHata(...a); srv.hatalar.konsoldan(a); };
+  // Yakalanmamış söz (promise) hatası eskiden sunucuyu düşürürdü; artık kaydedilir ve sunucu çalışmaya devam eder.
+  process.on("unhandledRejection", e => { srv.hatalar.kaydet("sunucu", "yakalanmamis", e instanceof Error ? e : new Error(String(e))); konsolHata("[yakalanmamış söz]", e); });
+  // Yakalanmamış hata: sunucu tutarsız kalmış olabilir. Kaydedilir, veri diske yazılır ve süreç kapanır
+  // (Docker --restart unless-stopped ile hemen yeniden başlar).
+  process.on("uncaughtException", e => {
+    try { srv.hatalar.kaydet("sunucu", "yakalanmamis", e); srv.hatalar.flush(); srv.store.flush(); } catch (x) {}
+    konsolHata("[yakalanmamış hata]", e);
+    process.exit(1);
+  });
   const stop = async () => { await srv.close(); process.exit(0); };
   process.on("SIGINT", stop); process.on("SIGTERM", stop);
 })().catch(e => { console.error(e); process.exit(1); });
