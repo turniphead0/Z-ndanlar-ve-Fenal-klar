@@ -8,6 +8,30 @@
   let X = null; // oyunlar.js bağlamı: call, Z, esc, me, isOwner, tahtalar, kartOyunlari, ciz
   const esc = s => X.esc(s);
   const kisiA = k => (window.zmKisi ? window.zmKisi(k.id, k.name) : esc(k.name)); // ada tıklanınca profil açılır (bot ise düz ad)
+  // Günlük satırları sunucuda Türkçe yazılır; İngilizce seçiliyse kalıplarıyla çevrilir (web/i18n.js). i18n-yok{
+  if (window.I18N && I18N.kalip) I18N.kalip((m, T) => {
+    let r;
+    const yuz = a => (a === "açık" ? "face up" : "face down");
+    const kart = s => (r = s.match(/^bir (.+) kartı$/)) ? `a ${T(r[1])} card` : (r = s.match(/^“(.+)”$/)) ? `“${T(r[1])}”` : null;
+    const yer = s => (r = s.match(/^(.+) oyuncusunun eline$/)) ? `into ${r[1]}'s hand` : s === "eline" ? "into their hand"
+      : (r = s.match(/^(?:(.+) oyuncusunun )?önüne (açık|kapalı)$/)) ? `in front of ${r[1] || "them"} ${yuz(r[2])}`
+      : (r = s.match(/^“(.+)” destesine( \(alta\))?$/)) ? `onto the “${T(r[1])}” deck${r[2] ? " (at the bottom)" : ""}`
+      : (r = s.match(/^masaya (açık|kapalı)$/)) ? `on the table ${yuz(r[1])}` : null;
+    const YER = "((?:.+ oyuncusunun )?eline|(?:.+ oyuncusunun )?önüne (?:açık|kapalı)|“.+” destesine(?: \\(alta\\))?|masaya (?:açık|kapalı))";
+    const KART = "(bir .+ kartı|“.+”)";
+    const k = (re, f) => { const x = m.match(new RegExp("^" + re + "$")); return x ? f(...x.slice(1)) : null; };
+    return k(`(.+?), “(.+)” destesinden (bir kart|\\d+ kart) çekip ${YER} koydu`, (a, d, n, p) => `${a} drew ${n === "bir kart" ? "a card" : parseInt(n) + " cards"} from “${T(d)}” and put ${n === "bir kart" ? "it" : "them"} ${yer(p)}`)
+      || k(`(.+?), (elinden|masadan|önünden|.+ oyuncusunun önünden) ${KART} ${YER} koydu`, (a, f, c, p) => `${a} moved ${kart(c)} ${f === "elinden" ? "from their hand" : f === "masadan" ? "from the table" : f === "önünden" ? "from in front of them" : "from in front of " + f.replace(/ oyuncusunun önünden$/, "")} ${yer(p)}`)
+      || k(`(.+?), (.+) oyuncusunun elinden rastgele ${KART} seçip ${YER} koydu`, (a, b, c, p) => `${a} took ${kart(c)} at random from ${b}'s hand and put it ${yer(p)}`)
+      || k("(.+?), (.+) kartını (açtı|kapattı)", (a, c, y) => `${a} turned ${kart(c) || c} ${y === "açtı" ? "face up" : "face down"}`)
+      || k("(.+) bir kartı kapattı", a => `${a} turned a card face down`)
+      || k("(.+?), (önündeki|masadaki|.+ oyuncusunun önündeki) kapalı bir (.+) kartına gizlice baktı", (a, w, d) => `${a} secretly looked at a face-down ${T(d)} card ${w === "önündeki" ? "in front of them" : w === "masadaki" ? "on the table" : "in front of " + w.replace(/ oyuncusunun önündeki$/, "")}`)
+      || k("(.+?), “(.+)” destesinin üstündeki karta gizlice baktı", (a, d) => `${a} secretly looked at the top card of “${T(d)}”`)
+      || k("(.+?), “(.+)” destesini karıştırdı", (a, d) => `${a} shuffled “${T(d)}”`)
+      || k("(.+?), “(.+)” destesindeki (\\d+) kartı “(.+)” destesine (ekleyip karıştırdı|ekledi)", (a, d, n, e, x) => `${a} moved ${n} cards from “${T(d)}” to “${T(e)}”${x === "ekledi" ? "" : " and shuffled it"}`)
+      || k("(.+) (\\d+)d(\\d+) attı: (.*)", (a, n, f, v) => `${a} rolled ${n}d${f}: ${v}`)
+      || k("Sıra (.+) oyuncusunda", a => a === "boş koltuk" ? "It is an empty seat's turn" : `It is ${a}'s turn`);
+  }); // i18n-yok}
   const st = { id: null, b: null, gizli: null, gizliKapat: null, surukle: null, bekleyen: false, menu: null, sekme: "kurallar", olarak: null, botGizli: null, botN: -1 };
   // Admin ve test hesapları bir botun yerine oynayabilir: o sırada "ben" o bottur, el ve menüler onun adına çalışır.
   const yonetici = () => { const m = X.me() || {}; return m.rol === "admin" || m.rol === "tester" || X.isOwner(); };
@@ -23,9 +47,9 @@
   function yuzHtml(t, k, d) {
     const kt = kartTanim(t, k), dt = desteTanim(t, d);
     if (!kt) return arkaHtml(t, d);
-    if (kt.resim) return `<img class="km-res" src="${esc(kt.resim)}" alt="${esc(kt.ad)}" draggable="false">`;
+    if (kt.resim) return `<img class="km-res" src="${esc(kt.resim)}" alt="${esc(kt.ad)}" data-noi18n draggable="false">`;
     const metin = esc(kt.metin).replace(/^(Destekle|Ölüm):/gm, "<b>$1:</b>");
-    return `<div class="km-yuz" style="--kh:${dt.h}px${kt.renk ? `;--kr:${esc(kt.renk)}` : ""}"><b class="km-ad">${esc(kt.ad)}</b>${kt.simge ? `<img src="${esc(kt.simge)}" alt="" draggable="false">` : ""}<span class="km-metin">${metin}</span></div>`;
+    return `<div class="km-yuz" data-noi18n style="--kh:${dt.h}px${kt.renk ? `;--kr:${esc(kt.renk)}` : ""}"><b class="km-ad">${esc(kt.ad)}</b>${kt.simge ? `<img src="${esc(kt.simge)}" alt="" draggable="false">` : ""}<span class="km-metin">${metin}</span></div>`;
   }
   function arkaHtml(t, d) {
     const a = desteTanim(t, d).arka || {};
@@ -88,7 +112,7 @@
   function siraBandi(t, d, me) {
     if (!d.basladi) return "";
     const k = d.koltuk[d.sira];
-    if (!k || k.id !== me.id) return k ? `<div class="km-sira-bant">Sıra <b>${esc(k.name)}</b> oyuncusunda. Kendi sıran gelince yapabileceklerin burada görünür.</div>` : "";
+    if (!k || k.id !== me.id) return k ? `<div class="km-sira-bant"><b>${esc(k.name)}</b> oynuyor. Kendi sıran gelince yapabileceklerin burada görünür.</div>` : "";
     const desteVar = Object.keys(d.desteler || {}).length > 0;
     const yapabilir = [desteVar ? "Desteye dokunup kart çekebilirsin" : null, "Elindeki bir kartı masaya sürükleyerek oynayabilirsin", "Kapalı bir karta dokunup gizlice bakabilirsin", (t.sayaclar || []).length ? "Sayaçlarını (ör. can) yan panelden değiştirebilirsin" : null, "İşin bitince sıradaki oyuncunun satırındaki Sıra düğmesiyle sırayı devret"].filter(Boolean);
     return `<div class="km-sira-bant sende" role="status"><b>💡 Sıra sende.</b> ${yapabilir.map(esc).join(" · ")}. Kuralları masadakiler uygular; emin değilsen yan paneldeki Kurallar sekmesine bak.</div>`;
@@ -183,12 +207,13 @@
     return `${d.basladi ? `<div class="kutu"><h3>Oyuncular</h3>${oyuncular}
         <div class="km-zar"><button class="btn" data-km="zar" data-y="6">🎲 d6 at</button><button class="btn" data-km="zar" data-y="20">d20</button>${d.zar ? `<span>${esc((d.koltuk.find(k => k && k.id === d.zar.kisi) || {}).name || "")}: <b class="num">${d.zar.at.join(" + ")}</b></span>` : ""}</div></div>` : ""}
       <div class="kutu"><div class="km-sekmeler" role="tablist"><button role="tab" aria-selected="${sekme === "kurallar"}" data-km="sekme" data-s="kurallar">Kurallar</button>${d.basladi ? `<button role="tab" aria-selected="${sekme === "gunluk"}" data-km="sekme" data-s="gunluk">Günlük</button>` : ""}</div>
-        ${sekme === "gunluk" && d.basladi ? `<ol class="km-log">${log || `<li class="bos">Henüz bir şey olmadı.</li>`}</ol>` : `<div class="km-kurallar">${kuralHtml(t.kurallar || "Bu oyun için kural yazılmamış.")}</div>`}</div>
+        ${sekme === "gunluk" && d.basladi ? `<ol class="km-log">${log || `<li class="bos">Henüz bir şey olmadı.</li>`}</ol>` : (t.kurallar ? `<div class="km-kurallar" data-noi18n>${kuralHtml(t.kurallar)}</div>` : `<div class="km-kurallar">${kuralHtml("Bu oyun için kural yazılmamış.")}</div>`)}</div>
       <div class="kutu km-yonet">${d.basladi ? `<button class="btn" data-km="sifirla">Yeniden başlat</button>` : ""}<button class="btn tehlike" data-km="sil">Masayı kapat</button>
         ${b.kartoyun && (X.kartOyunlari.get(b.kartoyun) || {}).sahip === me.id && d.basladi ? `<button class="btn" data-km="duzen" title="Destelerin ve taşların şu anki yerleri oyunun başlangıç düzeni olsun">Bu düzeni kaydet</button>` : ""}</div>`;
   }
 
   // Kural metni: # başlık, ## alt başlık, - madde, > açıklama, **kalın**, ✱ değişiklik işareti.
+  // Kurallar ve kart metinleri oyunun kendi içeriğidir (data-noi18n): yazıldığı dilde kalır, sözlük yarım çevirip bozmaz.
   function kuralHtml(m) {
     const satir = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/✱/g, '<span class="km-yildiz">✱</span>');
     let html = "", liste = false;
@@ -232,7 +257,7 @@
     const kt = kartTanim(t, k), dt = desteTanim(t, d);
     const z = document.createElement("div"); z.className = "km-buyuk";
     z.innerHTML = `<div class="km-buyuk-ic"><div class="km-kart buyuk" style="width:${dt.w * 2.6}px;height:${dt.h * 2.6}px;--kh:${dt.h}px">${k ? yuzHtml(t, k, d) : arkaHtml(t, d)}</div>
-      ${kt && (kt.metin || kt.not) ? `<div class="km-buyuk-metin"><b>${esc(kt.ad)}</b>${kt.metin ? `<p>${esc(kt.metin).replace(/\n/g, "<br>")}</p>` : ""}${kt.not ? `<p class="km-neden">${esc(kt.not)}</p>` : ""}</div>` : ""}</div>`;
+      ${kt && (kt.metin || kt.not) ? `<div class="km-buyuk-metin" data-noi18n><b>${esc(kt.ad)}</b>${kt.metin ? `<p>${esc(kt.metin).replace(/\n/g, "<br>")}</p>` : ""}${kt.not ? `<p class="km-neden">${esc(kt.not)}</p>` : ""}</div>` : ""}</div>`;
     z.addEventListener("click", () => z.remove());
     document.body.appendChild(z);
   }

@@ -86,7 +86,7 @@
       ${sikayetHtml(sik)}${yedekHtml(yd)}
       <h3>Yeni hesap aç</h3>
       <form class="zm-botform" data-zb-hesap><input name="k" maxlength="20" placeholder="Kullanıcı adı" required autocomplete="off" aria-label="Kullanıcı adı"><input name="s" type="text" minlength="8" maxlength="200" placeholder="Şifre (en az 8)" required autocomplete="off" aria-label="Şifre">
-        <select name="r" aria-label="Rol"><option value="tester">Tester</option><option value="">Rolsüz</option><option value="admin">Admin</option></select><button class="btn pri">Aç</button></form>
+        <select name="r" aria-label="Rol"><option value="tester">Tester</option><option value="">Rolsüz</option><option value="admin">Admin</option></select><button class="btn pri">Hesap aç</button></form>
       <h3>Hesaplar (${liste.length})</h3>
       <p class="hint">Yükleme alanı: herkes varsayılan olarak ${mb(kota.varsayilan)} MB yükleyebilir, bir dosya en çok ${mb(kota.maxDosya)} MB olabilir (sunucuda <code>ZM_KOTA</code> ve <code>ZM_MAX_DOSYA</code>). Bir kişiye ayrı kota vermek için MB yaz; boş bırakırsan varsayılana döner.</p>
       <div class="zm-hesaplar">${liste.map(h => `<div class="zm-hesap"><b>${esc(h.kullanici)}</b>${h.rol ? `<span class="zm-rol ${h.rol}">${ROL_AD[h.rol]}</span>` : ""}<span class="hint">son giriş ${tarih(h.seen)}</span><span class="sp"></span>

@@ -405,7 +405,7 @@
       return `<h3 class="dgrup"><span class="rozetk${y.tur === "masa" || y.tur === "atolye" ? " altin" : ""}">${esc(YER_TUR[y.tur] || "")}</span> ${esc(y.ad)}${y.sistem ? ` <small>${esc(y.sistem)}</small>` : ""}<span class="sp"></span><small>${ds.length} dosya · ${boyut(top)}</small>${yedekDugmeleri(k, y)}</h3>
         <ul class="liste dosyalar">${ds.map(d => { const tur = dosyaTuru(d.type); return `<li class="satir dosya">${tur === "resim" ? `<img class="donizle" src="${esc(d.url)}" alt="" loading="lazy">` : `<span class="donizle simge">${{ ses: "🎵", video: "🎬", pdf: "📄" }[tur] || "📁"}</span>`}
           <span class="ic"><b>${esc(d.name || d.id)}</b><small>${TUR_AD[tur]} · ${boyut(d.size)} · ${esc(zaman(d.created))}</small></span>
-          <a class="btn sm" href="${esc(d.url)}" target="_blank" rel="noopener">Aç</a><button class="btn sm kotu" data-a="dsil" data-d="${esc(d.id)}">Sil</button></li>`; }).join("")}</ul>`;
+          <a class="btn sm" href="${esc(d.url)}" target="_blank" rel="noopener">Aç ↗</a><button class="btn sm kotu" data-a="dsil" data-d="${esc(d.id)}">Sil</button></li>`; }).join("")}</ul>`;
     }).join("") + (bos.length ? `<h3 class="dgrup" style="margin-top:22px">Dosya yüklemediğin oyunların</h3><ul class="liste">${bos.map(([k, y]) => `<li class="satir yoyun"><span class="rozetk${y.tur === "frp" ? "" : " altin"}">${esc(YER_TUR[y.tur] || "")}</span><span class="ic"><b>${esc(y.ad)}</b>${y.sistem ? `<small>${esc(y.sistem)}</small>` : ""}</span>${yedekDugmeleri(k, y)}</li>`).join("")}</ul>` : "");
   }
   // Oyunun yanındaki "Yedek al" ve "Sunucudan kaldır" düğmeleri (izin sunucudan gelir).

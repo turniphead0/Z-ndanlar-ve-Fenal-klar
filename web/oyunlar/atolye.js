@@ -144,7 +144,7 @@
         <label>Her oyuncuya <input type="number" min="0" max="30" data-f="desteler.${i}._dagit.adet" value="${d._dagit.adet}"> kart</label>
         <select data-f="desteler.${i}._dagit.nereye"><option value="el"${d._dagit.nereye === "el" ? " selected" : ""}>eline</option><option value="onu-acik"${d._dagit.nereye === "onu-acik" ? " selected" : ""}>önüne açık</option><option value="onu-kapali"${d._dagit.nereye === "onu-kapali" ? " selected" : ""}>önüne kapalı (kendisi görür)</option></select>
         <label>· Masaya <input type="number" min="0" max="60" data-f="desteler.${i}._masaya.adet" value="${d._masaya.adet}"> kart</label>
-        <select data-f="desteler.${i}._masaya.acik"><option value="1"${d._masaya.acik ? " selected" : ""}>açık</option><option value="0"${!d._masaya.acik ? " selected" : ""}>kapalı</option></select> dizilsin</div>
+        <select data-f="desteler.${i}._masaya.acik"><option value="1"${d._masaya.acik ? " selected" : ""}>yüzü açık</option><option value="0"${!d._masaya.acik ? " selected" : ""}>yüzü kapalı</option></select> dizilsin</div>
       <div class="at-kartlar">${d.kartlar.map((k, j) => `<div class="at-kart">
         <div class="at-onkart" style="width:${d.w * .7}px;height:${d.h * .7}px;--kh:${d.h * .7}px">${onKart(d, k)}</div>
         <div class="at-kart-alan">
