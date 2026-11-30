@@ -106,7 +106,7 @@
       <div class="kapak-ic">
         <div class="kapak-av">${av(p, "b")}${st.cevrimici ? `<i class="on" title="Çevrimiçi"></i>` : ""}</div>
         <div class="kimlik">
-          <h1 data-noi18n>${esc(ad)}${st.ben ? ` <small>(sen)</small>` : ""}</h1>
+          <h1><span data-noi18n>${esc(ad)}</span>${st.ben ? ` <small>(sen)</small>` : ""}</h1>
           <p class="alt">${st.cevrimici ? `<span class="durum on">Çevrimiçi</span>` : `<span class="durum">Çevrimdışı</span>`}${p.katildi ? `<span>Üyelik: ${new Date(p.katildi).toLocaleDateString("tr-TR", { month: "long", year: "numeric" })}</span>` : ""}${!p.kullanici ? `<span>Hesapsız oyuncu</span>` : ""}</p>
           ${p.hakkinda ? `<p class="hakkinda" data-noi18n>${esc(p.hakkinda)}</p>` : st.ben ? `<p class="hakkinda bos">Kendinden biraz bahset: hangi oyunları seversin, ne zaman oynarsın? <a href="#ayarlar">Hakkımda yaz</a></p>` : ""}
         </div>

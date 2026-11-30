@@ -281,7 +281,7 @@
     kart.style.setProperty("--kr", p.renk || "#2f8f86");
     kart.innerHTML = `<div class="zo-kserit" aria-hidden="true"></div><div class="zo-kic">
       <div class="zo-kust"><span class="zo-kav">${av(p.renk, p.foto, ad)}<i class="zo-nokta${k.cevrimici ? " on" : ""}" aria-hidden="true"></i></span>
-        <div style="min-width:0"><div class="zo-kad" data-noi18n>${esc(ad)}${ben ? " <small>(sen)</small>" : ""}</div><div class="zo-kdurum${k.cevrimici ? " on" : ""}">${k.bot ? "Bot" : k.cevrimici ? "Çevrimiçi" : "Çevrimdışı"}${ark === "arkadas" ? " · Arkadaşın" : ""}</div></div></div>
+        <div style="min-width:0"><div class="zo-kad"><span data-noi18n>${esc(ad)}</span>${ben ? " <small>(sen)</small>" : ""}</div><div class="zo-kdurum${k.cevrimici ? " on" : ""}">${k.bot ? "Bot" : k.cevrimici ? "Çevrimiçi" : "Çevrimdışı"}${ark === "arkadas" ? " · Arkadaşın" : ""}</div></div></div>
       ${p.hakkinda ? `<p class="zo-khak" data-noi18n>${esc(p.hakkinda)}</p>` : p.gizli && !ben ? `<p class="zo-knot">Bu oyuncu profilini gizli tutuyor.</p>` : ""}
       ${not ? `<p class="zo-knot" role="status">${not}</p>` : ""}
       <div class="zo-kbtn">${ben ? `<a class="zo-dug pri" href="/profil">Profilim</a>`
