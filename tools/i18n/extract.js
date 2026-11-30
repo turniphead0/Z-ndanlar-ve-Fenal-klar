@@ -82,7 +82,7 @@ const extDir = path.join(ROOT, "web/ext");
 for (const f of fs.readdirSync(extDir).filter(f => f.endsWith(".js") && f !== "dil-en.js")) scanJs(fs.readFileSync(path.join(extDir, f), "utf8"), "web/ext/" + f);
 // Uygulamanın öbür sayfaları: ana ekran, forum, profil, oyunlar, mobil, ortak menü ve görsel seçici.
 const SKIPJS = new Set(["web/i18n.js", "web/zip.js"]);
-for (const d of ["web", "web/forum", "web/profil", "web/oyunlar", "web/mobil", "web/gorsel"]) {
+for (const d of ["web", "web/forum", "web/profil", "web/oyunlar", "web/mobil", "web/gorsel", "web/baglanti"]) {
   for (const f of fs.readdirSync(path.join(ROOT, d))) {
     const rel = d + "/" + f, full = path.join(ROOT, rel);
     if (f.endsWith(".js") && !SKIPJS.has(rel)) scanJs(fs.readFileSync(full, "utf8"), rel);

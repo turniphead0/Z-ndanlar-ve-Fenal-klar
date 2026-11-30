@@ -278,6 +278,8 @@ function createServer(opts = {}) {
       }
       if (req.method === "GET" && p === "/api/info") return send(res, 200, { name, sistemler: SISTEM_AD, needsPassword: !!password, ai: !!anthropic, version: 1, forum: FORUM_KATEGORI, hesap: hesapModu, eposta: hesap.epostaAcik, maxDosya: dosyalar.MAX });
       if (hesap.http(req, res, p, send, ipOf)) return;
+      // Bağlantı testi: sunucuya ulaşma süresini ve canlı bağlantıyı ölçer (sorun ararken).
+      if (req.method === "GET" && (p === "/baglanti" || p === "/baglanti/")) return sunDosya(req, res, path.join(WEB, "baglanti", "index.html"), "text/html; charset=utf-8");
       // Profil sayfası: /profil (kendi profilin), /profil?kisi=<kimlik> ya da /profil?ad=<kullanıcı adı>
       if (req.method === "GET" && (p === "/profil" || p === "/profil/")) return sunDosya(req, res, path.join(WEB, "profil", "index.html"), "text/html; charset=utf-8");
       if (req.method === "GET" && /^\/profil\/[a-z0-9-]+\.(js|css)$/.test(p)) {
