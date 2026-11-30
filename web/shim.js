@@ -70,7 +70,7 @@
         rej: e => {
           if (onFirst) { const f = onFirst; onFirst = null; f(e); }
           // Yeniden bağlanırken oturum geçersiz kaldıysa (şifre başka cihazda değişti) giriş ekranına dön.
-          else if (e.code === "login_required" || e.code === "eposta_gerekli") location.reload();
+          else if (e.code === "login_required" || e.code === "eposta_gerekli" || e.code === "askida") location.reload();
           ws.onclose = null; ws.close();
         },
       });
@@ -140,7 +140,7 @@
         const e = await baglanTekrarla(saved);
         if (!e) return readyRes();
         if (e.code === "eposta_gerekli") return showEposta(info);
-        if (e.code === "network") return showGiris(info, { hata: e.message });
+        if (e.code === "network" || e.code === "askida") return showGiris(info, { hata: e.message });
       }
       return showGiris(info);
     }
@@ -517,6 +517,7 @@
     hesapli: () => !!(ME && ME.kullanici),
     hesapModu: () => HESAP,
     isOwner: () => IS_OWNER,
+    token: () => TOKEN, // hata kaydı hatanın kimde olduğunu görsün diye (web/ortak.js)
     db: () => db,
     upload: (file, o) => ready.then(() => assets.upload(file, o)),
     sil: id => ready.then(() => assets.delete(id)),
