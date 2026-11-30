@@ -16,15 +16,17 @@ const post = async (port, p, body) => (await fetch(`http://127.0.0.1:${port}${p}
 const bekle = (f, ms = 3000) => new Promise((res, rej) => { const t0 = Date.now(); const i = setInterval(() => { let v; try { v = f(); } catch (e) {} if (v) { clearInterval(i); res(v); } else if (Date.now() - t0 > ms) { clearInterval(i); rej(new Error("zaman aşımı")); } }, 10); });
 const URL1 = "https://discord.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuvwxyz_ABCDEF-123";
 
-async function kur(cevap = () => ({ ok: true, status: 204 })) {
+async function kur(cevap = () => ({ ok: true, status: 204 }), ek = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zm-"));
-  const giden = [];
-  const srv = createServer({ dataDir: dir, hesap: "zorunlu", discordToplaMs: 20, discordGonder: async (url, govde) => { giden.push({ url, govde }); return cevap(url, govde); } });
+  const giden = [], sorgular = [];
+  // Discord API taklidi: webhook'un kanalını sorunca kanal kimliği, komut kaydında 200 döner.
+  const discordSorgu = async (url, o = {}) => { sorgular.push({ url, ...o }); const m = /webhooks\/(\d+)\//.exec(url); return m ? { ok: true, status: 200, json: { channel_id: "k" + m[1], guild_id: "s1" } } : { ok: true, status: 200, json: [] }; };
+  const srv = createServer({ dataDir: dir, hesap: "zorunlu", discordToplaMs: 20, discordSorgu, discordGonder: async (url, govde) => { giden.push({ url, govde }); return cevap(url, govde); }, ...ek });
   const port = await srv.listen(0, "127.0.0.1");
   const acik = [];
   const gir = async ad => { const r = await post(port, "/api/hesap/kayit", { kullanici: ad, sifre: "ejderha42x" }); const c = client(port); await c.opened; acik.push(c); c.me = (await c.call("hello", { userId: r.userId, secret: r.secret })).me; return c; };
   const bitir = async () => { for (const c of acik) c.ws.close(); await srv.close(); fs.rmSync(dir, { recursive: true, force: true }); };
-  return { srv, giden, gir, bitir };
+  return { srv, port, giden, sorgular, gir, bitir };
 }
 
 test("webhook adresi denetimi ve maskeleme", () => {
@@ -135,4 +137,92 @@ test("hız sınırında (429) bekleyip yeniden gönderir", async () => {
     await bekle(() => t.giden.length === 2);
     assert.equal(t.giden[1].govde.embeds[0].title, "🎲 Cal: x");
   } finally { await t.bitir(); }
+});
+
+/* ---------------- Discord içinden komutlar (/api/discord) ---------------- */
+const crypto = require("crypto");
+function anahtarCifti() {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync("ed25519");
+  const hex = publicKey.export({ format: "der", type: "spki" }).subarray(12).toString("hex");
+  return { hex, privateKey };
+}
+async function etkilesim(port, privateKey, govde, imzaBoz) {
+  const metin = JSON.stringify(govde), zaman = String(Math.floor(Date.now() / 1000));
+  let imza = crypto.sign(null, Buffer.from(zaman + metin), privateKey).toString("hex");
+  if (imzaBoz) imza = (imza[0] === "a" ? "b" : "a") + imza.slice(1);
+  const r = await fetch(`http://127.0.0.1:${port}/api/discord`, { method: "POST", headers: { "Content-Type": "application/json", "X-Signature-Ed25519": imza, "X-Signature-Timestamp": zaman }, body: metin });
+  return { status: r.status, json: await r.json().catch(() => null) };
+}
+const komut = (name, options = [], kanal = "k123456789012345678", locale = "tr") => ({ type: 2, application_id: "1577032795614875839", channel_id: kanal, locale, member: { nick: null, user: { id: "9", username: "ayse_d", global_name: "Ayşe" } }, data: { name, options } });
+
+test("Discord komutları: imza, PING, /zar masaya yazar, /masa, /karakter, /kimler, bağlı olmayan kanal", async () => {
+  const { hex, privateKey } = anahtarCifti();
+  const t = await kur(undefined, { discordUygulama: "1577032795614875839", discordAcikAnahtar: hex, discordToken: "gizli-token", discordKayitYok: true });
+  try {
+    // İmzasız ya da bozuk imzalı istek reddedilir (Discord bunu adres kaydederken dener).
+    assert.equal((await etkilesim(t.port, privateKey, { type: 1 }, true)).status, 401);
+    const ping = await etkilesim(t.port, privateKey, { type: 1, application_id: "1577032795614875839" });
+    assert.equal(ping.status, 200); assert.deepStrictEqual(ping.json, { type: 1 });
+
+    // Kanal bağlı değilse yalnızca komutu yazana görünen bir uyarı.
+    const yok = await etkilesim(t.port, privateKey, komut("zar", [{ name: "ifade", value: "1d20" }]));
+    assert.equal(yok.json.data.flags, 64); assert.match(yok.json.data.content, /bağlı değil/);
+
+    const dm = await t.gir("Cal"), oy = await t.gir("Ayse");
+    await dm.call("set", { path: "games/g1", data: { name: "Ejder Mağarası", desc: "Değirmen", dms: { [dm.me.id]: true }, players: { [oy.me.id]: { joined: 1, charId: null } } } });
+    await dm.call("set", { path: "games/g1/chars/c1", data: { id: "c1", name: "Thalia Rüzgârgülü", cls: "Korucu", level: 4, hp: 29, hpMax: 36, ac: 15, owner: oy.me.id } });
+    const r = await dm.call("discordKaydet", { game: "g1", url: URL1, site: "https://zarmasasi.space", dil: "tr" });
+    assert.equal(r.komutlar, true); assert.match(r.davet, /client_id=1577032795614875839&scope=applications\.commands/);
+    assert.equal(t.srv.store.get("_sys/discord/g1").kanal, "k123456789012345678");
+
+    // /zar: yanıt kanala gider, masanın zar geçmişine yazılır ama webhook'tan ikinci kez gönderilmez.
+    const z = await etkilesim(t.port, privateKey, komut("zar", [{ name: "ifade", value: "2d6+3" }, { name: "neden", value: "Hasar" }]));
+    assert.equal(z.json.type, 4);
+    assert.equal(z.json.data.embeds[0].title, "🎲 Ayşe: Hasar");
+    assert.match(z.json.data.embeds[0].description, /^\*\*\d+\*\*/);
+    const kayit = t.srv.store.list("games/g1/rolls").map(x => x.data);
+    assert.equal(kayit.length, 1); assert.equal(kayit[0].label, "Ayşe (Discord) · Hasar"); assert.equal(kayit[0].kaynak, "discord");
+    await new Promise(res => setTimeout(res, 80));
+    assert.equal(t.giden.length, 0);
+    const kotu = await etkilesim(t.port, privateKey, komut("zar", [{ name: "ifade", value: "rm -rf" }]));
+    assert.equal(kotu.json.data.flags, 64);
+
+    const m = await etkilesim(t.port, privateKey, komut("masa"));
+    assert.equal(m.json.data.embeds[0].url, "https://zarmasasi.space/#g1");
+    assert.equal(m.json.data.embeds[0].fields[0].value, "Cal"); assert.equal(m.json.data.embeds[0].fields[1].value, "Ayse");
+
+    const k = await etkilesim(t.port, privateKey, komut("karakter", [{ name: "ad", value: "thal" }]));
+    const e = k.json.data.embeds[0];
+    assert.equal(e.title, "Thalia Rüzgârgülü");
+    assert.deepStrictEqual(e.fields.map(f => [f.name, f.value]), [["Can", "29/36"], ["ZS", "15"], ["Seviye", "4"], ["Sınıf", "Korucu"], ["Oyuncu", "Ayse"]]);
+    const hepsi = await etkilesim(t.port, privateKey, komut("karakter", [], undefined, "en-US"));
+    assert.match(hepsi.json.data.embeds[0].description, /Thalia Rüzgârgülü\*\* · HP 29\/36 · AC 15/);
+
+    await oy.call("presence", { data: { g: "g1" } });
+    const kim = await etkilesim(t.port, privateKey, komut("kimler"));
+    assert.match(kim.json.data.embeds[0].description, /Ayse/);
+    assert.doesNotMatch(kim.json.data.embeds[0].description, /Cal/);
+
+    const y = await etkilesim(t.port, privateKey, komut("yardim", [], "baska"));
+    assert.match(y.json.data.embeds[0].description, /\/zar/);
+  } finally { await t.bitir(); }
+});
+
+test("komutlar Discord'a bir kez kaydedilir; ayar yoksa uç kapalıdır", async () => {
+  const { hex } = anahtarCifti();
+  const t = await kur(undefined, { discordUygulama: "1577032795614875839", discordAcikAnahtar: hex, discordToken: "gizli-token", discordKayitYok: true });
+  try {
+    const { kurDiscordKomut } = require("../server/discord-komut");
+    const sorgu = async (url, o) => { t.sorgular.push({ url, ...o }); return { ok: true, status: 200, json: [] }; };
+    const k = kurDiscordKomut({ store: t.srv.store, conns: new Set(), discord: {}, uygulama: "1577032795614875839", acikAnahtar: hex, token: "gizli-token", sorgu });
+    assert.equal((await k.kaydet()).ok, true);
+    const put = t.sorgular.filter(x => x.method === "PUT");
+    assert.equal(put.length, 1); assert.equal(put[0].headers.Authorization, "Bot gizli-token");
+    assert.match(put[0].url, /applications\/1577032795614875839\/commands$/);
+    assert.deepStrictEqual(put[0].body.map(c => c.name), ["zar", "masa", "karakter", "kimler", "yardim"]);
+    assert.equal((await k.kaydet()).ayni, true);
+    assert.equal(t.sorgular.filter(x => x.method === "PUT").length, 1);
+  } finally { await t.bitir(); }
+  const t2 = await kur();
+  try { assert.equal((await fetch(`http://127.0.0.1:${t2.port}/api/discord`, { method: "POST", body: "{}" })).status, 404); } finally { await t2.bitir(); }
 });

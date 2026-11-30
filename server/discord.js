@@ -60,7 +60,17 @@ async function fetchGonderici(url, govde) {
   } finally { clearTimeout(t); }
 }
 
-function kurDiscord({ store, roller = null, gonderici = fetchGonderici, kapali = false, toplaMs = TOPLA_MS }) {
+// Discord API'sine JSON isteği: { ok, status, json }.
+async function fetchSorgu(url, { method = "GET", headers = {}, body } = {}) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 10000);
+  try {
+    const r = await fetch(url, { method, headers: { "User-Agent": "ZarMasasi (https://github.com/turniphead0/z-ndanlar-ve-fenal-klar)", ...(body !== undefined ? { "Content-Type": "application/json" } : {}), ...headers }, body: body !== undefined ? JSON.stringify(body) : undefined, signal: ctl.signal });
+    const json = await r.json().catch(() => null);
+    return { ok: r.ok, status: r.status, json };
+  } finally { clearTimeout(t); }
+}
+
+function kurDiscord({ store, roller = null, gonderici = fetchGonderici, sorgu = fetchSorgu, kapali = false, toplaMs = TOPLA_MS }) {
   const OPS = new Set(["discordAl", "discordKaydet", "discordSil", "discordTest", "discordDuyur"]);
   const yol = gid => "_sys/discord/" + gid;
   const ayar = gid => store.get(yol(gid)) || null;
@@ -138,7 +148,7 @@ function kurDiscord({ store, roller = null, gonderici = fetchGonderici, kapali =
     let m;
     if (type === "added" && (m = ZAR_YOLU.exec(p))) {
       const gid = m[1], a = ayar(gid);
-      if (!a || !a.url || a.hata || a.zar === false || !data || data.secret) return;
+      if (!a || !a.url || a.hata || a.zar === false || !data || data.secret || data.kaynak === "discord") return; // Discord'dan atılan zarın yanıtı zaten orada
       if (Math.abs(Date.now() - (+data.t || 0)) > ESKI_MS) return; // eski atış (geri yükleme, kopyalama)
       ekle(gid, zarEmbed(gid, a, data));
       return;
@@ -164,9 +174,42 @@ function kurDiscord({ store, roller = null, gonderici = fetchGonderici, kapali =
     if (!uye && !yonetici(c)) throw hata("permission_denied", "Bu oyunda değilsin");
     return [gid, g];
   }
-  const disari = (a, dm) => !a ? { bagli: false, kapali } : dm
-    ? { bagli: true, kapali, adres: maskele(a.url), zar: a.zar !== false, katilim: a.katilim !== false, dil: a.dil, hata: a.hata || null, t: a.t || 0 }
-    : { bagli: true, kapali, zar: a.zar !== false, katilim: a.katilim !== false };
+  // Discord içindeki komutlar (server/discord-komut.js) açıksa: kanal biliniyor mu, uygulamayı ekleme bağlantısı.
+  const komut = () => (api.komutBilgisi ? api.komutBilgisi() : null);
+  const disari = (a, dm) => {
+    if (!a) return { bagli: false, kapali };
+    const k = komut(), komutlar = k ? { komutlar: !!a.kanal, ...(dm ? { davet: k.davet } : {}) } : {};
+    return dm
+      ? { bagli: true, kapali, adres: maskele(a.url), zar: a.zar !== false, katilim: a.katilim !== false, dil: a.dil, hata: a.hata || null, t: a.t || 0, ...komutlar }
+      : { bagli: true, kapali, zar: a.zar !== false, katilim: a.katilim !== false, ...komutlar };
+  };
+
+  /* ---------------- Webhook'un kanalı ---------------- */
+  // Discord komutları hangi kanaldan geldiğini söyler; o kanalı hangi oyunun kullandığını bilmek için webhook'un
+  // kanalını Discord'a sorarız (webhook adresi kendi kimliğini taşıdığı için ek izin gerekmez).
+  async function kanalOgren(gid) {
+    const a = ayar(gid), m = a && WEBHOOK.exec(a.url || "");
+    if (!m || kapali) return null;
+    const r = await sorgu(`https://discord.com/api/v10/webhooks/${m[1]}/${m[2]}`).catch(() => null);
+    const b = ayar(gid);
+    if (!r || !r.ok || !r.json || !r.json.channel_id || !b || b.url !== a.url) return null;
+    store.set(yol(gid), { ...b, kanal: String(r.json.channel_id), sunucu: r.json.guild_id ? String(r.json.guild_id) : null });
+    return String(r.json.channel_id);
+  }
+  // Bu kanalı kullanan oyun (aynı kanala birden çok oyun bağlıysa en son bağlanan).
+  function kanaldanOyun(kanal) {
+    let en = null;
+    for (const p of store.paths("_sys/discord")) {
+      const a = store.get(p); if (!a || a.kanal !== String(kanal)) continue;
+      const gid = p.slice(13); if (!store.get("games/" + gid)) continue;
+      if (!en || (a.t || 0) > (en.a.t || 0)) en = { gid, a };
+    }
+    return en;
+  }
+  const baslangic = setTimeout(async () => {
+    for (const p of store.paths("_sys/discord")) { const a = store.get(p); if (a && a.url && !a.kanal && !a.hata) await kanalOgren(p.slice(13)).catch(() => {}); }
+  }, 3000);
+  if (baslangic.unref) baslangic.unref();
   function elleSinir(gid, tur) {
     const k = gid + ":" + tur, t = sonElle.get(k) || 0;
     if (Date.now() - t < ELLE_ARA_MS) throw hata("resource_exhausted", "Biraz bekle, az önce gönderildi");
@@ -209,9 +252,11 @@ function kurDiscord({ store, roller = null, gonderici = fetchGonderici, kapali =
           t: url === (once && once.url) ? once.t : Date.now(),
           hata: url === (once && once.url) ? once.hata || null : null,
         };
+        if (once && url === once.url && once.kanal) { yeni.kanal = once.kanal; yeni.sunucu = once.sunucu || null; }
         store.set(yol(gid), yeni);
         if (!bilinen.has(gid)) bilinen.set(gid, uyeler(g));
-        return disari(yeni, true);
+        if (!yeni.kanal) await kanalOgren(gid).catch(() => null);
+        return disari(ayar(gid), true);
       }
       case "discordSil": {
         const [gid] = oyunAl(c, m);
@@ -224,6 +269,7 @@ function kurDiscord({ store, roller = null, gonderici = fetchGonderici, kapali =
         elleSinir(gid, "test");
         const M = METIN[a.dil], link = masaLinki(a, gid);
         await elleGonder(gid, a, { embeds: [{ title: M.test(oyunAdi(gid)).slice(0, 250), description: M.testMetin + (link ? `\n[${M.masayaGit}](${link})` : ""), color: RENK.test }] });
+        if (!(ayar(gid) || {}).kanal) await kanalOgren(gid).catch(() => null);
         return disari(ayar(gid), true);
       }
       case "discordDuyur": {
@@ -242,9 +288,10 @@ function kurDiscord({ store, roller = null, gonderici = fetchGonderici, kapali =
     throw hata("unknown_op", "Bilinmeyen işlem");
   }
 
-  function kapat() { kapandi = true; for (const k of kuyruk.values()) if (k.zamanlayici) clearTimeout(k.zamanlayici); kuyruk.clear(); }
+  function kapat() { kapandi = true; clearTimeout(baslangic); for (const k of kuyruk.values()) if (k.zamanlayici) clearTimeout(k.zamanlayici); kuyruk.clear(); }
 
-  return { OPS, op, kapat, ayar };
+  const api = { OPS, op, kapat, ayar, kanaldanOyun, kanalOgren, oyunAdi, adOf, komutBilgisi: null };
+  return api;
 }
 
-module.exports = { kurDiscord, WEBHOOK, maskele };
+module.exports = { kurDiscord, fetchSorgu, WEBHOOK, maskele, METIN };

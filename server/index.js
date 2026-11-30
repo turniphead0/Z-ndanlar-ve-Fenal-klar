@@ -24,6 +24,7 @@ const { kurGizlilik, gizlilikKurallari } = require("./gizlilik");
 const { kurHatalar, olaganMi } = require("./hatalar");
 const { kurYonetim } = require("./yonetim");
 const { kurDiscord } = require("./discord");
+const { kurDiscordKomut } = require("./discord-komut");
 
 const WEB = path.join(__dirname, "..", "web");
 const ASSET_TYPES = /^(image\/|audio\/|video\/|application\/pdf$)/;
@@ -168,7 +169,12 @@ function createServer(opts = {}) {
   const yonetim = kurYonetim({ store, conns, roller, hatalar, dosyalar, dataDir, assetDir, surum: require("../package.json").version });
   // Discord: FRP masasının zar sonuçları, katılanlar ve oturum duyuruları DM'in verdiği kanala (server/discord.js).
   // ZM_DISCORD=kapali ile sunucuda tamamen kapatılır. Testler opts.discordGonder ile kendi göndericisini verir.
-  const discord = kurDiscord({ store, roller, kapali: (opts.discord || process.env.ZM_DISCORD || "") === "kapali", ...(opts.discordGonder ? { gonderici: opts.discordGonder } : {}), ...(opts.discordToplaMs != null ? { toplaMs: opts.discordToplaMs } : {}) });
+  const discord = kurDiscord({ store, roller, kapali: (opts.discord || process.env.ZM_DISCORD || "") === "kapali", ...(opts.discordGonder ? { gonderici: opts.discordGonder } : {}), ...(opts.discordSorgu ? { sorgu: opts.discordSorgu } : {}), ...(opts.discordToplaMs != null ? { toplaMs: opts.discordToplaMs } : {}) });
+  // Discord içinden komutlar (/zar, /masa…): Discord istekleri POST /api/discord'a gelir (server/discord-komut.js).
+  const discordKomut = kurDiscordKomut({ store, conns, discord, kapali: (opts.discord || process.env.ZM_DISCORD || "") === "kapali",
+    uygulama: opts.discordUygulama ?? process.env.ZM_DISCORD_UYGULAMA, acikAnahtar: opts.discordAcikAnahtar ?? process.env.ZM_DISCORD_ACIK_ANAHTAR,
+    token: opts.discordToken ?? process.env.ZM_DISCORD_TOKEN, sorgu: opts.discordSorgu || require("./discord").fetchSorgu });
+  if (discordKomut.acik && !opts.discordKayitYok) { const t = setTimeout(() => discordKomut.kaydet().catch(e => console.warn("[discord]", e.message)), 2000); if (t.unref) t.unref(); }
   botlar = kurBotlar({ store, conns, roller, kartMasa, sohbeteYaz: (gid, by, text) => sohbeteYaz(gid, by, text), yapayZeka, gecikme: opts.botGecikme });
 
   /* ---------------- HTTP ---------------- */
@@ -286,6 +292,7 @@ function createServer(opts = {}) {
         return sunDosya(req, res, f, EXT_TYPES[path.extname(f)]);
       }
       if (req.method === "GET" && p === "/api/info") return send(res, 200, { name, sistemler: SISTEM_AD, needsPassword: !!password, ai: !!anthropic, version: 1, forum: FORUM_KATEGORI, hesap: hesapModu, eposta: hesap.epostaAcik, maxDosya: dosyalar.MAX });
+      if (discordKomut.http(req, res, p, send)) return;
       if (hesap.http(req, res, p, send, ipOf)) return;
       // Bağlantı testi: sunucuya ulaşma süresini ve canlı bağlantıyı ölçer (sorun ararken).
       if (req.method === "GET" && (p === "/baglanti" || p === "/baglanti/")) return sunDosya(req, res, path.join(WEB, "baglanti", "index.html"), "text/html; charset=utf-8");

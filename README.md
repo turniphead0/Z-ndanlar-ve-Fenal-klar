@@ -89,6 +89,7 @@ Açılışta konsolda bir **sahip bağlantısı** (`/?owner=…`) yazılır. Bun
 | E-posta sunucusu (SMTP) | | `ZM_SMTP_HOST`, `ZM_SMTP_PORT`, `ZM_SMTP_USER`, `ZM_SMTP_PASS`, `ZM_SMTP_FROM` | yok. Verilirse kayıtta e-posta doğrulama kodu istenir, "Şifremi unuttum" açılır ve e-postası olmayan hesaplar bir adres ekler. Port `587` (varsayılan) ya da `465` |
 | E-posta zorunluluğu | | `ZM_EPOSTA` | SMTP varsa `zorunlu`; `kapali` ile e-posta hiç istenmez |
 | Discord bağlantısı | | `ZM_DISCORD` | açık; `kapali` ile DM'ler Discord'a webhook bağlayamaz |
+| Discord komutları | | `ZM_DISCORD_UYGULAMA`, `ZM_DISCORD_ACIK_ANAHTAR`, `ZM_DISCORD_TOKEN` | yok. Verilirse Discord'da `/zar`, `/masa`, `/karakter`, `/kimler`, `/yardim` çalışır (aşağıda Discord bölümüne bak) |
 
 ### HTTPS (önerilir)
 
@@ -137,6 +138,21 @@ Bir FRP masasının DM'i, **Oyun** sayfasındaki **Discord** bölümüne bir kan
 3. Zar Masası'nda oyunu aç → sol raydaki **Oyun** → **Discord** → adresi yapıştır → **Bağla** → **Deneme mesajı gönder**.
 
 Gizli DM zarları gönderilmez. Adres yalnızca sunucuda saklanır, oyunculara gösterilmez (bilen herkes o kanala yazabilir).
+
+#### Discord içinden komutlar (isteğe bağlı)
+
+Kanalda `/zar 1d20+5` (zar masanın zar geçmişine de düşer), `/masa`, `/karakter [ad]`, `/kimler`, `/yardim`. Ayrı bir bot sunucusu gerekmez: Discord her komutu HTTPS ile bu sunucunun `/api/discord` adresine gönderir. Sunucunun bir alan adı ve HTTPS'i olmalı.
+
+1. [Discord Developer Portal](https://discord.com/developers/applications)'da **New Application**. **General Information** sayfasından **Application ID** ve **Public Key**'i, **Bot** sayfasından **Reset Token** ile token'ı al (token gizlidir, kimseyle paylaşma).
+2. Sunucunun ayar dosyasına (`~/zm.env`) ekle ve sunucuyu yeniden başlat (`bash deploy/kur.sh`):
+   ```
+   ZM_DISCORD_UYGULAMA=<Application ID>
+   ZM_DISCORD_ACIK_ANAHTAR=<Public Key>
+   ZM_DISCORD_TOKEN=<Bot token>
+   ```
+   Sunucu açılınca komutları Discord'a kendisi kaydeder.
+3. Developer Portal → **General Information** → **Interactions Endpoint URL**: `https://<alan-adın>/api/discord` → **Save Changes**.
+4. DM, oyunun **Discord** bölümündeki **Komutları Discord sunucuna ekle** bağlantısıyla uygulamayı Discord sunucusuna ekler. Komut, webhook'u o oyuna bağlı olan kanalda çalışır.
 
 ### Mobil uygulama
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Bağımsız sunucu: node server/cli.js [--port 7373] [--data ./veri] [--name "Masa adı"]
 // Ortam değişkenleri: ZM_PORT, ZM_DATA, ZM_NAME, ZM_HESAP, ZM_VEKIL, ZM_PASSWORD, ZM_ADMIN, ZM_KOTA, ZM_MAX_DOSYA, ANTHROPIC_API_KEY, ZM_AI_MODEL,
-// ZM_SMTP_HOST, ZM_SMTP_PORT, ZM_SMTP_USER, ZM_SMTP_PASS, ZM_SMTP_FROM, ZM_EPOSTA (ayrıntı: server/eposta.js), ZM_DISCORD (kapali: Discord webhook gönderimi kapanır)
+// ZM_SMTP_HOST, ZM_SMTP_PORT, ZM_SMTP_USER, ZM_SMTP_PASS, ZM_SMTP_FROM, ZM_EPOSTA (ayrıntı: server/eposta.js), ZM_DISCORD (kapali: Discord webhook gönderimi kapanır), ZM_DISCORD_UYGULAMA, ZM_DISCORD_ACIK_ANAHTAR, ZM_DISCORD_TOKEN (Discord içinden komutlar; ayrıntı: server/discord-komut.js)
 // E-posta: ZM_SMTP_HOST verilirse kayıtta e-posta doğrulama kodu istenir ve e-postası olmayan hesaplar bir adres ekler.
 // Yükleme sınırı: ZM_KOTA kişi başına toplam (MB, varsayılan 200), ZM_MAX_DOSYA dosya başına (MB, varsayılan 25).
 // Admin: ZM_ADMIN=kullanici1,kullanici2 bu hesapları admin yapar (yönetim paneli, test hesapları, bot kontrolü).

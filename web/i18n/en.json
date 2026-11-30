@@ -6088,5 +6088,18 @@
  "Discord'a ulaşılamadı ({0})": "Couldn't reach Discord ({0})",
  "Bu bir Discord Webhook URL'si değil. Discord'da kanal ayarları → Entegrasyonlar → Webhook'lar bölümünden kopyala.": "This isn't a Discord Webhook URL. Copy it from Discord: channel settings → Integrations → Webhooks.",
  "Önce Discord'daki Webhook URL'sini yapıştır": "Paste the Webhook URL from Discord first",
- "Bu oyun Discord'a bağlı değil": "This game isn't connected to Discord"
+ "Bu oyun Discord'a bağlı değil": "This game isn't connected to Discord",
+ "Discord kanalında da zar atabilirsin:": "You can also roll in the Discord channel:",
+ "/zar 1d20+5": "/roll 1d20+5",
+ ". Sonuç buradaki zar geçmişine düşer.": ". The result appears in the roll log here.",
+ "/yardim": "/help",
+ "bütün komutları gösterir.": "shows all commands.",
+ "Bu webhook'un kanalı henüz öğrenilemedi. Deneme mesajı gönder ya da adresi yeniden kaydet.": "This webhook's channel isn't known yet. Send a test message or save the address again.",
+ "Discord komutları": "Discord commands",
+ "Bu kanalda": "In this channel you can type",
+ "/masa": "/table",
+ "/karakter": "/character",
+ "/kimler": "/who",
+ "yazılabilir; Discord'da atılan zar buradaki zar geçmişine de düşer. Komutların görünmesi için Zar Masası'nı Discord sunucuna bir kez ekle.": "; dice rolled in Discord also appear in the roll log here. Add Zar Masası to your Discord server once so the commands show up.",
+ "Komutları Discord sunucuna ekle": "Add commands to your Discord server"
 }
