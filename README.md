@@ -88,6 +88,7 @@ Açılışta konsolda bir **sahip bağlantısı** (`/?owner=…`) yazılır. Bun
 | Dosya başına en büyük boyut (MB) | `--max-dosya` | `ZM_MAX_DOSYA` | `25` |
 | E-posta sunucusu (SMTP) | | `ZM_SMTP_HOST`, `ZM_SMTP_PORT`, `ZM_SMTP_USER`, `ZM_SMTP_PASS`, `ZM_SMTP_FROM` | yok. Verilirse kayıtta e-posta doğrulama kodu istenir, "Şifremi unuttum" açılır ve e-postası olmayan hesaplar bir adres ekler. Port `587` (varsayılan) ya da `465` |
 | E-posta zorunluluğu | | `ZM_EPOSTA` | SMTP varsa `zorunlu`; `kapali` ile e-posta hiç istenmez |
+| Discord bağlantısı | | `ZM_DISCORD` | açık; `kapali` ile DM'ler Discord'a webhook bağlayamaz |
 
 ### HTTPS (önerilir)
 
@@ -126,6 +127,16 @@ Sunucuda herkes bir **kullanıcı adı ve şifre** belirleyerek hesap açar. Sun
 **Gizlilik ve kişisel veriler (KVKK):** Profil > Ayarlar'dan profil herkese açık, yalnızca arkadaşlara açık ya da gizli yapılabilir (gizli profil kişi aramasında da çıkmaz; adminler şikâyetleri inceleyebilmek için her profili görür). Bir profildeki ⋯ düğmesiyle kişi engellenir (arkadaşlık biter; birbirlerine mesaj, arkadaşlık isteği ve bildirim gönderemez, engellenen engelleyenin profilini göremez) ya da şikâyet edilir; şikâyete aradaki son 10 özel mesaj eklenebilir. Şikâyetler adminlere bildirim olarak gelir ve Yönetim panelinde listelenir. "Verilerimi indir" sunucunun kişi hakkında sakladığı her şeyi (hesap, profil, arkadaşlar, mesajlar, bildirimler, forum yazıları, oyun sohbeti, yüklenen dosyalar) tek bir .zip olarak verir. "Hesabı sil" şifre sorup hesabı ve kişisel verileri kalıcı olarak siler; başkalarıyla paylaşılan masalar onlar için kalır ve orada ad "Silinmiş hesap" görünür.
 
 **Sohbet grupları:** Mesajlar ekranındaki "+ Yeni grup" ile bir ad verip arkadaşlarını seçerek grup kurulur (en çok 50 kişi). Her üye kendi arkadaşlarını gruba ekleyebilir, grubun adını değiştirebilir ya da gruptan ayrılabilir; üye çıkarmayı yalnızca grubu kuran yapar (kuran ayrılırsa grup en eski üyeye geçer). Masaüstü ve web uygulamasında ana ekranın üstündeki **Mesajlar**, **Arkadaşlar** ve profil düğmeleri, oyun içinde de sol raydaki **Mesajlar** düğmesi aynı ekranları açar.
+
+### Discord
+
+Bir FRP masasının DM'i, **Oyun** sayfasındaki **Discord** bölümüne bir kanalın Webhook URL'sini yapıştırınca o kanala zar sonuçları, oyuna katılanlar ve "Oturum başlıyor" duyuruları düşer. Bot kurmak ya da barındırmak gerekmez, ücretsizdir.
+
+1. Discord'da kanalın yanındaki ⚙️ **Kanalı düzenle** → **Entegrasyonlar** → **Webhook'lar** → **Yeni Webhook**.
+2. **Webhook URL'sini kopyala**.
+3. Zar Masası'nda oyunu aç → sol raydaki **Oyun** → **Discord** → adresi yapıştır → **Bağla** → **Deneme mesajı gönder**.
+
+Gizli DM zarları gönderilmez. Adres yalnızca sunucuda saklanır, oyunculara gösterilmez (bilen herkes o kanala yazabilir).
 
 ### Mobil uygulama
 

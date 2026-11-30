@@ -23,6 +23,7 @@ const { kurArama } = require("./arama");
 const { kurGizlilik, gizlilikKurallari } = require("./gizlilik");
 const { kurHatalar, olaganMi } = require("./hatalar");
 const { kurYonetim } = require("./yonetim");
+const { kurDiscord } = require("./discord");
 
 const WEB = path.join(__dirname, "..", "web");
 const ASSET_TYPES = /^(image\/|audio\/|video\/|application\/pdf$)/;
@@ -165,6 +166,9 @@ function createServer(opts = {}) {
   // Hata kaydı: sunucuda ve tarayıcılarda oluşan hatalar (server/hatalar.js); yönetim paneli (server/yonetim.js).
   const hatalar = kurHatalar({ dataDir, roller, store, kimlik: t => tokens.get(t) || null, ipOf });
   const yonetim = kurYonetim({ store, conns, roller, hatalar, dosyalar, dataDir, assetDir, surum: require("../package.json").version });
+  // Discord: FRP masasının zar sonuçları, katılanlar ve oturum duyuruları DM'in verdiği kanala (server/discord.js).
+  // ZM_DISCORD=kapali ile sunucuda tamamen kapatılır. Testler opts.discordGonder ile kendi göndericisini verir.
+  const discord = kurDiscord({ store, roller, kapali: (opts.discord || process.env.ZM_DISCORD || "") === "kapali", ...(opts.discordGonder ? { gonderici: opts.discordGonder } : {}), ...(opts.discordToplaMs != null ? { toplaMs: opts.discordToplaMs } : {}) });
   botlar = kurBotlar({ store, conns, roller, kartMasa, sohbeteYaz: (gid, by, text) => sohbeteYaz(gid, by, text), yapayZeka, gecikme: opts.botGecikme });
 
   /* ---------------- HTTP ---------------- */
@@ -226,7 +230,7 @@ function createServer(opts = {}) {
   }
   const sunDosya = (req, res, f, type, cache) => sunKayit(req, res, dosyaKaydi(f), type, cache);
   // Sıra önemli: veri dosyaları önce, onları kullanan eklentiler sonra.
-  const EXT_SCRIPTS = ["doku", "veri-5e", "pencereler", "sihirbaz", "buyu", "gelisim", "gelisim-diger", "veri-pf2e", "pf2e", "pf2-sihirbaz", "motw", "maceralar", "cozumleyici", "mobilya", "katlar", "isik", "saldiri", "tavan", "birinci-sahis", "uc-boyut", "tema", "oyunlar", "bildirim", "sohbet", "forum", "sosyal", "galeri", "botlar", "kurulum", "mobil-mod"];
+  const EXT_SCRIPTS = ["doku", "veri-5e", "pencereler", "sihirbaz", "buyu", "gelisim", "gelisim-diger", "veri-pf2e", "pf2e", "pf2-sihirbaz", "motw", "maceralar", "cozumleyici", "mobilya", "katlar", "isik", "saldiri", "tavan", "birinci-sahis", "uc-boyut", "tema", "oyunlar", "bildirim", "sohbet", "forum", "sosyal", "galeri", "botlar", "discord", "kurulum", "mobil-mod"];
   const EXT_TYPES = { ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml" };
   const MOBIL_TYPES = { ".webmanifest": "application/manifest+json; charset=utf-8", ".json": "application/manifest+json; charset=utf-8" };
   function send(res, code, body, type = "application/json; charset=utf-8", extra = {}) {
@@ -483,6 +487,7 @@ function createServer(opts = {}) {
             if (gizlilik.OPS.has(m.op)) return reply(gizlilik.op(c, m)); // gizlilik, engel, şikâyet, KVKK (server/gizlilik.js)
             if (yonetim.OPS.has(m.op)) return reply(yonetim.op(c, m)); // yönetim paneli (server/yonetim.js)
             if (hatalar.OPS.has(m.op)) return reply(hatalar.op(c, m)); // hata kaydı (server/hatalar.js)
+            if (discord.OPS.has(m.op)) return reply(await discord.op(c, m)); // Discord webhook (server/discord.js)
             return fail("unknown_op", "Bilinmeyen işlem: " + m.op);
         }
       } catch (e) {
@@ -676,7 +681,7 @@ function createServer(opts = {}) {
   return {
     server, store, ownerKey, hatalar,
     listen(port = 7373, host = "0.0.0.0") { return new Promise((res, rej) => { server.once("error", rej); server.listen(port, host, () => res(server.address().port)); }); },
-    async close() { clearInterval(yoklama); hesap.kapat(); botlar.kapat(); bildirim.kapat(); hatalar.flush(); for (const c of conns) c.ws.terminate(); wss.close(); await new Promise(r => server.close(r)); store.flush(); },
+    async close() { clearInterval(yoklama); discord.kapat(); hesap.kapat(); botlar.kapat(); bildirim.kapat(); hatalar.flush(); for (const c of conns) c.ws.terminate(); wss.close(); await new Promise(r => server.close(r)); store.flush(); },
   };
 }
 
