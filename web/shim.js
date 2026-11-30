@@ -53,6 +53,7 @@
 
   function connect(form, onFirst) {
     ws = new WebSocket(wsUrl());
+    const t0 = Date.now();
     ws.onopen = () => {
       const id = ++seq;
       waiting.set(id, {
@@ -85,13 +86,23 @@
       if (m.ev === "pres") { const p = peers.find(x => x.peer === m.peer); if (p) { p.presence = m.presence; emitPeers([], []); } return; }
       if (m.ev === "msg") { const fs = topicFns.get(m.topic); if (fs) for (const f of fs) try { f({ data: m.data, peer: m.peer, by: m.by, isMe: false, topic: m.topic }); } catch (e) { console.error(e); } }
     };
-    ws.onclose = () => {
+    ws.onclose = ev => {
       const was = open; open = false;
-      if (onFirst) { const f = onFirst; onFirst = null; f(err("network", "Sunucuya bağlanılamadı")); return; }
+      if (ev && ev.code !== 1000 && ev.code !== 4001) gunlukYaz({ kod: ev.code, neden: ev.reason || "", acikti: was, ms: Date.now() - t0 });
+      if (onFirst) { const f = onFirst; onFirst = null; f(err("network", ev && ev.code && ev.code !== 1006 ? `Sunucuya bağlanılamadı (kod ${ev.code})` : "Sunucuya bağlanılamadı")); return; }
       for (const [id, w] of waiting) if (!w.keep) { waiting.delete(id); w.rej(err("network", "Bağlantı kesildi")); }
       if (was) setBanner("Sunucu bağlantısı koptu, yeniden bağlanılıyor…");
       setTimeout(() => connect({ name: LS.get("zm-name"), color: LS.get("zm-color") }), 1500);
     };
+  }
+
+  // Bağlantı hataları bu tarayıcıda saklanır; /baglanti sayfası bunları gösterir (sorun ararken işe yarar).
+  function gunlukYaz(x) {
+    try {
+      const g = JSON.parse(localStorage.getItem("zm-baglanti-gunluk") || "[]");
+      g.unshift({ t: Date.now(), sayfa: location.pathname, ...x });
+      localStorage.setItem("zm-baglanti-gunluk", JSON.stringify(g.slice(0, 20)));
+    } catch (e) {}
   }
 
   function setBanner(text) {

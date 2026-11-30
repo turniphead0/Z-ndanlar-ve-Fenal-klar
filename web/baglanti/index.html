@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bağlantı testi · Zar Masası</title>
+<script src="/i18n.js"></script>
+<link rel="stylesheet" href="/ortak.css">
+<style>
+  body { margin: 0; background: var(--bg, #121518); color: var(--ink, #e6e6e6); font: 15px/1.5 system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .not { opacity: .75; margin: 0 0 16px; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 20px; }
+  td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid rgba(127,127,127,.25); vertical-align: top; }
+  td.d { font-family: ui-monospace, monospace; }
+  .iyi { color: #4caf88; } .orta { color: #d4a017; } .kotu { color: #e0605a; }
+  button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 0; background: #2f8f86; color: #fff; cursor: pointer; }
+  pre { white-space: pre-wrap; font-size: 12px; background: rgba(127,127,127,.12); padding: 10px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Bağlantı testi</h1>
+  <p class="not">Bu sayfa sunucuya kaç milisaniyede ulaşıldığını ve canlı bağlantının açılıp açılmadığını ölçer. Bitince ekranın görüntüsünü al.</p>
+  <button id="yeniden" type="button">Testi yeniden çalıştır</button>
+  <table><thead><tr><th>Ölçüm</th><th>Sonuç</th></tr></thead><tbody id="sonuc"></tbody></table>
+  <h2 style="font-size:17px">Son bağlantı hataları (bu tarayıcı)</h2>
+  <pre id="gunluk" data-noi18n></pre>
+</main>
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const tr = s => (window.tr ? window.tr(s) : s);
+  const satir = (ad, deger, sinif) => { const r = document.createElement("tr"); r.innerHTML = `<td></td><td class="d ${sinif || ""}"></td>`; r.cells[0].textContent = tr(ad); r.cells[1].textContent = deger; $("#sonuc").appendChild(r); return r.cells[1]; };
+  const renk = ms => ms < 150 ? "iyi" : ms < 400 ? "orta" : "kotu";
+  const ort = a => Math.round(a.reduce((x, y) => x + y, 0) / a.length);
+
+  function wsDene() {
+    return new Promise(res => {
+      const t0 = performance.now();
+      let ws; try { ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws"); } catch (e) { return res({ ok: false, kod: "açılamadı" }); }
+      const bitti = setTimeout(() => { try { ws.close(); } catch (e) {} res({ ok: false, kod: "15 sn içinde açılmadı" }); }, 15000);
+      ws.onopen = () => {
+        const acilis = performance.now() - t0, t1 = performance.now();
+        ws.onmessage = () => { clearTimeout(bitti); const cevap = performance.now() - t1; ws.onclose = null; ws.close(); res({ ok: true, acilis, cevap }); };
+        ws.send(JSON.stringify({ id: 1, op: "ping-yok" })); // sunucu "Önce bağlanmalısın" diye hemen cevap verir
+      };
+      ws.onclose = e => { clearTimeout(bitti); res({ ok: false, kod: e.code + (e.reason ? " " + e.reason : "") }); };
+    });
+  }
+
+  async function calistir() {
+    $("#sonuc").innerHTML = ""; $("#yeniden").disabled = true;
+    const nav = performance.getEntriesByType("navigation")[0];
+    satir("Adres", location.host);
+    satir("Bağlantı türü", (nav && nav.nextHopProtocol) || "?");
+    if (navigator.connection && navigator.connection.effectiveType) satir("Ağ hızı", navigator.connection.effectiveType + (navigator.connection.rtt ? ` · ~${navigator.connection.rtt} ms` : ""));
+    if (nav) satir("Bu sayfanın açılması", Math.round(nav.loadEventEnd || nav.responseEnd) + " ms");
+    const hs = satir("Sunucu yanıt süresi (5 deneme)", "…"), sureler = [];
+    for (let i = 0; i < 5; i++) {
+      const t0 = performance.now();
+      try { const r = await fetch("/api/info?t=" + Date.now(), { cache: "no-store" }); await r.text(); if (!r.ok) throw new Error("HTTP " + r.status); sureler.push(performance.now() - t0); }
+      catch (e) { sureler.push(NaN); }
+    }
+    const iyiler = sureler.filter(x => !isNaN(x));
+    hs.textContent = iyiler.length ? `ort. ${ort(iyiler)} ms (en az ${Math.round(Math.min(...iyiler))}, en çok ${Math.round(Math.max(...iyiler))})${iyiler.length < 5 ? ` · ${5 - iyiler.length} başarısız` : ""}` : "ulaşılamadı";
+    hs.className = "d " + (iyiler.length ? renk(ort(iyiler)) : "kotu");
+    let basarili = 0; const acilis = [], cevap = [], hatalar = [];
+    const ws = satir("Canlı bağlantı (10 deneme)", "…");
+    for (let i = 0; i < 10; i++) { const r = await wsDene(); if (r.ok) { basarili++; acilis.push(r.acilis); cevap.push(r.cevap); } else hatalar.push(r.kod); ws.textContent = `${i + 1}/10…`; }
+    ws.textContent = `${basarili}/10 açıldı` + (acilis.length ? ` · açılış ort. ${ort(acilis)} ms · cevap ort. ${ort(cevap)} ms` : "") + (hatalar.length ? ` · hatalar: ${hatalar.join(", ")}` : "");
+    ws.className = "d " + (basarili === 10 ? renk(ort(acilis)) : "kotu");
+    satir("Zaman", new Date().toLocaleString("tr-TR"));
+    $("#yeniden").disabled = false;
+  }
+  let g = []; try { g = JSON.parse(localStorage.getItem("zm-baglanti-gunluk") || "[]"); } catch (e) {}
+  $("#gunluk").textContent = g.length ? g.map(x => `${new Date(x.t).toLocaleString("tr-TR")}  ${x.sayfa}  kod=${x.kod}${x.neden ? " " + x.neden : ""}  ${x.acikti ? "(açıkken koptu)" : "(hiç açılamadı)"}  ${x.ms} ms`).join("\n") : "Kayıtlı hata yok.";
+  $("#yeniden").onclick = calistir;
+  calistir();
+})();
+</script>
+</body>
+</html>
