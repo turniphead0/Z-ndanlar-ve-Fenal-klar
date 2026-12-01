@@ -414,5 +414,6 @@
   window.ZSYS.cairn = { newChar: caNew, sheet: caSheet, updateDerived: () => {}, statBlock: caStat, newMonster: caMonNew, action: caAction, tray: on => trayHost("caTray", on, `<p class="hint" style="margin:0 0 10px">Kurtarma: d20 at, değere eşit ya da düşükse başarı. Hasar: silah zarı eksi zırh.</p>`), ...noInit, initLabel: "ÇEV kurtarması",
     monChip: m => `<small>${+m.hp || 0} KK</small>` };
   window.ZSYS.s24xx = { newChar: xNew, sheet: xSheet, updateDerived: () => {}, statBlock: xStat, newMonster: xMonNew, action: xAction, tray: xTray, ...noInit, monChip: () => "" };
-  window.HAFIF = { fdRoll, CA_SCARS, X_SKILLS };
+  // hafif2.js aynı yardımcıları kullanır.
+  window.HAFIF = { fdRoll, CA_SCARS, X_SKILLS, ui: { I, T, SEL, boxes, toggleN, log, who, guideBox, credit, noInit, save1, saveMo, clocksHtml, clockAction, trayHost } };
 })();

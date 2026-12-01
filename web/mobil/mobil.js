@@ -10,7 +10,7 @@
   const GOMULU = new URLSearchParams(location.search).get("gomulu") === "1";
   const UYGULAMA = /ZarMasasiApp/.test(navigator.userAgent); // Android uygulaması
   const Z = window.zmSunucu;
-  const SISTEM = { dnd5e: "5e", coc7: "d100", yze: "d6 Havuz", pf2e: "ORC", motw: "Canavar Avı", fitd: "FitD", cairn: "Cairn", s24xx: "24XX" };
+  const SISTEM = { dnd5e: "5e", coc7: "d100", yze: "d6 Havuz", pf2e: "ORC", motw: "Canavar Avı", fitd: "FitD", cairn: "Cairn", s24xx: "24XX", isw: "Demir Yemin", dw: "PbtA Zindan", fate: "4dF" };
 
   let DB = null, ME = null, INFO = { forum: [] };
   const st = { konusma: new Map(), arkadas: new Map(), forum: new Map(), oyunlar: new Map(), prof: {}, profBekle: new Set() };

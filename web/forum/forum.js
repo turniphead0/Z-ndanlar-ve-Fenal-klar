@@ -12,7 +12,7 @@
   if (!Z || !ZF) return;
 
   let KATEGORI = ["Genel sohbet", "Oyuncu arıyorum", "Masa arıyorum", "Kurallar", "Paylaşım"];
-  let SISTEM = { dnd5e: "5e Fantastik", coc7: "d100 Korku", yze: "d6 Zar Havuzu", pf2e: "ORC Fantastik", motw: "Canavar Avı", fitd: "Forged in the Dark", cairn: "Cairn 2e", s24xx: "24XX" };
+  let SISTEM = { dnd5e: "5e Fantastik", coc7: "d100 Korku", yze: "d6 Zar Havuzu", pf2e: "ORC Fantastik", motw: "Canavar Avı", fitd: "Forged in the Dark", cairn: "Cairn 2e", s24xx: "24XX", isw: "Demir Yemin", dw: "PbtA Zindan", fate: "4dF Aspekt" };
   const st = {
     konular: new Map(), yuklendi: false, yanitlar: new Map(), yanitKonu: null, yanitYuklendi: false, kisiler: {},
     q: "", kategori: "", sistem: "", sira: "etkinlik",

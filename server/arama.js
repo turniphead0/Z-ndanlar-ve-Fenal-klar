@@ -5,7 +5,7 @@
 "use strict";
 
 const hata = (code, message) => Object.assign(new Error(message), { code });
-const SISTEM = { dnd5e: "5e Fantastik", coc7: "d100 Korku", yze: "d6 Zar Havuzu", pf2e: "ORC Fantastik", motw: "Canavar Avı", fitd: "Forged in the Dark", cairn: "Cairn 2e", s24xx: "24XX" };
+const SISTEM = { dnd5e: "5e Fantastik", coc7: "d100 Korku", yze: "d6 Zar Havuzu", pf2e: "ORC Fantastik", motw: "Canavar Avı", fitd: "Forged in the Dark", cairn: "Cairn 2e", s24xx: "24XX", isw: "Demir Yemin", dw: "PbtA Zindan", fate: "4dF Aspekt" };
 const EN_COK = { kisiler: 8, masalar: 8, konular: 8 };
 
 // "Zından" ile "zindan" aynı sonucu versin.
