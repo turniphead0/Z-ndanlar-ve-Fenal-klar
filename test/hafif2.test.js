@@ -53,3 +53,12 @@ test("4dF Aspekt: zarlar toplanır, kayma ve beraberlik", () => {
   assert.match(H.ftOutcome(2, 2), /berabere/);
   assert.match(H.ftOutcome(1, 2), /başarısız/);
 });
+
+test("d100 Evrensel: başarı düzeyleri ve hasar değiştiricisi; Eski Okul sistemi kaydolur", () => {
+  const { H, Z } = load([]);
+  assert.deepStrictEqual([3, 10, 40, 61, 99, 100].map(r => H.brLevel(60, r)), ["crit", "special", "success", "fail", "fumble", "fumble"]);
+  assert.strictEqual(H.brLevel(10, 4), "success"); // 01-05 hep başarı
+  assert.strictEqual(H.brLevel(99, 97), "fail"); // 96-00 hep başarısız
+  assert.strictEqual(H.brDb({ str: 10, siz: 10 }), ""); assert.strictEqual(H.brDb({ str: 16, siz: 16 }), "+1d4"); assert.strictEqual(H.brDb({ str: 5, siz: 6 }), "-1d6");
+  for (const k of ["brp", "bfrpg"]) { const c = Z[k].newChar(); assert.ok(Z[k].sheet(c).includes(c.name)); assert.ok(Z[k].statBlock(Z[k].newMonster()).includes("stname")); }
+});

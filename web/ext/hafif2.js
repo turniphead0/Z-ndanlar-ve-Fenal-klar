@@ -427,6 +427,205 @@
       <li><b>Stres ve sonuçlar:</b> Saldırının kayması kadar stres kutusu işaretlenir ya da bir sonuç alınır. Karşılayamazsan oyundan çıkarsın.</li></ol>`);
   }
 
+  /* =====================================================================
+     d100 EVRENSEL (Basic Roleplaying Universal Game Engine, Chaosium, ORC License)
+     ===================================================================== */
+  const BR_CH = [["str", "GÜÇ", "3d6"], ["con", "DAY", "3d6"], ["siz", "BOY", "2d6+6"], ["int", "ZEK", "2d6+6"], ["pow", "İRA", "3d6"], ["dex", "ÇEV", "3d6"], ["cha", "KAR", "3d6"]];
+  const BR_SN = Object.fromEntries(BR_CH.map(([k, n]) => [k, n]));
+  const BR_ROLLS = [["str", "Efor"], ["con", "Dayanım"], ["int", "Fikir"], ["pow", "Şans"], ["dex", "Çeviklik"]];
+  // [anahtar, ad, temel yüzde]; "dex2" ÇEV×2, "int5" ZEK×5.
+  const BR_SKILLS = [["appraise", "Değer biç", 15], ["art", "Sanat", 5], ["brawl", "Yumruk dövüşü", 25], ["climb", "Tırman", 40], ["dodge", "Kaçın", "dex2"], ["fasttalk", "Laf ebeliği", 5],
+    ["firstaid", "İlk yardım", 30], ["grapple", "Güreş", 25], ["hide", "Saklan", 10], ["insight", "Sezgi", 5], ["jump", "Zıpla", 25], ["knowledge", "Bilgi", 5], ["language", "Ana dil", "int5"],
+    ["listen", "Dinle", 25], ["medicine", "Tıp", 5], ["persuade", "İkna", 15], ["research", "Araştır", 25], ["ride", "Bin", 5], ["sense", "Kokla, tat al", 10], ["spot", "Gözle", 25],
+    ["stealth", "Sessiz hareket", 10], ["swim", "Yüz", 25], ["throw", "Fırlat", 25], ["track", "İz sür", 10]];
+  const brBase = (c, b) => (b === "dex2" ? (+c.dex || 0) * 2 : b === "int5" ? (+c.int || 0) * 5 : b);
+  const brHp = c => Math.ceil(((+c.con || 0) + (+c.siz || 0)) / 2);
+  function brDb(c) { const s = (+c.str || 0) + (+c.siz || 0); return s <= 12 ? "-1d6" : s <= 16 ? "-1d4" : s <= 24 ? "" : s <= 32 ? "+1d4" : s <= 40 ? "+1d6" : "+" + (2 + Math.floor((s - 41) / 16)) + "d6"; }
+  // Başarı düzeyleri: kritik beceri/20, özel beceri/5, başarı, başarısızlık, fiyasko (başarısızlık payının 1/20'si). 01-05 hep başarı, 96-00 hep başarısız.
+  function brLevel(skill, r) {
+    const s = Math.max(0, skill), crit = Math.max(1, Math.round(s / 20)), spec = Math.max(1, Math.round(s / 5)), fum = 100 - Math.max(1, Math.round((100 - Math.min(s, 99)) / 20)) + 1;
+    if (r <= crit) return "crit"; if (r <= spec) return "special"; if (r >= fum) return "fumble";
+    if (r <= 5) return "success"; if (r >= 96) return "fail"; return r <= s ? "success" : "fail";
+  }
+  const BR_LV = { crit: "Kritik başarı", special: "Özel başarı", success: "Başarı", fail: "Başarısızlık", fumble: "Fiyasko" };
+  function brRoll(c, label, skill, secret) { const r = rnd(100), lv = brLevel(skill, r); log(`${who(c)}${label}`, `d100 ≤ ${skill}%`, r, `${BR_LV[lv]}`, secret); return lv; }
+  function brNew() {
+    return { id: uid("c"), name: "Yeni Kahraman", player: "", job: "", age: "", look: "", str: 12, con: 12, siz: 13, int: 13, pow: 11, dex: 12, cha: 10, hp: 13, hpMax: 13, pp: 11, armor: 0,
+      skills: {}, extra: [{ n: "", v: 0 }], weapons: [{ n: "Bıçak", v: 25, d: "1d4" }], powers: "", gear: "", notes: "" };
+  }
+  function brSheet(c) {
+    const hpm = brHp(c), db = brDb(c);
+    return `<div class="sheet hf br">
+  <div class="panel"><input class="cname" data-k="name" value="${esc(c.name)}" aria-label="Ad">
+    <div class="idrow hf-id"><label><span class="lbl">Meslek</span>${I(c, "job", "örn. Asker, Hekim, Dedektif")}</label><label><span class="lbl">Yaş</span>${I(c, "age")}</label><label><span class="lbl">Oyuncu</span>${I(c, "player")}</label></div>
+    <label class="hf-look"><span class="lbl">Görünüş</span>${I(c, "look")}</label>
+    <div class="chips" style="margin-top:8px"><button class="btn sm" data-act="br-gen">Özellikleri zarla</button><button class="btn sm" data-act="br-guide">Nasıl oynanır?</button></div></div>
+  <div class="hf-abil">${BR_CH.map(([k, n, d]) => `<div class="hf-ab"><span class="mw-rb">${+c[k] || 0}</span><div><b>${n}</b><small>${d}</small></div>
+      <label><span class="lbl">Değer</span><input class="f num score" type="number" min="1" max="30" data-k="${k}" value="${+c[k] || 0}" aria-label="${n}"></label></div>`).join("")}</div>
+  <div class="panel"><h3>Özellik zarları</h3><div class="chips">${BR_ROLLS.map(([k, n]) => `<button class="btn sm pri" data-act="br-ch" data-s="${k}">${n} ${(+c[k] || 0) * 5}%</button>`).join("")}</div>
+    <p class="hint">Özellik × 5 yüzdesine karşı d100. Karşılıklı güç sınaması (örn. GÜÇ'e karşı GÜÇ) için zar tepsisindeki direnç tablosunu kullan.</p></div>
+  <div class="cols hf-cols">
+    <div class="panel"><h3>Can ve güç</h3><div class="hf-row"><b>KK</b>${I(c, "hp", "0", "f num", "number")}<span>/ ${hpm}</span><small>(DAY + BOY) / 2</small></div>
+      <div class="hf-row"><b>Güç puanı</b>${I(c, "pp", "0", "f num", "number")}<span>/ ${+c.pow || 0}</span></div>
+      <div class="hf-row"><b>Zırh</b>${I(c, "armor", "0", "f num", "number")}<b>Hasar değ.</b><span class="num">${db || "yok"}</span></div>
+      <div class="hf-row"><b>Hasar al</b><input class="f num" type="number" id="brHurt" value="4" aria-label="Gelen hasar"><button class="btn sm" data-act="br-hurt">Zırh düşülsün</button></div>
+      <p class="hint">Tek darbede KK'nin yarısı ya da fazlası: ağır yara. KK 0: bilinç kaybı, eksi değerde ölüm tehlikesi.</p></div>
+    <div class="panel"><h3>Silahlar <span class="sp"></span><button class="btn sm" data-act="br-addw">+</button></h3>
+      ${(c.weapons || []).map((w, i) => `<div class="hf-atk">${I(c, `weapons.${i}.n`, "Silah")}${I(c, `weapons.${i}.v`, "%", "f num", "number")}${I(c, `weapons.${i}.d`, "1d6")}<span style="display:flex;gap:4px"><button class="btn sm pri" data-act="br-atk" data-i="${i}">At</button><button class="btn sm danger" data-act="br-delw" data-i="${i}" aria-label="Sil">×</button></span></div>`).join("")}
+      <p class="hint">Saldırı başarılıysa hasar kendiliğinden atılır (hasar değiştiricisi eklenir). Özel başarı silahı deler ya da sersemletir, kritik zırhı yok sayar.</p></div>
+  </div>
+  <div class="panel"><h3>Beceriler</h3><div class="hf-skills">${BR_SKILLS.map(([k, n, b]) => { const v = c.skills?.[k] ?? brBase(c, b); return `<div class="hf-sk"><button class="btn sm" data-act="br-sk" data-s="${k}">${n} <b class="num">${v}%</b></button><input class="f num" type="number" data-k="skills.${k}" value="${v}" aria-label="${n}"></div>`; }).join("")}</div>
+    <h4>Ek beceriler <button class="btn sm" data-act="br-adde">+</button></h4>
+    ${(c.extra || []).map((s, i) => `<div class="hf-atk">${I(c, `extra.${i}.n`, "örn. Pilotluk, Bilgisayar")}${I(c, `extra.${i}.v`, "%", "f num", "number")}<button class="btn sm pri" data-act="br-ex" data-i="${i}">At</button><button class="btn sm danger" data-act="br-dele" data-i="${i}" aria-label="Sil">×</button></div>`).join("")}</div>
+  <div class="two"><div class="panel"><h3>Güçler ve büyüler</h3>${T(c, "powers", "Büyü, psişik güç, mutasyon ya da süper güç: adı, bedeli (GP), etkisi")}</div><div class="panel"><h3>Eşyalar</h3>${T(c, "gear")}</div></div>
+  <div class="panel"><h3>Notlar</h3>${T(c, "notes")}</div>
+  ${credit("Basic Roleplaying Universal Game Engine'e (Chaosium Inc., ORC License) dayanır. Chaosium ile bağlantılı değildir ve onun tarafından desteklenmez.")}</div>`;
+  }
+  function brMonNew() { return { id: uid("mo"), name: "Yeni yaratık", meta: "Tür", str: 12, con: 12, siz: 13, pow: 10, dex: 10, hp: 13, hpMax: 13, armor: 0, move: 10, atk: [{ n: "Isırık", v: 40, d: "1d6" }], notes: "", size: 1 }; }
+  function brStat(mo) {
+    return `<article class="stat hf-stat">
+    <input class="stname" data-mo="name" value="${esc(mo.name)}" aria-label="Ad"><input class="stmeta" data-mo="meta" value="${esc(mo.meta)}" placeholder="Tür" aria-label="Tür"><hr>
+    <div class="strow">${["str", "con", "siz", "pow", "dex"].map(k => `<b style="min-width:auto">${BR_SN[k]}</b>${M(mo, k, "10", "f num n", "number")}`).join("")}</div>
+    <div class="strow"><b>KK</b>${M(mo, "hp", "0", "f num n", "number")}<span>/</span>${M(mo, "hpMax", "0", "f num n", "number")}<b style="min-width:auto">Zırh</b>${M(mo, "armor", "0", "f num n", "number")}<b style="min-width:auto">Hareket</b>${M(mo, "move", "10", "f num n", "number")}</div>
+    <h4>Saldırılar <button class="btn sm" data-act="br-maddw">+</button></h4>
+    ${(mo.atk || []).map((w, i) => `<div class="hf-atk">${M(mo, `atk.${i}.n`, "Saldırı")}${M(mo, `atk.${i}.v`, "%", "f num", "number")}${M(mo, `atk.${i}.d`, "1d6")}<span style="display:flex;gap:4px"><button class="btn sm pri" data-act="br-matk" data-i="${i}">At</button><button class="btn sm danger" data-act="br-mdelw" data-i="${i}" aria-label="Sil">×</button></span></div>`).join("")}
+    <h4>Notlar</h4>${T(mo, "notes", "", "data-mo")}
+    ${monFoot()}</article>`;
+  }
+  function brAttack(c, w, db, label, secret) {
+    const lv = brRoll(c, label, +w.v || 0, secret); if (lv === "fail" || lv === "fumble") return;
+    const r = dwDice(w.d), extra = db ? dwDice(db.replace(/^\+/, "")) : null, sign = db.startsWith("-") ? -1 : 1;
+    const t = Math.max(0, r.t + (extra ? sign * Math.abs(extra.t) : 0)), max = lv === "crit" ? " · kritik: zırh yok sayılır" : lv === "special" ? " · özel: deler ya da sersemletir" : "";
+    log(`${who(c)}${w.n || "Saldırı"} · hasar`, `${w.d}${db}`, t, `[${r.d.join(",")}]${extra ? ` ${db}: ${sign * Math.abs(extra.t)}` : ""}${max}`, secret);
+  }
+  function brActionH(a, b, e, c, mo) {
+    if (!a || !a.startsWith("br-")) return false;
+    switch (a) {
+      case "br-ch": brRoll(c, BR_ROLLS.find(x => x[0] === b.dataset.s)[1], (+c[b.dataset.s] || 0) * 5); return true;
+      case "br-sk": { const k = b.dataset.s, s = BR_SKILLS.find(x => x[0] === k); brRoll(c, s[1], +(c.skills?.[k] ?? brBase(c, s[2]))); return true; }
+      case "br-ex": { const s = c.extra[+b.dataset.i]; brRoll(c, s.n || "Beceri", +s.v || 0); return true; }
+      case "br-adde": (c.extra = c.extra || []).push({ n: "", v: 0 }); save1(c, ["extra"]); return true;
+      case "br-dele": c.extra.splice(+b.dataset.i, 1); save1(c, ["extra"]); return true;
+      case "br-addw": (c.weapons = c.weapons || []).push({ n: "", v: 25, d: "1d6" }); save1(c, ["weapons"]); return true;
+      case "br-delw": c.weapons.splice(+b.dataset.i, 1); save1(c, ["weapons"]); return true;
+      case "br-atk": brAttack(c, c.weapons[+b.dataset.i], brDb(c), c.weapons[+b.dataset.i].n || "Saldırı"); return true;
+      case "br-hurt": { const n = Math.max(0, (+$("#brHurt")?.value || 0) - (+c.armor || 0)); c.hp = (+c.hp || 0) - n; save1(c, ["hp"]);
+        log(`${who(c)}Hasar alır`, "", n, `zırh ${+c.armor || 0} düşüldü · KK ${c.hp}${n >= brHp(c) / 2 ? " · ağır yara" : ""}${c.hp <= 0 ? " · bilinç kaybı" : ""}`); return true; }
+      case "br-gen": { const r3 = () => rnd(6) + rnd(6) + rnd(6), r2 = () => rnd(6) + rnd(6) + 6;
+        BR_CH.forEach(([k, , d]) => { c[k] = d === "3d6" ? r3() : r2(); }); c.hpMax = brHp(c); c.hp = c.hpMax; c.pp = c.pow;
+        save1(c, BR_CH.map(x => x[0]).concat(["hp", "hpMax", "pp"])); log(`${who(c)}Özellikler`, "3d6 / 2d6+6", c.hp, BR_CH.map(([k, n]) => `${n} ${c[k]}`).join(", ")); return true; }
+      case "br-maddw": (mo.atk = mo.atk || []).push({ n: "", v: 30, d: "1d6" }); saveMo(mo, ["atk"]); return true;
+      case "br-mdelw": mo.atk.splice(+b.dataset.i, 1); saveMo(mo, ["atk"]); return true;
+      case "br-matk": { const w = mo.atk[+b.dataset.i]; brAttack({ name: mo.name }, w, brDb(mo), w.n || "Saldırı", true); return true; }
+      case "br-guide": brGuide(); return true;
+    }
+    return false;
+  }
+  function brTray(on) {
+    trayHost("brTray", on, `<div class="exprrow"><span class="lbl">Yüzde</span><input class="f num" type="number" id="brPct" value="50" aria-label="Yüzde"><button class="btn sm pri" data-brpct="1">d100 at</button></div>
+      <div class="exprrow"><span class="lbl">Direnç</span><input class="f num" type="number" id="brAct" value="10" aria-label="Etkin" title="Etkin değer"><span>/</span><input class="f num" type="number" id="brPas" value="10" aria-label="Edilgen" title="Karşı değer"><button class="btn sm" data-brres="1">Sına</button></div>
+      <p class="hint" style="margin:-4px 0 10px">Direnç: şans = 50 + (etkin − edilgen) × 5. Kritik beceri/20, özel beceri/5 ve altında; fiyasko başarısızlık payının en üst 1/20'si.</p>`);
+  }
+  function brGuide() {
+    guideBox("brGuide", "d100 Evrensel nasıl oynanır?", `<p>Her türe uyan yüzdelik bir sistem: fantastik, tarihî, modern, bilimkurgu ya da süper kahraman. Sınıf ve seviye yoktur; beceriler kullandıkça gelişir.</p>
+      <ol class="zw-list"><li><b>Zar:</b> d100 at; beceri yüzdesine eşit ya da altındaysa başarı. 01-05 hep başarı, 96-00 hep başarısızlık.</li>
+      <li><b>Başarı düzeyleri:</b> Becerinin 1/5'i ve altı özel başarı, 1/20'si ve altı kritik başarı. Başarısızlık payının en üst 1/20'si fiyaskodur.</li>
+      <li><b>Özellik zarları:</b> Efor (GÜÇ×5), Dayanım (DAY×5), Fikir (ZEK×5), Şans (İRA×5), Çeviklik (ÇEV×5).</li>
+      <li><b>Direnç tablosu:</b> İki özellik karşılaşınca şans 50 + (etkin − edilgen) × 5'tir.</li>
+      <li><b>Savaş:</b> ÇEV sırasıyla davranılır. Saldırı başarılıysa savunan kaçın ya da karşılama yapabilir. Hasardan zırh düşülür.</li></ol>`);
+  }
+
+  /* =====================================================================
+     ESKİ OKUL d20 (Basic Fantasy Role-Playing Game 4e, CC BY-SA 4.0)
+     ===================================================================== */
+  const BF_AB = [["str", "GÜÇ"], ["dex", "ÇEV"], ["con", "DAY"], ["int", "ZEK"], ["wis", "BİL"], ["cha", "KAR"]];
+  const BF_CLASS = [["fighter", "Savaşçı", 8], ["cleric", "Rahip", 6], ["mu", "Büyücü", 4], ["thief", "Hırsız", 4]];
+  const BF_RACE = [["human", "İnsan"], ["dwarf", "Cüce"], ["elf", "Elf"], ["halfling", "Buçukluk"]];
+  const BF_SAVES = [["death", "Ölüm ışını ya da zehir"], ["wands", "Sihirli değnekler"], ["para", "Felç ya da taşlaşma"], ["breath", "Ejderha nefesi"], ["spells", "Büyüler"]];
+  const BF_THIEF = [["locks", "Kilit aç"], ["traps", "Tuzak sök"], ["pockets", "Yankesicilik"], ["silent", "Sessiz yürü"], ["climb", "Duvara tırman"], ["hide", "Gölgede saklan"], ["listen", "Dinle"]];
+  const bfMod = dwMod;
+  const bfClass = c => BF_CLASS.find(x => x[0] === c.cls) || BF_CLASS[0];
+  function bfNew() {
+    return { id: uid("c"), name: "Yeni Maceracı", player: "", cls: "fighter", race: "human", level: 1, xp: 0, str: 13, dex: 11, con: 12, int: 9, wis: 10, cha: 10, hp: 8, hpMax: 8, ac: 11, ab: 1,
+      saves: {}, thief: {}, weapons: [{ n: "Kılıç", d: "1d8", r: false }], gold: 0, gear: "", spells: "", notes: "" };
+  }
+  function bfSheet(c) {
+    const k = bfClass(c), m = s => bfMod(+c[s] || 10);
+    return `<div class="sheet hf bf">
+  <div class="panel"><input class="cname" data-k="name" value="${esc(c.name)}" aria-label="Ad">
+    <div class="idrow hf-id"><label><span class="lbl">Sınıf</span>${SEL(c, "cls", BF_CLASS.map(x => [x[0], x[1]]))}</label><label><span class="lbl">Irk</span>${SEL(c, "race", BF_RACE)}</label>
+      <label><span class="lbl">Seviye</span>${I(c, "level", "1", "f num", "number")}</label><label><span class="lbl">Deneyim</span>${I(c, "xp", "0", "f num", "number")}</label><label><span class="lbl">Oyuncu</span>${I(c, "player")}</label></div>
+    <div class="chips" style="margin-top:8px"><button class="btn sm" data-act="bf-gen">Yetenekleri zarla (3d6)</button><button class="btn sm" data-act="bf-guide">Nasıl oynanır?</button></div></div>
+  <div class="hf-abil">${BF_AB.map(([s, n]) => `<div class="hf-ab"><button class="mw-rb" data-act="bf-ab" data-s="${s}" title="d20 ≤ ${n}">${sgnN(m(s))}</button><div><b>${n}</b></div>
+      <label><span class="lbl">Değer</span><input class="f num score" type="number" min="3" max="18" data-k="${s}" value="${+c[s] || 0}" aria-label="${n}"></label></div>`).join("")}</div>
+  <div class="cols hf-cols">
+    <div class="panel"><h3>Savaş</h3>
+      <div class="hf-row"><b>KK</b>${I(c, "hp", "0", "f num", "number")}<span>/</span>${I(c, "hpMax", "0", "f num", "number")}<button class="btn sm" data-act="bf-hd">d${k[2]} at</button></div>
+      <div class="hf-row"><b>ZS</b>${I(c, "ac", "11", "f num", "number")}<small>zırhsız 11 + ÇEV</small></div>
+      <div class="hf-row"><b>Saldırı bonusu</b>${I(c, "ab", "1", "f num", "number")}</div>
+      ${(c.weapons || []).map((w, i) => `<div class="hf-atk">${I(c, `weapons.${i}.n`, "Silah")}${I(c, `weapons.${i}.d`, "1d6")}<label class="toggle"><input type="checkbox" data-k="weapons.${i}.r" ${w.r ? "checked" : ""}> Uzak</label><span style="display:flex;gap:4px"><button class="btn sm pri" data-act="bf-atk" data-i="${i}">At</button><button class="btn sm danger" data-act="bf-delw" data-i="${i}" aria-label="Sil">×</button></span></div>`).join("")}
+      <button class="btn sm" data-act="bf-addw">+ Silah</button>
+      <p class="hint">Saldırı: d20 + saldırı bonusu + GÜÇ (yakın) ya da ÇEV (uzak); hedefin ZS'sine eşit ya da üstü isabet. Hasara yakın dövüşte GÜÇ eklenir. Doğal 20 her zaman, doğal 1 hiçbir zaman isabet etmez.</p></div>
+    <div class="panel"><h3>Kurtarma zarları</h3>${BF_SAVES.map(([s, n]) => `<div class="hf-row"><b style="min-width:170px">${n}</b>${I(c, `saves.${s}`, "", "f num", "number")}<button class="btn sm pri" data-act="bf-save" data-s="${s}">At</button></div>`).join("")}
+      <p class="hint">d20 at; yazdığın değere eşit ya da üstüyse kurtulursun. Değerleri sınıfının ve seviyenin tablosundan yaz; ırk bonuslarını ekle.</p></div>
+  </div>
+  ${c.cls === "thief" ? `<div class="panel"><h3>Hırsız becerileri</h3><div class="hf-skills">${BF_THIEF.map(([s, n]) => `<div class="hf-sk"><button class="btn sm" data-act="bf-th" data-s="${s}">${n} <b class="num">${+c.thief?.[s] || 0}%</b></button><input class="f num" type="number" data-k="thief.${s}" value="${+c.thief?.[s] || 0}" aria-label="${n}"></div>`).join("")}</div>
+    <p class="hint">d100 at; yüzdeye eşit ya da altı başarı. Değerleri seviye tablosundan yaz.</p></div>` : ""}
+  <div class="two"><div class="panel"><h3>Eşyalar ve altın</h3><div class="hf-row"><b>Altın</b>${I(c, "gold", "0", "f num", "number")}</div>${T(c, "gear")}</div>
+    <div class="panel"><h3>Büyüler</h3>${T(c, "spells", c.cls === "mu" || c.cls === "cleric" ? "Hazırladığın büyüler" : "Büyücü ve rahipler büyü hazırlar")}</div></div>
+  <div class="panel"><h3>Notlar</h3>${T(c, "notes")}</div>
+  ${credit("Basic Fantasy Role-Playing Game 4. baskıya (Chris Gonnerman ve katkıda bulunanlar, CC BY-SA 4.0) dayanır. Bu bölümün Türkçe metinleri de CC BY-SA 4.0 ile dağıtılır.")}</div>`;
+  }
+  function bfMonNew() { return { id: uid("mo"), name: "Yeni canavar", meta: "Tür", ac: 12, hd: "1", hp: 5, hpMax: 5, ab: 1, atk: [{ n: "Silah", d: "1d6" }], move: "12 m", morale: 7, xpv: 25, notes: "", size: 1 }; }
+  function bfStat(mo) {
+    return `<article class="stat hf-stat">
+    <input class="stname" data-mo="name" value="${esc(mo.name)}" aria-label="Ad"><input class="stmeta" data-mo="meta" value="${esc(mo.meta)}" placeholder="Tür" aria-label="Tür"><hr>
+    <div class="strow"><b>ZS</b>${M(mo, "ac", "12", "f num n", "number")}<b style="min-width:auto">Zar (HD)</b>${M(mo, "hd", "1", "f num n")}<b style="min-width:auto">KK</b>${M(mo, "hp", "0", "f num n", "number")}<span>/</span>${M(mo, "hpMax", "0", "f num n", "number")}</div>
+    <div class="strow"><b>Saldırı bonusu</b>${M(mo, "ab", "1", "f num n", "number")}<b style="min-width:auto">Moral</b>${M(mo, "morale", "7", "f num n", "number")}<b style="min-width:auto">TP</b>${M(mo, "xpv", "25", "f num n", "number")}</div>
+    <div class="strow"><b>Hareket</b>${M(mo, "move", "12 m")}</div>
+    <h4>Saldırılar <button class="btn sm" data-act="bf-maddw">+</button></h4>
+    ${(mo.atk || []).map((w, i) => `<div class="hf-inv">${M(mo, `atk.${i}.n`, "Saldırı")}${M(mo, `atk.${i}.d`, "1d6")}<span style="display:flex;gap:4px"><button class="btn sm pri" data-act="bf-matk" data-i="${i}">At</button><button class="btn sm danger" data-act="bf-mdelw" data-i="${i}" aria-label="Sil">×</button></span></div>`).join("")}
+    <h4>Notlar</h4>${T(mo, "notes", "", "data-mo")}
+    ${monFoot(`<button class="btn" data-act="bf-morale">Moral (2d6)</button>`)}</article>`;
+  }
+  function bfAttack(name, bonus, w, dmgMod, secret) {
+    const r = rnd(20), t = r + bonus, tgt = +S.bfAc || 0, hit = r === 20 || (r !== 1 && (!tgt || t >= tgt));
+    const dm = hit ? dwDice(w.d) : null, dt = dm ? Math.max(1, dm.t + dmgMod) : 0;
+    log(`${name}${w.n || "Saldırı"}`, `d20${sgnN(bonus)}`, t, `[${r}]${tgt ? ` · ZS ${tgt}: ${hit ? "isabet" : "ıska"}` : r === 20 ? " · doğal 20" : r === 1 ? " · doğal 1" : ""}${dm ? ` · hasar ${w.d}${dmgMod ? sgnN(dmgMod) : ""} = ${dt}` : ""}`, secret);
+  }
+  function bfActionH(a, b, e, c, mo) {
+    if (!a || !a.startsWith("bf-")) return false;
+    switch (a) {
+      case "bf-ab": { const s = b.dataset.s, v = +c[s] || 0, r = rnd(20); log(`${who(c)}${BF_AB.find(x => x[0] === s)[1]} sınaması`, `d20 ≤ ${v}`, r, r <= v ? "Başarı" : "Başarısızlık"); return true; }
+      case "bf-save": { const s = b.dataset.s, v = +c.saves?.[s] || 0, r = rnd(20); log(`${who(c)}Kurtarma: ${BF_SAVES.find(x => x[0] === s)[1]}`, `d20 ≥ ${v || "?"}`, r, v ? (r >= v ? "Kurtuldu" : "Kurtulamadı") : "Değer yazılmamış"); return true; }
+      case "bf-th": { const s = b.dataset.s, v = +c.thief?.[s] || 0, r = rnd(100); log(`${who(c)}${BF_THIEF.find(x => x[0] === s)[1]}`, `d100 ≤ ${v}%`, r, r <= v ? "Başarı" : "Başarısızlık", s === "hide" || s === "silent"); return true; }
+      case "bf-hd": { const d = bfClass(c)[2], r = Math.max(1, rnd(d) + bfMod(+c.con || 10)); log(`${who(c)}Can zarı`, `d${d}${sgnN(bfMod(+c.con || 10))}`, r, "Yeni seviyede azami KK'ye ekle (en az 1)."); return true; }
+      case "bf-atk": { const w = c.weapons[+b.dataset.i], am = bfMod(+(w.r ? c.dex : c.str) || 10); bfAttack(who(c), (+c.ab || 0) + am, w, w.r ? 0 : bfMod(+c.str || 10)); return true; }
+      case "bf-addw": (c.weapons = c.weapons || []).push({ n: "", d: "1d6", r: false }); save1(c, ["weapons"]); return true;
+      case "bf-delw": c.weapons.splice(+b.dataset.i, 1); save1(c, ["weapons"]); return true;
+      case "bf-gen": { BF_AB.forEach(([s]) => { c[s] = rnd(6) + rnd(6) + rnd(6); }); const d = bfClass(c)[2]; c.hpMax = Math.max(1, d + bfMod(c.con)); c.hp = c.hpMax; c.ac = 11 + bfMod(c.dex);
+        save1(c, BF_AB.map(x => x[0]).concat(["hp", "hpMax", "ac"])); log(`${who(c)}Yetenekler`, "3d6 ×6", c.hpMax, BF_AB.map(([s, n]) => `${n} ${c[s]}`).join(", ")); return true; }
+      case "bf-maddw": (mo.atk = mo.atk || []).push({ n: "", d: "1d6" }); saveMo(mo, ["atk"]); return true;
+      case "bf-mdelw": mo.atk.splice(+b.dataset.i, 1); saveMo(mo, ["atk"]); return true;
+      case "bf-matk": bfAttack(mo.name + " · ", +mo.ab || 0, mo.atk[+b.dataset.i], 0, true); return true;
+      case "bf-morale": { const a2 = rnd(6), b2 = rnd(6), t = a2 + b2; log(`${mo.name} · moral`, `2d6 ≤ ${+mo.morale || 0}`, t, `[${a2}, ${b2}] → ${t <= (+mo.morale || 0) ? "savaşmaya devam eder" : "kaçar ya da teslim olur"}`, true); return true; }
+      case "bf-guide": bfGuide(); return true;
+    }
+    return false;
+  }
+  function bfTray(on) {
+    trayHost("bfTray", on, `<div class="exprrow"><span class="lbl">Hedef ZS</span><input class="f num" type="number" id="bfAc" value="${+S.bfAc || ""}" placeholder="—" aria-label="Hedef ZS"><button class="btn sm" data-bfreact="1">Tepki (2d6)</button></div>
+      <p class="hint" style="margin:-4px 0 10px">Hedef ZS yazarsan saldırılar isabet ya da ıska diye yazılır. Tepki zarı: karşılaşılan yaratıkların tavrı (2 düşmanca, 12 dostça).</p>`);
+  }
+  function bfGuide() {
+    guideBox("bfGuide", "Eski Okul d20 nasıl oynanır?", `<p>Klasik zindan keşfi: sınıflar, seviyeler, zırh sınıfı ve kurtarma zarları. Hızlı karakter yaratma, ölümcül maceralar.</p>
+      <ol class="zw-list"><li><b>Yetenekler:</b> 3d6 ile sırayla atılır. Düzeltme 3'te −3, 4-5'te −2, 6-8'de −1, 9-12'de 0, 13-15'te +1, 16-17'de +2, 18'de +3.</li>
+      <li><b>Saldırı:</b> d20 + saldırı bonusu + düzeltme, hedefin ZS'sine eşit ya da üstüyse isabet.</li>
+      <li><b>Kurtarma:</b> Tehlikeye karşı d20; sınıfın tablosundaki değere eşit ya da üstü kurtarır.</li>
+      <li><b>Moral ve tepki:</b> Canavarlar 2d6 ile moral, karşılaşmalar 2d6 ile tepki zarı atar.</li>
+      <li><b>Deneyim:</b> Canavar yenmek ve hazine toplamak deneyim kazandırır.</li></ol>`);
+  }
+
   /* ---------------- Tepsi olayları ---------------- */
   document.addEventListener("click", e => {
     const t = e.target;
@@ -438,16 +637,23 @@
     if (t.closest("[data-dwroll]")) { const bond = +$("#dwBond")?.value || 0, fwd = +S.dwFwd || 0, r = dwRoll(bond + fwd); log("2d6", `2d6${sgnN(bond + fwd)}`, r.t, `[${r.a}, ${r.b}] → ${DW_BAND[r.band]}`); if (fwd) { S.dwFwd = 0; dwTray(true); } return; }
     const fa = t.closest("[data-ftact]"); if (fa) { S.ftAct = fa.dataset.ftact; ftTray(true); return; }
     const fi = t.closest("[data-ftinv]"); if (fi) { S.ftInv = +fi.dataset.ftinv; ftTray(true); return; }
+    if (t.closest("[data-brpct]")) { const v = +$("#brPct")?.value || 0, r = rnd(100); log("d100", `d100 ≤ ${v}%`, r, BR_LV[brLevel(v, r)]); return; }
+    if (t.closest("[data-brres]")) { const ac = +$("#brAct")?.value || 0, pa = +$("#brPas")?.value || 0, ch = Math.max(5, Math.min(95, 50 + (ac - pa) * 5)), r = rnd(100);
+      log("Direnç sınaması", `d100 ≤ ${ch}%`, r, `${ac} / ${pa} → ${r <= ch ? "etkin taraf kazanır" : "edilgen taraf direnir"}`); return; }
+    if (t.closest("[data-bfreact]")) { const a = rnd(6), b = rnd(6), x = a + b; log("Tepki zarı", "2d6", x, `[${a}, ${b}] → ${x <= 2 ? "düşmanca, saldırır" : x <= 5 ? "dostça değil" : x <= 8 ? "kararsız" : x <= 11 ? "ilgili" : "dostça, yardımcı"}`, true); return; }
     if (t.closest("[data-ftroll]")) { const r = ftRoll(0), diff = +S.ftDiff || 0; log("4dF", "4dF", r.t, `[${ftFace(r.d)}] = ${ftLad(r.t)} · zorluk ${ftLad(diff)} → ${ftOutcome(r.t, diff)}`); return; }
   });
   document.addEventListener("change", e => {
     const el = e.target;
     if (el.id === "dwBond") { S.dwBond = +el.value || 0; return; }
     if (el.id === "ftDiff") { S.ftDiff = +el.value || 0; return; }
+    if (el.id === "bfAc") { S.bfAc = +el.value || 0; return; }
     const k = el.dataset?.k || "", sys = sysKey();
     if (sys === "isw" && /^(deb\..+|edge|heart|iron|shadow|wits|vows\.\d+\.rank)$/.test(k)) setTimeout(render, 0);
     if (sys === "dw" && /^(cls|con|str|dex|int|wis|cha|level|xp|load|deb\..+)$/.test(k)) { const c = cur(); if (c && (k === "con" || k === "cls")) { c.hpMax = dwHpMax(c); if (+c.hp > c.hpMax || k === "cls") c.hp = c.hpMax; save("chars", c, ["hp", "hpMax"]); } setTimeout(render, 0); }
     if (sys === "fate" && /^skills\..+$/.test(k)) setTimeout(render, 0);
+    if (sys === "brp" && /^(str|con|siz|int|pow|dex|cha|skills\..+)$/.test(k)) { const c = cur(); if (c && (k === "con" || k === "siz")) { c.hpMax = brHp(c); save("chars", c, ["hpMax"]); } setTimeout(render, 0); }
+    if (sys === "bfrpg" && /^(cls|str|dex|con|int|wis|cha)$/.test(k)) setTimeout(render, 0);
   });
 
   /* ---------------- Rehber ipuçları ---------------- */
@@ -469,5 +675,9 @@
   window.ZSYS.fate = { newChar: ftNew, sheet: ftSheet, updateDerived: () => {}, statBlock: ftStat, newMonster: ftMonNew, action: ftActionH, tray: ftTray,
     initChar: ch => ({ init: +ch.skills?.notice || 0, dex: +ch.skills?.athletics || 0, txt: ch.name }), initMon: m => ({ init: +(m.sk || []).find(s => s.k === "notice")?.v || 0, dex: 0 }), initLabel: "Fark etme",
     monChip: m => `<small>${+m.stress || 0}/${+m.boxesN || 2}</small>` };
-  window.HAFIF2 = { isAction, isProgress, dwRoll, dwMod, dwDice, ftRoll, ftOutcome, IS_ACTION, IS_THEME };
+  window.ZSYS.brp = { newChar: brNew, sheet: brSheet, updateDerived: c => { c.hpMax = brHp(c); }, statBlock: brStat, newMonster: brMonNew, action: brActionH, tray: brTray,
+    initChar: ch => ({ init: +ch.dex || 0, dex: +ch.dex || 0, txt: ch.name }), initMon: m => ({ init: +m.dex || 0, dex: +m.dex || 0 }), initLabel: "ÇEV", monChip: m => `<small>${+m.hp || 0} KK</small>` };
+  window.ZSYS.bfrpg = { newChar: bfNew, sheet: bfSheet, updateDerived: () => {}, statBlock: bfStat, newMonster: bfMonNew, action: bfActionH, tray: bfTray,
+    initChar: ch => ({ init: rnd(6) + bfMod(+ch.dex || 10), dex: +ch.dex || 0, txt: ch.name }), initMon: () => ({ init: rnd(6), dex: 0 }), initLabel: "d6 + ÇEV", monChip: m => `<small>ZS ${+m.ac || 0}</small>` };
+  window.HAFIF2 = { brLevel, brDb, isAction, isProgress, dwRoll, dwMod, dwDice, ftRoll, ftOutcome, IS_ACTION, IS_THEME };
 })();
