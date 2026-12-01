@@ -221,7 +221,7 @@
   /* ---------------- Rehber ---------------- */
   function guide() {
     $("#mwGuide")?.remove(); const ov = document.createElement("div"); ov.id = "mwGuide"; ov.className = "joinov zw-ov zb-ov";
-    ov.innerHTML = `<div class="zw" role="dialog" aria-modal="true" aria-label="Nasıl oynanır" style="width:min(720px,100%)"><header class="zw-h"><h2>Monster of the Week nasıl oynanır?</h2><span style="flex:1"></span><button class="btn sm" data-mwg="1" aria-label="Kapat">×</button></header><div class="zw-b">
+    ov.innerHTML = `<div class="zw" role="dialog" aria-modal="true" aria-label="Nasıl oynanır" style="width:min(720px,100%)"><header class="zw-h"><h2>Canavar Avı nasıl oynanır?</h2><span style="flex:1"></span><button class="btn sm" data-mwg="1" aria-label="Kapat">×</button></header><div class="zw-b">
       <p>Avcılar bir kasabayı tehdit eden canavarın izini sürer, ne olduğunu çözer, zayıflığını bulur ve onu durdurur. Keeper (oyun yöneticisi) gizemi ve canavarı oynar.</p>
       <p><b>Hamle:</b> Bir avcı riskli bir şey yaptığında ilgili hamle tetiklenir ve <b>2d6 + değer</b> atılır. <b>10+</b> tam başarı, <b>7-9</b> başarı ama bir bedel ya da zor seçim, <b>6-</b> başarısızlık: Keeper bir hamle yapar ve sen deneyim işaretlersin.</p>
       <p><b>Değerler:</b> Cazibe, Soğukkanlılık, Keskinlik, Sertlik, Tuhaflık; −1 ile +3 arası.</p>
@@ -241,7 +241,7 @@
   }
   function wHtml() {
     const s = W.step;
-    if (s === 0) return `<h3>Avcı olmaya hazır mısın?</h3><p>Monster of the Week'te sıradan dünyanın gölgesinde saklanan canavarları avlarsın. Karakterini dört adımda kuracağız: <b>rol</b>, <b>değerler</b>, <b>ekipman</b> ve <b>kimlik</b>.</p>
+    if (s === 0) return `<h3>Avcı olmaya hazır mısın?</h3><p>Canavar Avı'nda sıradan dünyanın gölgesinde saklanan canavarları avlarsın. Karakterini dört adımda kuracağız: <b>rol</b>, <b>değerler</b>, <b>ekipman</b> ve <b>kimlik</b>.</p>
       <p>Zar basit: bir şey riskli olduğunda <b>2d6 + değerin</b>. 10 ve üstü tam başarı, 7-9 bedelli başarı, 6 ve altı işler kötüye gider ama deneyim kazanırsın.</p>
       <aside class="zw-learn"><b>Rol hamleleri:</b> Her rolün kendine özel hamleleri vardır. Kitabından seçip kağıttaki kutuya yazarsın; listede olmayan bir rol için <b>Kendi rolüm</b>'ü seç.</aside>`;
     if (s === 1) return `<h3>Rolünü seç</h3><p>Rol, avcının kim olduğunu ve canavarlarla neden uğraştığını belirler.</p>

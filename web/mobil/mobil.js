@@ -10,7 +10,7 @@
   const GOMULU = new URLSearchParams(location.search).get("gomulu") === "1";
   const UYGULAMA = /ZarMasasiApp/.test(navigator.userAgent); // Android uygulaması
   const Z = window.zmSunucu;
-  const SISTEM = { dnd5e: "D&D 5e", coc7: "CoC 7e", yze: "YZE", pf2e: "PF2e", motw: "MotW" };
+  const SISTEM = { dnd5e: "5e", coc7: "d100", yze: "d6 Havuz", pf2e: "ORC", motw: "Canavar Avı" };
 
   let DB = null, ME = null, INFO = { forum: [] };
   const st = { konusma: new Map(), arkadas: new Map(), forum: new Map(), oyunlar: new Map(), prof: {}, profBekle: new Set() };
@@ -451,7 +451,7 @@
     const kart = g => { const r = rolu(g), dms = Object.keys(g.dms || {}).filter(k => g.dms[k]), oy = Object.values(g.players || {}).filter(Boolean).length;
       dms.forEach(prof);
       return `<li class="masa"><h3>${esc(g.name || "Adsız oyun")}</h3>
-        <div class="dugmeler" style="margin:0"><span class="rozetk">${esc(SISTEM[g.system] || "D&D 5e")}</span>${r === "dm" ? `<span class="rozetk altin">Yönetici</span>` : r === "player" ? `<span class="rozetk">Oyuncu</span>` : r === "pending" ? `<span class="rozetk altin">İstek gönderildi</span>` : ""}</div>
+        <div class="dugmeler" style="margin:0"><span class="rozetk">${esc(SISTEM[g.system] || "5e")}</span>${r === "dm" ? `<span class="rozetk altin">Yönetici</span>` : r === "player" ? `<span class="rozetk">Oyuncu</span>` : r === "pending" ? `<span class="rozetk altin">İstek gönderildi</span>` : ""}</div>
         ${g.desc ? `<p>${esc(g.desc)}</p>` : ""}<p>${dms.map(id => esc(prof(id).ad)).join(", ") || "—"} · ${oy} oyuncu · ${g.open === false ? "Onaylı katılım" : "Açık katılım"}</p>
         <div class="dugmeler">${r === "dm" || r === "player" ? `<a class="btn pri" href="/?mobil=1#${esc(g.id)}">Masayı aç</a>` : r === "pending" ? `<button class="btn" data-a="mgeri" data-g="${esc(g.id)}">İsteği geri çek</button>` : g.open !== false ? `<button class="btn" data-a="mkatil" data-g="${esc(g.id)}">Katıl</button>` : `<button class="btn" data-a="mistek" data-g="${esc(g.id)}">Katılma isteği gönder</button>`}</div></li>`; };
     ekran(`<p class="ipucu" style="margin-top:0">Masayı açınca karakter kağıtların, notlar, savaş sırası, zar tepsisi ve masa sohbeti gelir. Harita ve yeni masa kurmak bilgisayardaki uygulamada.</p>

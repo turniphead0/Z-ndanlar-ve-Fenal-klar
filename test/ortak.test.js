@@ -50,7 +50,7 @@ test("ortak menü dosyaları ve forum sayfası sunulur; konu adresi önizlemede 
     // Bilinmeyen konu: sayfa yine açılır (konu bulunamadı mesajını sayfa gösterir).
     assert.equal((await fetch(B + "/forum/tyok123")).status, 200);
     const info = await (await fetch(B + "/api/info")).json();
-    assert.equal(info.sistemler.coc7, "Call of Cthulhu");
+    assert.equal(info.sistemler.coc7, "d100 Korku");
   } finally { await bitir(); }
 });
 
@@ -75,7 +75,7 @@ test("genel arama: oyuncu, masa ve forum konusu tek kutudan, Türkçe harf fark�
     assert.deepEqual(r.konular.map(t => t.baslik), ["Zındanlar için ışık kuralları", "Oyuncu arıyoruz"]);
 
     const k = await a.call("genelAra", { q: "kayıp kervan" });
-    assert.equal(k.masalar[0].id, "gkervan"); assert.equal(k.masalar[0].rol, "oyuncu"); assert.equal(k.masalar[0].sistemAd, "D&D 5e");
+    assert.equal(k.masalar[0].id, "gkervan"); assert.equal(k.masalar[0].rol, "oyuncu"); assert.equal(k.masalar[0].sistemAd, "5e Fantastik");
     assert.deepEqual(await a.call("genelAra", { q: "   " }), { kisiler: [], masalar: [], konular: [] });
     assert.equal((await a.call("genelAra", { q: "yokboylebirsey" })).konular.length, 0);
   } finally { await bitir(); }
