@@ -86,9 +86,9 @@
       <div class="zb-fgrid"><label class="zw-field"><span class="lbl">Yetenek adı</span><input class="f" data-zx-in="talent" value="${esc(X.talent)}" placeholder="örn. Soğukkanlı ya da Yay Ustası 2"></label>
         <label class="zw-field"><span class="lbl">Ne yapıyor? (isteğe bağlı)</span><input class="f" data-zx-in="note" value="${esc(X.note)}" placeholder="kısa kural"></label></div>
       <button type="button" class="btn sm" data-zx="buytal" ${xp < talCost(c) ? "disabled" : ""}>Yeteneği al (${talCost(c)} TP${k.mul ? " × rütbe" : ""})</button>
-      <details class="zx-cost"><summary>Maliyetleri değiştir (homebrew ya da farklı bir YZE oyunu)</summary>
+      <details class="zx-cost"><summary>Maliyetleri değiştir (homebrew ya da farklı bir zar havuzu oyunu)</summary>
         <div class="zb-fgrid"><label class="zw-field"><span class="lbl">Beceri +1</span><input class="f num" type="number" min="0" data-zx-cost="skill" value="${k.skill}"></label><label class="zw-field"><span class="lbl">Yetenek</span><input class="f num" type="number" min="0" data-zx-cost="talent" value="${k.talent}"></label>
-        <label class="toggle"><input type="checkbox" data-zx-cost="mul" ${k.mul ? "checked" : ""}> Maliyet × yeni seviye (Forbidden Lands gibi)</label></div></details>`,
+        <label class="toggle"><input type="checkbox" data-zx-cost="mul" ${k.mul ? "checked" : ""}> Maliyet × yeni seviye (karanlık fantastik şablonundaki gibi)</label></div></details>`,
       `<span class="zw-why"></span><button class="btn pri" data-zx="close">Bitti</button>`);
   }
   function buySkill(i) {
@@ -111,11 +111,11 @@
     let ov = $("#zxGuide"); if (ov) { ov.remove(); return; }
     ov = document.createElement("div"); ov.id = "zxGuide"; ov.className = "joinov zw-ov zb-ov";
     ov.innerHTML = `<div class="zw" role="dialog" aria-modal="true" aria-label="Gelişim rehberi" style="width:min(720px,100%)"><header class="zw-h"><h2>Karakterin nasıl gelişir?</h2><span style="flex:1"></span><button class="btn sm" data-zx="gclose" aria-label="Kapat">×</button></header><div class="zw-b">
-      ${coc ? `<p>Call of Cthulhu'da seviye yoktur; araştırmacın <b>kullandığı becerilerde</b> gelişir.</p>
+      ${coc ? `<p>Bu sistemde seviye yoktur; araştırmacın <b>kullandığı becerilerde</b> gelişir.</p>
         <ol class="zw-list"><li>Oyun sırasında bir beceride başarılı olunca yanındaki kutu işaretlenir (kağıttaki "At" düğmesi bunu kendiliğinden yapar).</li><li>Senaryonun sonunda Gardiyan "gelişim aşaması" der. <b>Gelişim aşaması</b> düğmesine bas.</li><li>Her işaretli beceri için d100 atılır. Sonuç beceriden büyükse (ya da 95'ten büyükse) beceri 1d10 artar.</li><li>90'a ulaşan beceri için 2d6 akıl sağlığı kazanırsın. Sonunda işaretler temizlenir.</li></ol>
         <p>Cthulhu Mitosu ve Kredi Notu bu yolla gelişmez. Bazı masalar oturum sonunda şansı da iyileştirir; bunu sihirbazda isteğe bağlı açabilirsin.</p>`
-      : `<p>Year Zero oyunlarında seviye yoktur; <b>tecrübe puanı (TP)</b> biriktirip harcarsın.</p>
-        <ol class="zw-list"><li>Her oturumun sonunda <b>Oturum sonu TP</b> düğmesine bas; grup soruları birlikte cevaplar, her "evet" 1 TP.</li><li>TP'lerini <b>TP harca</b> ile beceri seviyesi (en çok 5) ya da yeni yetenek almak için kullan.</li><li>Maliyet oyuna göre değişir: Alien, Mutant ve Vaesen'de genellikle 5 TP; Forbidden Lands'te beceri için 5 × yeni seviye, yetenek için 3 × yeni rütbe. Masanızın kuralı farklıysa "Maliyetleri değiştir" ile ayarla.</li></ol>`}
+      : `<p>Zar havuzu oyunlarında seviye yoktur; <b>tecrübe puanı (TP)</b> biriktirip harcarsın.</p>
+        <ol class="zw-list"><li>Her oturumun sonunda <b>Oturum sonu TP</b> düğmesine bas; grup soruları birlikte cevaplar, her "evet" 1 TP.</li><li>TP'lerini <b>TP harca</b> ile beceri seviyesi (en çok 5) ya da yeni yetenek almak için kullan.</li><li>Maliyet şablona göre değişir: uzay korkusu, kıyamet sonrası ve folklor gizeminde genellikle 5 TP; karanlık fantastikte beceri için 5 × yeni seviye, yetenek için 3 × yeni rütbe. Masanızın kuralı farklıysa "Maliyetleri değiştir" ile ayarla.</li></ol>`}
       </div><footer class="zw-f"><span style="flex:1"></span><button class="btn pri" data-zx="gclose">Anladım</button></footer></div>`;
     document.body.appendChild(ov);
   }

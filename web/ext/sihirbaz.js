@@ -102,7 +102,7 @@
     const s = W.step;
     if (s === 0) return `<h3>Hoş geldin, maceracı!</h3>
       <p>Karakter kağıdı, oyunda canlandıracağın kahramanın kimliğidir: ne kadar güçlü olduğunu, neleri iyi yaptığını ve ne kadar hasara dayanabileceğini gösterir. Zar attığında eklediğin sayıların hepsi buradan gelir.</p>
-      <p>Bu sihirbaz seni adım adım birinci seviye bir D&D 5e karakterine götürecek:</p>
+      <p>Bu sihirbaz seni adım adım birinci seviye bir 5e karakterine götürecek:</p>
       <ol class="zw-list"><li><b>Irk:</b> karakterin hangi halktan</li><li><b>Sınıf:</b> ne iş yapıyor, nasıl savaşıyor</li><li><b>Yetenekler:</b> güç, çeviklik, zekâ gibi temel puanlar</li><li><b>Geçmiş:</b> maceradan önce kimdi</li><li><b>Beceriler:</b> nelerde eğitimli</li><li><b>Büyüler:</b> büyü yapan sınıflar için ilk büyüler</li><li><b>Kimlik:</b> adı ve kişiliği</li></ol>
       <p>Irk, sınıf, geçmiş ve büyülerde listede olmayan bir şey istiyorsan (başka bir kitaptan ya da masanızın uydurması, yani <i>homebrew</i>) <b>Kendi …</b> kartını seçip içini kendin doldurabilirsin.</p>
       ${learn("Her adımda seçtiklerinin oyunda neye dönüştüğünü anlatacağım. Sonunda sayıların hepsi otomatik hesaplanır; kağıt üzerinde istediğin zaman değiştirebilirsin.")}`;

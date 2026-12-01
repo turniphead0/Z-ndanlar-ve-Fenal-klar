@@ -12,7 +12,7 @@
   if (!Z || !ZF) return;
 
   let KATEGORI = ["Genel sohbet", "Oyuncu arıyorum", "Masa arıyorum", "Kurallar", "Paylaşım"];
-  let SISTEM = { dnd5e: "D&D 5e", coc7: "Call of Cthulhu", yze: "Year Zero", pf2e: "Pathfinder 2e", motw: "Monster of the Week" };
+  let SISTEM = { dnd5e: "5e Fantastik", coc7: "d100 Korku", yze: "d6 Zar Havuzu", pf2e: "ORC Fantastik", motw: "Canavar Avı" };
   const st = {
     konular: new Map(), yuklendi: false, yanitlar: new Map(), yanitKonu: null, yanitYuklendi: false, kisiler: {},
     q: "", kategori: "", sistem: "", sira: "etkinlik",
@@ -170,7 +170,7 @@
     document.title = "Yeni konu · Forum · Zar Masası";
     return `<nav class="iz" aria-label="Konum"><a href="/forum" data-git>Forum</a><span aria-hidden="true">›</span><span>Yeni konu</span></nav>
       <form class="yeni" id="yenif"><h2>Yeni konu aç</h2>
-        <label><span class="lbl">Başlık</span><input class="f" id="fBaslik" maxlength="120" required placeholder="Cuma akşamı CoC oyununa 2 oyuncu arıyoruz" value="${esc(d.baslik)}"></label>
+        <label><span class="lbl">Başlık</span><input class="f" id="fBaslik" maxlength="120" required placeholder="Cuma akşamı d100 korku oyununa 2 oyuncu arıyoruz" value="${esc(d.baslik)}"></label>
         <div class="iki"><label><span class="lbl">Kategori</span><select class="f" id="fKategori">${KATEGORI.map(k => sec(k, d.kategori, k)).join("")}</select></label>
           <label><span class="lbl">Sistem (isteğe bağlı)</span><select class="f" id="fSistem">${sec("", d.sistem, "Belirtilmemiş")}${Object.entries(SISTEM).map(([k, v]) => sec(k, d.sistem, v)).join("")}</select></label></div>
         <label><span class="lbl">İleti</span><textarea class="f" id="fGovde" maxlength="4000" rows="8" placeholder="Ne zaman, hangi sistem, kaç kişi, yeni başlayanlar katılabilir mi…">${esc(d.govde)}</textarea></label>

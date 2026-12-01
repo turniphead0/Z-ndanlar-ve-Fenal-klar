@@ -10,7 +10,7 @@ const pages = [
 `PUSUDAKİ KORKU
 Yol için bir gizem…
 
-Monster of the Week için iki sayfalık bir gizem
+Canavar avı oyunları için iki sayfalık bir gizem
 Yazan: Qui Revient de Loin (2023) · Türkçe çeviri: Zar Masası
 Özgün sürüm: https://qui-revient-de-loin.itch.io/the-fear-that-lurks-a-mystery-for-the-road (CC BY-NC-SA 4.0)
 

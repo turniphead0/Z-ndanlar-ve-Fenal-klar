@@ -62,8 +62,8 @@
 
   function stepHtml() {
     const s = W.step;
-    if (s === 0) return `<h3>Pathfinder 2e'ye hoş geldin!</h3>
-      <p>Pathfinder'da karakterin üç şeyden oluşur: <b>soyu</b> (hangi halktan), <b>geçmişi</b> (maceradan önce ne yapıyordu) ve <b>sınıfı</b> (şimdi ne yapıyor). Her biri sana <b>nitelik artışları</b> (+1) verir; altı niteliğin bonusları bunlarla belirlenir.</p>
+    if (s === 0) return `<h3>ORC Fantastik'e hoş geldin!</h3>
+      <p>Bu sistemde karakterin üç şeyden oluşur: <b>soyu</b> (hangi halktan), <b>geçmişi</b> (maceradan önce ne yapıyordu) ve <b>sınıfı</b> (şimdi ne yapıyor). Her biri sana <b>nitelik artışları</b> (+1) verir; altı niteliğin bonusları bunlarla belirlenir.</p>
       <p>Zar atarken d20 + bonus atarsın. Sonuç hedef zorluğu (ZK) geçerse başarı, 10 ya da daha fazla geçerse <b>kritik başarı</b>; 10 ya da daha fazla altında kalırsa <b>kritik başarısızlık</b>. Doğal 20 sonucu bir derece iyileştirir, doğal 1 bir derece kötüleştirir.</p>
       <ol class="zw-list"><li>Soy</li><li>Geçmiş</li><li>Sınıf</li><li>Nitelikler: dört serbest artış</li><li>Beceriler</li><li>Büyüler (büyücü sınıflar)</li><li>Kimlik</li></ol>
       <p>Listede olmayan bir soy, geçmiş, sınıf ya da büyü için <b>Kendi …</b> kartını seçip içini doldurabilirsin (homebrew).</p>
@@ -105,7 +105,7 @@
     if (s === 4) {
       const c = cls();
       return `<h3>Nitelikler: dört serbest artış</h3>
-      <p>Pathfinder'da nitelikler doğrudan bonus olarak yazılır: 0 sıradan, +1 iyi, +4 olağanüstü. Soyundan, geçmişinden ve sınıfından gelen artışlar eklendi. Şimdi <b>dört farklı</b> niteliğe birer artış daha ver. Başlangıçta hiçbir nitelik +4'ü geçemez.</p>
+      <p>Bu sistemde nitelikler doğrudan bonus olarak yazılır: 0 sıradan, +1 iyi, +4 olağanüstü. Soyundan, geçmişinden ve sınıfından gelen artışlar eklendi. Şimdi <b>dört farklı</b> niteliğe birer artış daha ver. Başlangıçta hiçbir nitelik +4'ü geçemez.</p>
       <div class="zw-sub"><b>Serbest artışlar (${W.free.length}/4):</b> ${boostRow("free", W.free, 4)}</div>
       <div class="zw-row"><button type="button" class="btn sm" data-pw="suggest">${esc(short(c.n))} için öner</button></div>
       ${scoreLine()}
@@ -176,7 +176,7 @@
     if (!ov) { ov = document.createElement("div"); ov.id = "pwOv"; ov.className = "joinov zw-ov"; document.body.appendChild(ov); }
     const s = W.step, last = STEPS.length - 1, ok = valid(s), y = W.keep ? $("#pwBody")?.scrollTop || 0 : 0;
     const show = (n, i) => !(i === SPELL_STEP && !spellNeed());
-    ov.innerHTML = `<div class="zw" role="dialog" aria-modal="true" aria-label="Pathfinder karakter yaratma">
+    ov.innerHTML = `<div class="zw" role="dialog" aria-modal="true" aria-label="Karakter yaratma">
       <header class="zw-h"><h2>Karakter yaratma</h2><ol class="zw-steps">${STEPS.map((n, i) => show(n, i) ? `<li class="${i === s ? "on" : i < s ? "done" : ""}">${i ? `<span>${i > SPELL_STEP && !spellNeed() ? i - 1 : i}</span>` : ""}${n}</li>` : "").join("")}</ol><button class="btn sm" data-pw="close" aria-label="Kapat">×</button></header>
       <div class="zw-b" id="pwBody">${stepHtml()}</div>
       <footer class="zw-f">${s === 0 ? `<button class="btn" data-pw="blank">Boş kağıtla başla</button>` : `<button class="btn" data-pw="prev">← Geri</button>`}<span class="zw-why">${ok ? "" : esc(why(s))}</span>
@@ -248,14 +248,14 @@
   function luHtml() {
     const c = cur(), L = lvl(c), N = L + 1, g = P.GAINS(N), name = steps()[U.step], k = clsOf(c);
     if (name === "Yeni seviye") return `<h3>${esc(c.name)}: ${L}. seviyeden ${N}. seviyeye</h3>
-      <p>Pathfinder'da her seviye için <b>1000 XP</b> gerekir; seviye atlayınca XP'nden 1000 düşülür. GM hikâyeye göre de seviye atlatabilir.</p>
+      <p>Bu sistemde her seviye için <b>1000 XP</b> gerekir; seviye atlayınca XP'nden 1000 düşülür. GM hikâyeye göre de seviye atlatabilir.</p>
       ${!k && !c.clsCustom ? `<div class="zw-custom"><p>Sınıfını bulamadım ("${esc(c.cls || "boş")}"). Seçersen can ve büyü yuvaları otomatik hesaplanır.</p><select class="f" data-pu="clsKey" style="max-width:320px"><option value="">Kendi sınıfım</option>${P.CLASSES.map(x => `<option value="${x.k}">${x.n}</option>`).join("")}</select>
         ${cin2("hp", "Seviye başına can", "number")}</div>` : ""}
       <p>Bu seviyede kazanacakların:</p><ul class="zw-list"><li><b>Can:</b> sınıf canı + Dayanıklılık</li><li><b>Tüm eğitimli bonusların +1</b> (seviye bonusa eklenir)</li>
         ${g.boosts ? "<li><b>Dört nitelik artışı</b></li>" : ""}${g.skillInc ? "<li><b>Beceri artışı:</b> bir becerinin rütbesini yükselt</li>" : ""}
         ${g.classFeat ? "<li>Sınıf yeteneği (feat)</li>" : ""}${g.skillFeat ? "<li>Beceri yeteneği</li>" : ""}${g.generalFeat ? "<li>Genel yetenek</li>" : ""}${g.ancestryFeat ? "<li>Soy yeteneği</li>" : ""}
         <li>Sınıf özellikleri ve yeterlilik artışları (kitabındaki ${N}. seviye satırı)</li>${c.sp?.attr ? "<li>Yeni büyü yuvaları ve büyüler</li>" : ""}</ul>`;
-    if (name === "Can") return `<h3>Can puanı</h3><p>Pathfinder'da zar atılmaz: her seviyede sınıfının canı + Dayanıklılık bonusu kadar can kazanırsın.</p>
+    if (name === "Can") return `<h3>Can puanı</h3><p>Bu sistemde zar atılmaz: her seviyede sınıfının canı + Dayanıklılık bonusu kadar can kazanırsın.</p>
       <div class="zw-sum"><div><span class="lbl">Kazanılan</span><b class="num">+${hpGain(c)}</b></div><div><span class="lbl">Yeni azami</span><b class="num">${(+c.hpMax || 0) + hpGain(c)}</b></div></div>
       ${U.boost.includes("con") ? `<p class="zw-left">Dayanıklılık artışı, 1. seviyeden bu yana her seviye için de +1 can verir; bunu uygulamada ekliyorum (+${L}).</p>` : ""}`;
     if (name === "Nitelik artışları") return `<h3>Dört nitelik artışı</h3><p>Dört <b>farklı</b> niteliğe +1 ver. Bir nitelik zaten +4 ya da üstündeyse artış yarımdır: iki yarım artış +1 eder (kağıt bunu hatırlar).</p>
@@ -370,7 +370,7 @@
     [() => vit("Algı"), "Algı ve inisiyatif", "Etrafını fark etme. Savaş başlarken genellikle Algı ile inisiyatif atılır; düğmeye basınca d20 + Algı."],
     [() => vit("Sınıf"), "Sınıf ZK", "Sınıf yeteneklerinde hedeflerin geçmesi gereken zorluk. Anahtar niteliğini buradan seçersin."],
     [() => vit("Kahraman"), "Kahraman puanı", "GM'in verdiği puanlar. Bir puan harcayıp son kontrolü yeniden atabilirsin (Yeniden at). Üç puanı birden harcayıp ölümden dönebilirsin."],
-    [() => $("#main .abil"), "Nitelikler", "Altı niteliğin bonusu. Pathfinder'da puan değil doğrudan bonus yazılır (+3 gibi). Düğmeye basınca d20 + bonus atılır."],
+    [() => $("#main .abil"), "Nitelikler", "Altı niteliğin bonusu. Bu sistemde puan değil doğrudan bonus yazılır (+3 gibi). Düğmeye basınca d20 + bonus atılır."],
     [() => panel("Kurtarmalar"), "Kurtarmalar", "Dayanıklılık, Refleks, İrade. Soldaki harf yeterlilik rütbesidir: T eğitimli, E uzman, M usta, L efsanevi. Harfe tıklayarak değiştirirsin."],
     [() => panel("Beceriler"), "Beceriler", "Eğitimli olduğun becerilerde seviye + 2 eklenir. + Bilgi ile kendi bilgi (lore) alanlarını ekle."],
     [() => panel("Can Puanı"), "Can, ölmek üzere ve yaralı", "0 cana düşünce ölmek üzere olursun; her turunda iyileşme kontrolü atarsın. Ölmek üzere 4'e ulaşırsa ölürsün. Kendine gelince yaralı olursun; bir sonraki düşüşte daha tehlikelidir."],

@@ -14,7 +14,7 @@ const pages = [
 `SINAV ADASI
 Gizemli bir adaya sürüklenen bir grup maceracı, bilmedikleri bir sınavla yüzleşir.
 
-Tek oturumluk bir D&D 5e macerası
+Tek oturumluk, 5. edisyon kurallarıyla uyumlu bir macera
 Yazan: Kreig Durham · Türkçe çeviri: Zar Masası
 Özgün sürüm: https://kreigd.itch.io/island-of-trials (CC BY 4.0)
 

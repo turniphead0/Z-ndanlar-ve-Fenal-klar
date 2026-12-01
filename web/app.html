@@ -830,7 +830,7 @@ function gameCard(g){
   const r=roleOf(g), ms=members(g), dms=Object.entries(g.dms||{}).filter(([,v])=>v).map(([k])=>k);
   const online=PEERS.filter(p=>(p.presence||{}).g===g.id).length;
   const players=Object.entries(g.players||{}).filter(([,v])=>v).length;
-  const badge=`<span class="rbadge sys">${SYSINFO[g.system]?.short||"D&D 5e"}</span>`+(r==="dm"?`<span class="rbadge dm">${gmT(g.system)}</span>`:"")+(r==="dm"?"":r==="player"?'<span class="rbadge pl">Oyuncu</span>':r==="pending"?'<span class="rbadge pe">İstek gönderildi</span>':"");
+  const badge=`<span class="rbadge sys">${SYSINFO[g.system]?.short||"5e"}</span>`+(r==="dm"?`<span class="rbadge dm">${gmT(g.system)}</span>`:"")+(r==="dm"?"":r==="player"?'<span class="rbadge pl">Oyuncu</span>':r==="pending"?'<span class="rbadge pe">İstek gönderildi</span>':"");
   const act=r==="dm"?`<button class="btn pri" data-lobby="enter" data-id="${g.id}">${gmT(g.system)} olarak gir</button>`:r==="player"?`<button class="btn pri" data-lobby="enter" data-id="${g.id}">Oyuna gir</button>`:r==="pending"?`<button class="btn" data-lobby="cancel" data-id="${g.id}">İsteği geri çek</button>`:S.ro?"":g.open!==false?`<button class="btn" data-lobby="join" data-id="${g.id}">Katıl</button>`:`<button class="btn" data-lobby="request" data-id="${g.id}">Katılma isteği gönder</button>`;
   return `<article class="gcard ${r==="dm"||r==="player"?"mine":""}" data-gid="${esc(g.id)}">${emblem(g)}
     <div class="gbody"><div class="gtop"><h3>${esc(g.name||"Adsız oyun")}</h3>${badge}</div>
@@ -846,12 +846,12 @@ function renderLobby(){
       <label><span class="lbl">Oyunun adı</span><input class="f" id="ngName" required maxlength="60" placeholder="Kayıp Kervan" value="${esc(S.ngName||"")}"></label>
       <label><span class="lbl">Kısa açıklama</span><textarea class="f" id="ngDesc" maxlength="300" placeholder="Seviye 1-5 vahşi doğa macerası, haftada bir">${esc(S.ngDesc||"")}</textarea></label>
       <fieldset class="syspick"><legend class="lbl">Oyun sistemi</legend>${Object.entries(SYSINFO).map(([k,v],i)=>`<label class="sysopt"><input type="radio" name="ngSys" value="${k}" ${(S.ngSys||"dnd5e")===k?"checked":""}><span><b>${v.name}</b><small>${v.blurb}</small></span></label>`).join("")}</fieldset>
-      ${(S.ngSys||"dnd5e")==="yze"?`<label><span class="lbl">Year Zero oyunu</span><select class="f" id="ngYze">${Object.entries(YZE_PRESETS).map(([k,p])=>`<option value="${k}">${p.name}</option>`).join("")}</select></label>`:""}
+      ${(S.ngSys||"dnd5e")==="yze"?`<label><span class="lbl">Şablon</span><select class="f" id="ngYze">${Object.entries(YZE_PRESETS).map(([k,p])=>`<option value="${k}">${p.name}</option>`).join("")}</select></label>`:""}
       <fieldset class="radio"><legend class="lbl">Katılım</legend><label><input type="radio" name="ngOpen" value="1" checked> Açık: herkes katılabilir</label><label><input type="radio" name="ngOpen" value="0"> Onaylı: katılma isteğini DM onaylar</label></fieldset>
       ${(S.ngSys||"dnd5e")==="dnd5e"?`<label class="toggle"><input type="checkbox" id="ngSample"> Örnek kampanyayla başlat (2 karakter, notlar, harita, goblin kartı)</label>`:""}
       <div class="chips"><button class="btn pri" type="submit">Oyunu kur ve ${gmT(S.ngSys||"dnd5e")} olarak gir</button><button class="btn" type="button" data-lobby="cancelnew">Vazgeç</button></div></form>`:"";
   el.innerHTML=`<div class="lwrap">${S.help?`<aside class="helpbox"><div class="hbh"><b>Yeni yöneticiler için</b><span class="sp"></span><button class="btn sm" data-help="1" aria-pressed="true">Kapat</button></div><ul>${TIPS.lobby.all.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></aside>`:""}
-    <header class="lhead"><div class="lbrand"><svg width="40" height="40" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M16 2 29 9.5v13L16 30 3 22.5v-13z"/><path d="M16 2 9 13h14zM9 13 3 22.5M23 13l6 9.5M9 13l7 17 7-17M3 9.5 9 13M29 9.5 23 13"/></svg><div><h1>Zar Masası</h1><p>D&amp;D 5e oyun masaları</p></div></div>
+    <header class="lhead"><div class="lbrand"><svg width="40" height="40" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M16 2 29 9.5v13L16 30 3 22.5v-13z"/><path d="M16 2 9 13h14zM9 13 3 22.5M23 13l6 9.5M9 13l7 17 7-17M3 9.5 9 13M29 9.5 23 13"/></svg><div><h1>Zar Masası</h1><p>Rol yapma oyunu masaları</p></div></div>
       <span class="sp"></span><button class="btn" data-lang-toggle data-noi18n title="Dil / Language">${window.I18N?I18N.label():"English"}</button><span class="lme">${esc(ME.name||"")}</span><button class="btn" data-help="1" aria-pressed="${!!S.help}">Destek ${S.help?"açık":"kapalı"}</button>${S.ro?"":`<button class="btn pri" data-lobby="new">+ Yeni oyun</button>`}</header>
     ${S.ro?`<div class="robanner">Bu masada yalnızca görüntüleme iznin var. Oyunlara katılmak için masa sahibinden seni Düzenleyici olarak eklemesini iste.</div>`:""}
     ${form}
@@ -1490,11 +1490,11 @@ const xsys=(k=sysKey())=>window.ZSYS&&window.ZSYS[k]||null;
 const GMT={dnd5e:"DM",coc7:"Keeper",yze:"GM",pf2e:"GM",motw:"Keeper"};
 const gmT=(k=sysKey())=>GMT[k]||"DM";
 const SYSINFO={
-  dnd5e:{name:"D&D 5. Edisyon",short:"D&D 5e",blurb:"d20 ile yetenek kontrolleri, sınıflar, seviyeler, büyü yuvaları. Fantastik macera."},
-  coc7:{name:"Call of Cthulhu 7. Edisyon",short:"CoC 7e",blurb:"d100 yüzdelik beceriler, akıl sağlığı ve şans. Soruşturma ve kozmik korku."},
-  yze:{name:"Year Zero Engine",short:"YZE",blurb:"d6 zar havuzu, 6'lar başarı, zorlama ve bedeli. Alien, Mutant, Forbidden Lands, Vaesen."},
-  pf2e:{name:"Pathfinder 2. Edisyon",short:"PF2e",blurb:"d20 ile dört başarı derecesi, üç eylem, yeterlilik rütbeleri, büyü rütbeleri. Fantastik macera."},
-  motw:{name:"Monster of the Week",short:"MotW",blurb:"2d6 + değer: 10+ tam başarı, 7-9 bedelli başarı. Kasabayı tehdit eden canavarı avlayan avcılar."}
+  dnd5e:{name:"5e Fantastik (SRD 5.1)",short:"5e",blurb:"d20 ile yetenek kontrolleri, sınıflar, seviyeler, büyü yuvaları. Fantastik macera."},
+  coc7:{name:"d100 Kozmik Korku",short:"d100",blurb:"d100 yüzdelik beceriler, akıl sağlığı ve şans. Soruşturma ve kozmik korku."},
+  yze:{name:"d6 Zar Havuzu",short:"d6 Havuz",blurb:"d6 zar havuzu, 6'lar başarı, zorlama ve bedeli. Uzay korkusu, kıyamet sonrası, karanlık fantastik ve folklor gizemi şablonları."},
+  pf2e:{name:"ORC Fantastik (üç eylem)",short:"ORC",blurb:"d20 ile dört başarı derecesi, üç eylem, yeterlilik rütbeleri, büyü rütbeleri. Fantastik macera."},
+  motw:{name:"Canavar Avı (PbtA)",short:"Canavar Avı",blurb:"2d6 + değer: 10+ tam başarı, 7-9 bedelli başarı. Kasabayı tehdit eden canavarı avlayan avcılar."}
 };
 function charHp(c){ if(!c) return {hp:0,max:1}; if(sysKey()==="yze"){ const a=(c.attrs||[])[0]||{}; return {hp:+a.cur||0,max:+a.max||1} } return {hp:+c.hp||0,max:+c.hpMax||1} }
 
@@ -1597,10 +1597,10 @@ function cocStatBlock(mo){
 
 /* ---------- Year Zero Engine ---------- */
 const YZE_PRESETS={
-  alien:{name:"Genel / Alien RPG",attrs:["Güç","Çeviklik","Akıl","Empati"],skills:[["Yakın Dövüş",0],["Ağır Makine",0],["Dayanıklılık",0],["Hareket",1],["Pilotluk",1],["Menzilli Dövüş",1],["Teknoloji",2],["Gözlem",2],["Hayatta Kalma",2],["Komuta",3],["Manipülasyon",3],["İlk Yardım",3]],stress:true},
-  mutant:{name:"Mutant: Year Zero",attrs:["Güç","Çeviklik","Akıl","Empati"],skills:[["Dayan",0],["Zorla",0],["Dövüş",0],["Sinsilik",1],["Hareket",1],["Ateş Et",1],["Keşif",2],["Kavrama",2],["Bölge Bilgisi",2],["Duygu Sezme",3],["Manipülasyon",3],["İyileştirme",3]]},
-  forbidden:{name:"Forbidden Lands",attrs:["Güç","Çeviklik","Akıl","Empati"],skills:[["Kuvvet",0],["Dayanıklılık",0],["Yakın Dövüş",0],["Zanaat",0],["Gizlilik",1],["El Çabukluğu",1],["Hareket",1],["Nişancılık",1],["İzcilik",2],["İlim",2],["Hayatta Kalma",2],["Sezgi",2],["Manipülasyon",3],["Performans",3],["Şifa",3],["Hayvan Bakımı",3]]},
-  vaesen:{name:"Vaesen",attrs:["Fizik","Hassasiyet","Mantık","Empati"],skills:[["Çeviklik",0],["Yakın Dövüş",0],["Kuvvet",0],["Tıp",1],["Menzilli Dövüş",1],["Gizlilik",1],["Araştırma",2],["Bilgi",2],["Uyanıklık",2],["İlham",3],["Manipülasyon",3],["Gözlem",3]]}
+  alien:{name:"Genel / Uzay korkusu",attrs:["Güç","Çeviklik","Akıl","Empati"],skills:[["Yakın Dövüş",0],["Ağır Makine",0],["Dayanıklılık",0],["Hareket",1],["Pilotluk",1],["Menzilli Dövüş",1],["Teknoloji",2],["Gözlem",2],["Hayatta Kalma",2],["Komuta",3],["Manipülasyon",3],["İlk Yardım",3]],stress:true},
+  mutant:{name:"Kıyamet sonrası",attrs:["Güç","Çeviklik","Akıl","Empati"],skills:[["Dayan",0],["Zorla",0],["Dövüş",0],["Sinsilik",1],["Hareket",1],["Ateş Et",1],["Keşif",2],["Kavrama",2],["Bölge Bilgisi",2],["Duygu Sezme",3],["Manipülasyon",3],["İyileştirme",3]]},
+  forbidden:{name:"Karanlık fantastik keşif",attrs:["Güç","Çeviklik","Akıl","Empati"],skills:[["Kuvvet",0],["Dayanıklılık",0],["Yakın Dövüş",0],["Zanaat",0],["Gizlilik",1],["El Çabukluğu",1],["Hareket",1],["Nişancılık",1],["İzcilik",2],["İlim",2],["Hayatta Kalma",2],["Sezgi",2],["Manipülasyon",3],["Performans",3],["Şifa",3],["Hayvan Bakımı",3]]},
+  vaesen:{name:"Folklor gizemi (19. yüzyıl)",attrs:["Fizik","Hassasiyet","Mantık","Empati"],skills:[["Çeviklik",0],["Yakın Dövüş",0],["Kuvvet",0],["Tıp",1],["Menzilli Dövüş",1],["Gizlilik",1],["Araştırma",2],["Bilgi",2],["Uyanıklık",2],["İlham",3],["Manipülasyon",3],["Gözlem",3]]}
 };
 // Year Zero şablonlarının İngilizce adları: aynı Türkçe ad sistemden sisteme başka beceri olabilir (Dayanıklılık: Alien'da Stamina, Forbidden Lands'te Endurance). i18n-yok{
 const YZE_EN={
@@ -1784,7 +1784,7 @@ const TIPS={
   harita:{all:["Haritayı hazırlarken Oyuncular bu haritayı görebilir kutusunu kapalı tut, sahne başlayınca aç.","Sis aracıyla sadece oyuncuların gördüğü alanı aç. Kapıdan girildikçe odaları aç; keşif hissi buradan gelir.","Tuzaklar yalnızca sende görünür. Oyuncu o kareye adım atarsa durdur ve kontrol iste.","İşaret et aracı dikkat çekmek için çok işe yarar: \"Şu köşede bir şey kıpırdıyor.\""]},
   savas:{
     dnd5e:["Savaş başlamadan önce karakterleri ve haritadaki canavarları sıraya ekle, sonra Savaşı başlat.","Her turda sırası gelen kişiye ne yaptığını sor; eylem, bonus eylem ve hareket olarak düşünsün.","Canavarın CP'sini yarıya indiğinde tarif et: \"Goblin yaralı, geri çekilmeye bakıyor.\" Oyuncular sayıyı değil durumu görür."],
-    coc7:["Savaş sırası ÇEV'e göredir, zar atılmaz. Silahı hazır olan araştırmacı +50 ile önce davranır.","Saldırıya karşı hedef ya kaçınır ya karşılık verir; ikisinden birini seçmesini iste.","CoC'de savaş ölümcüldür. Oyunculara kaçmayı ve saklanmayı hatırlat; bu sistemde akıllıca bir seçimdir."],
+    coc7:["Savaş sırası ÇEV'e göredir, zar atılmaz. Silahı hazır olan araştırmacı +50 ile önce davranır.","Saldırıya karşı hedef ya kaçınır ya karşılık verir; ikisinden birini seçmesini iste.","Bu sistemde savaş ölümcüldür. Oyunculara kaçmayı ve saklanmayı hatırlat; bu sistemde akıllıca bir seçimdir."],
     yze:["Her katılımcı 1-10 arası bir inisiyatif kartı çeker, küçük sayı önce davranır. Karakterleri at ve ekle kartları otomatik dağıtır.","Her tur bir yavaş eylem ve bir hızlı eylem ya da iki hızlı eylem yapılabilir.","Canavarın saldırısını d6 saldırı tablosundan seç; böylece sen de ne yapacağını bilemezsin."]},
   ses:{all:["Sahne değişince müziği de değiştir: keşifte Zindan ya da Gizem, kavgada Savaş. Oyuncular farkı hemen hisseder.","Efektleri az ve yerinde kullan. Kapı gıcırtısı ya da kalp atışı tam doğru anda çalarsa sözlerinden çok etki eder.","Bazı oyuncular ilk girişte sesi açmak için bir kez tıklamak zorunda; oturum başında herkesin duyduğunu sor.","Müzik düzeyini konuşmaları bastırmayacak kadar düşük tut; herkes kendi düzeyini ayrıca ayarlayabilir."]},
   oyun:{all:["Yardımcı bir DM'e yetki verirsen haritayı ve savaşı o da yönetebilir; gizli notların ve canavar kartların yine sende kalır.","Oyuncu karakter seçmediyse buradan ona bir karakter atayabilirsin."]},

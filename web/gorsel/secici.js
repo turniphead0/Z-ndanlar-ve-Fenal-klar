@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const TEMA_AD = { genel: "Hepsi", dnd5e: "D&D 5e", pf2e: "Pathfinder 2e", coc7: "Call of Cthulhu", alien: "Bilimkurgu", vaesen: "Vaesen", forbidden: "Forbidden Lands", motw: "Monster of the Week" };
+  const TEMA_AD = { genel: "Hepsi", dnd5e: "5e Fantastik", pf2e: "ORC Fantastik", coc7: "d100 Korku", alien: "Bilimkurgu", vaesen: "Folklor gizemi", forbidden: "Karanlık fantastik", motw: "Canavar Avı" };
   let stil = false;
   function stilEkle() {
     if (stil) return; stil = true;

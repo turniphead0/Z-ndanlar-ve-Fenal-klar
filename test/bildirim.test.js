@@ -161,7 +161,7 @@ test("profil: içinde olunan oyunlar masa oyunları ve FRP'ler olarak ayrı geli
   const { id } = await a.call("bgNew", { oyun: "dama", ad: "Dama kapışması" });
   await a.call("bgSit", { board: id, koltuk: 0 }); await b.call("bgSit", { board: id, koltuk: 1 });
   const pa = await a.call("profilOyunlar", {});
-  assert.deepEqual(pa.frp.map(g => [g.id, g.rol, g.sistemAd]), [["g-1", "dm", "Call of Cthulhu"]]);
+  assert.deepEqual(pa.frp.map(g => [g.id, g.rol, g.sistemAd]), [["g-1", "dm", "d100 Korku"]]);
   assert.equal(pa.masa.length, 1);
   assert.equal(pa.masa[0].ad, "Dama kapışması");
   assert.equal(pa.masa[0].oyunAd, "Türk daması");
