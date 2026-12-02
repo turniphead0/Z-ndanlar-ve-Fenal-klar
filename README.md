@@ -225,6 +225,7 @@ Uygulamanın kodu MIT lisanslıdır. Uygulamayla gelen oyun içeriğinin bazı p
 | d100 Evrensel kuralları (özellikler, beceri temelleri, başarı düzeyleri, direnç tablosu, hasar değiştiricisi) | `web/ext/hafif2.js` (BR_ bölümü) | Basic Roleplaying Universal Game Engine, Chaosium Inc., [ORC License](https://www.chaosium.com/orclicense/); aşağıdaki ORC notuna bak |
 | Eski Okul d20 kuralları (yetenek düzeltmeleri, sınıflar, kurtarma ve hırsız becerisi adları, moral ve tepki) | `web/ext/hafif2.js` (BF_ bölümü) | Basic Fantasy Role-Playing Game 4. baskı, Chris Gonnerman ve katkıda bulunanlar, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); Türkçesi de aynı lisansla |
 | 5e hazır yaratık kütüphanesi (360 yaratık) | `web/veri/yaratiklar-5e.json`, üretici `tools/yaratik/` | Black Flag Roleplaying Reference Document v0.2, © Open Design LLC d/b/a Kobold Press, [ORC License](https://koboldpress.com/orclicense); SRD 5.1 (Wizards of the Coast, CC BY 4.0) içerir. Aşağıdaki ORC notuna bak |
+| Ses panosunun gerçek kayıtları (21 efekt, 9 ortam, 6 müzik) | `web/ses/` | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (kamu malı); kaynaklar aşağıda, "Ses kayıtları" bölümünde |
 | Pusudaki Korku | `web/ext/maceralar/pusudaki-korku.json` | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): ticari olmayan kullanım içindir. Uygulamayı ücretli dağıtan biri bu dosyayı ve `maceralar.js` içindeki kaydını çıkarmalıdır. |
 
 ### ORC notu (5e hazır yaratıklar)
@@ -246,6 +247,36 @@ Reserved Material: Zar Masası adı, logosu ve arayüz tasarımı. Expressly Des
 ### Marka notu
 
 Sistemlerin uygulamadaki adları (5e Fantastik, ORC Fantastik, d100 Kozmik Korku, d6 Zar Havuzu, Canavar Avı) bu proje için seçilmiş genel adlardır. Forged in the Dark, Cairn ve 24XX adları ile Ironsworn, Dungeon World, Fate ve Basic Fantasy'ye yapılan "uyumlu" atıfları bu oyunların açık lisanslarının izin verdiği biçimde, uyumluluğu belirtmek için kullanılır. Karakter kağıtları, zar kuralları ve yardım metinleri bu uygulama için özgün Türkçe olarak yazılmıştır; oyun kitaplarından metin, çizim ya da logo kullanılmaz. Masalar, aynı kuralları kullanan yayımlanmış oyunlarla birlikte oynanabilir. Dungeons & Dragons (Wizards of the Coast), Pathfinder (Paizo), Call of Cthulhu ve Basic Roleplaying (Chaosium), Black Flag ve Tales of the Valiant (Kobold Press), Year Zero Engine, Alien RPG, Mutant: Year Zero, Forbidden Lands ve Vaesen (Free League ve lisans sahipleri) Monster of the Week (Generic Games / Evil Hat) Blades in the Dark (One Seven Design), Ironsworn (Shawn Tomkin), Dungeon World (Sage LaTorra ve Adam Koebel) ile Fate (Evil Hat Productions) sahiplerinin ticari markalarıdır. Zar Masası bu şirketlerle bağlantılı değildir ve onlar tarafından desteklenmez.
+
+## Ses kayıtları
+
+Ses sayfasındaki müzik türleri, ortamlar ve soundboard'daki ilk 16 efekt tarayıcıda kodla sentezlenir (Web Audio API); dosya gerekmez ve proje lisansıyla (MIT) dağıtılır. Bunların yanında **Gerçek kayıtlar** bölümü ve soundboard'un "Gerçek kayıtlar" grubu, OpenGameArt.org'dan alınmış **CC0** (kamu malı) kayıtları çalar. CC0 atıf istemez; yine de emeği geçenler aşağıda yazılıdır. Dosyalar kısaltılmış, ses düzeyleri eşitlenmiş ve küçük MP3'lere çevrilmiştir (`web/ses/`, toplam yaklaşık 7 MB). Sunucu bunları yalnızca çalındıklarında, belleğe almadan diskten gönderir.
+
+| Dosyalar (`web/ses/…`) | Kaynak | Sanatçı |
+|---|---|---|
+| `efekt/kilic-cekme`, `kapi-acilma`, `kapi-kapanma`, `gicirti`, `sikkeler`, `sayfa`, `adimlar` | [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects) | Kenney (www.kenney.nl) |
+| `efekt/kilic-darbe`, `ates-buyusu`, `buyu`, `zincir`, `kilit`, `tas`, `yaratik-olum`, `balcik` | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) | rubberduck |
+| `efekt/uluma`, `ciglik` | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) | rubberduck |
+| `efekt/kukreme` | [CC0 Deep Monster Roar](https://opengameart.org/content/cc0-deep-monster-roar) | trazzz123 |
+| `efekt/kalp` | [Heartbeat sounds](https://opengameart.org/content/heartbeat-sounds) | bart |
+| `efekt/cam` | [Glass break](https://opengameart.org/content/glass-break) | Till Behrend |
+| `efekt/gok-gurultusu`, `ortam/firtina` | [Rain + Long Thunder](https://opengameart.org/content/rain-long-thunder) | WuxiaScrub |
+| `ortam/yagmur` | [Rain (loopable)](https://opengameart.org/content/rain-loopable) | Ylmir |
+| `ortam/zindan` | [Loopable Dungeon Ambience](https://opengameart.org/content/loopable-dungeon-ambience) | JaggedStone |
+| `ortam/somine` | [Fireplace sound loop](https://opengameart.org/content/fireplace-sound-loop) | PagDev |
+| `ortam/orman` | [Forest Ambience](https://opengameart.org/content/forest-ambience) | TinyWorlds |
+| `ortam/deniz` | [Beach Ocean Waves](https://opengameart.org/content/beach-ocean-waves) | jasinski |
+| `ortam/ruzgar` | [wind whoosh loop](https://opengameart.org/content/wind-whoosh-loop) | SketchMan3 |
+| `ortam/kalabalik` | [Crowd Shouting/Speaking Ambience](https://opengameart.org/content/crowd-shoutingspeaking-ambience) | StarNinjas |
+| `ortam/gece` | [Crickets Ambient Noise](https://opengameart.org/content/crickets-ambient-noise-loopable) | Wolfgang_ |
+| `muzik/savas` | [Battle Theme A](https://opengameart.org/content/battle-theme-a) | cynicmusic (cynicmusic.com, pixelsphere.org) |
+| `muzik/kasaba` | [Town Theme RPG](https://opengameart.org/content/town-theme-rpg) | cynicmusic (cynicmusic.com, pixelsphere.org) |
+| `muzik/han` | [Medieval: The Old Tower Inn](https://opengameart.org/content/medieval-the-old-tower-inn) | RandomMind |
+| `muzik/kesif` | [Medieval: Exploration](https://opengameart.org/content/medieval-exploration) | RandomMind |
+| `muzik/karanlik-tapinak` | [Dark Shrine Loop](https://opengameart.org/content/dark-shrine-loop) | qubodup |
+| `muzik/hizli-dovus` | [Fast Fight / Battle Music (looped)](https://opengameart.org/content/fast-fight-battle-music-looped) | XCVG |
+
+Yeni kayıt eklerken yalnızca CC0 ya da CC BY gibi açık lisanslı dosyalar kullanın, kaynağını bu tabloya yazın ve dosyayı `web/app.html` içindeki `KAYIT_SFX`, `KAYIT_AMB` ya da `KAYIT_MUZ` listesine ekleyin.
 
 ## Hazır maceralar
 

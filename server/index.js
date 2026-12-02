@@ -284,6 +284,12 @@ function createServer(opts = {}) {
         if (!fs.existsSync(f)) return send(res, 404, { code: "not_found" });
         return sunDosya(req, res, f, p.endsWith(".webp") ? "image/webp" : "image/svg+xml", /[?&]v=/.test(req.url) ? null : "public, max-age=86400");
       }
+      // Ses panosunun gerçek kayıtları (web/ses, CC0): belleğe alınmadan diskten akıtılır, atlama (Range) desteklenir.
+      if ((req.method === "GET" || req.method === "HEAD") && /^\/ses\/(efekt|ortam|muzik)\/[a-z0-9-]+\.mp3$/.test(p)) {
+        const f = path.join(WEB, p);
+        if (!fs.existsSync(f)) return send(res, 404, { code: "not_found" });
+        return sesAkit(req, res, f);
+      }
       if (req.method === "GET" && (p === "/gorsel/katalog.js" || p === "/gorsel/secici.js")) return sunDosya(req, res, path.join(WEB, "gorsel", path.basename(p)), "text/javascript; charset=utf-8");
       // Masa oyunları sayfası
       if (req.method === "GET" && (p === "/oyunlar" || p === "/oyunlar/")) return sunDosya(req, res, path.join(WEB, "oyunlar", "index.html"), "text/html; charset=utf-8");
@@ -356,6 +362,20 @@ function createServer(opts = {}) {
       store.set("_sys/assets/" + id, { owner: uid, type, size, name: ad.slice(0, 200), created: Date.now(), ...(yer ? { yer } : {}) });
       send(res, 200, { id, url: "/assets/" + id, type, size });
     });
+  }
+
+  function sesAkit(req, res, f) {
+    const size = fs.statSync(f).size; const range = /bytes=(\d*)-(\d*)/.exec(req.headers.range || "");
+    const head = { ...GUVENLIK, "Content-Type": "audio/mpeg", "Accept-Ranges": "bytes", "Cache-Control": /[?&]v=/.test(req.url) ? "public, max-age=31536000, immutable" : "public, max-age=86400" };
+    let start = 0, end = size - 1, code = 200;
+    if (range) {
+      start = range[1] ? +range[1] : size - +range[2]; end = range[1] && range[2] ? Math.min(+range[2], size - 1) : size - 1;
+      if (!(start >= 0) || start > end) { res.writeHead(416, { ...GUVENLIK, "Content-Range": `bytes */${size}` }); return res.end(); }
+      code = 206; head["Content-Range"] = `bytes ${start}-${end}/${size}`;
+    }
+    res.writeHead(code, { ...head, "Content-Length": end - start + 1 });
+    if (req.method === "HEAD") return res.end();
+    fs.createReadStream(f, { start, end }).pipe(res);
   }
 
   function serveAsset(req, res, id) {
