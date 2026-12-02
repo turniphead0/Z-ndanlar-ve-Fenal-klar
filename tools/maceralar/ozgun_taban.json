@@ -834,5 +834,65 @@
    "hpMax": 1,
    "size": 1
   }
+ },
+ "cairn": {
+  "char": {
+   "name": "Yeni Gezgin",
+   "player": "",
+   "background": "",
+   "age": "",
+   "traits": "",
+   "str": 10,
+   "strMax": 10,
+   "dex": 10,
+   "dexMax": 10,
+   "wil": 10,
+   "wilMax": 10,
+   "hp": 3,
+   "hpMax": 3,
+   "armor": 0,
+   "gold": 0,
+   "inv": [
+    {
+     "n": "Erzak (3 gün)",
+     "s": 1
+    },
+    {
+     "n": "Meşale",
+     "s": 1
+    }
+   ],
+   "fatigue": 0,
+   "deprived": false,
+   "attacks": [
+    {
+     "name": "Hançer",
+     "die": "d6"
+    }
+   ],
+   "spells": "",
+   "scars": "",
+   "notes": ""
+  },
+  "monster": {
+   "name": "Yeni yaratık",
+   "meta": "Yaratık",
+   "hp": 4,
+   "hpMax": 4,
+   "armor": 0,
+   "str": 10,
+   "dex": 10,
+   "wil": 10,
+   "attacks": [
+    {
+     "name": "Pençe",
+     "die": "d6"
+    }
+   ],
+   "special": "",
+   "detach": false,
+   "notes": "",
+   "size": 1
+  }
  }
 }

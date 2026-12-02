@@ -227,6 +227,7 @@ Uygulamanın kodu MIT lisanslıdır. Uygulamayla gelen oyun içeriğinin bazı p
 | 5e hazır yaratık kütüphanesi (360 yaratık) | `web/veri/yaratiklar-5e.json`, üretici `tools/yaratik/` | Black Flag Roleplaying Reference Document v0.2, © Open Design LLC d/b/a Kobold Press, [ORC License](https://koboldpress.com/orclicense); SRD 5.1 (Wizards of the Coast, CC BY 4.0) içerir. Aşağıdaki ORC notuna bak |
 | Ses panosunun gerçek kayıtları (21 efekt, 9 ortam, 6 müzik) | `web/ses/` | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (kamu malı); kaynaklar aşağıda, "Ses kayıtları" bölümünde |
 | Gece Kılıçları | `web/ext/maceralar/gece-kiliclari.json` | Michael E. Shea (SlyFlourish.com), The Lazy GM's Resource Document, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); yaratık kartları Black Flag RD (ORC) |
+| İkiz Göller'de Bela | `web/ext/maceralar/ikiz-goller.json` | Yochai Gal, CAS-1: Trouble in Twin Lakes (Cairn Press), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); Türkçesi de aynı lisansla |
 | Zar Masası'nın özgün maceraları (Tuz Madeni, Fener Bekçisi, Kervansaray, Kappa-9, Kırk Günlük Gölge, Kargo 7-B, Sis Köprüsü) | `web/ext/maceralar/*.json`, üretici `tools/maceralar/ozgun.py` | Zar Masası, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Pusudaki Korku | `web/ext/maceralar/pusudaki-korku.json` | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): ticari olmayan kullanım içindir. Uygulamayı ücretli dağıtan biri bu dosyayı ve `maceralar.js` içindeki kaydını çıkarmalıdır. |
 
@@ -296,6 +297,7 @@ Senaryo bölümündeki **Hazır maceralar** listesi, açık lisanslı başlangı
 | Kargo 7-B | 24XX (4 hazır karakter) | Zar Masası'nın özgün macerası | CC BY 4.0 |
 | Sis Köprüsü | Demir Yemin (3 hazır yeminli) | Zar Masası'nın özgün macerası | CC BY 4.0 |
 | Gece Kılıçları | 5e Fantastik (4 × 3-4. seviye) | [The Night Blade](https://slyflourish.com/lazy_gm_resource_document.html) ve Whitesparrow köyü, Michael E. Shea (Lazy GM's Resource Document) | CC BY 4.0 |
+| İkiz Göller'de Bela | Cairn 2e | [CAS-1: Trouble in Twin Lakes](https://cairnrpg.com/adventures/first-party/cas-1/), Yochai Gal (Cairn Press) | CC BY-SA 4.0 (çeviri de aynı lisansla) |
 
 Macera dosyaları `web/ext/maceralar/` içindedir ve `node tools/maceralar/ada.js` ile `node tools/maceralar/korku.js` tarafından, Zar Masası'nın özgün maceraları `python3 tools/maceralar/ozgun.py` tarafından (içerik `tools/maceralar/ozgun_icerik.py` içinde) üretilir. Her maceranın son sayfasında atıf, lisans ve yapılan değişiklikler yazar. Özgün PDF'lerdeki açık lisanslı olmayan görseller dahil edilmemiştir.
 
