@@ -504,6 +504,7 @@ input[type=color].f{padding:1px;height:32px}
 .tn{width:22px;color:var(--muted);font-size:13px}
 .tt{flex:1;min-width:0;display:grid}.tt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tt small{color:var(--muted);font-size:12px}
 .pads{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin-bottom:6px}
+.padsec{grid-column:1/-1;margin:8px 0 0;font-size:13px;color:var(--muted);font-weight:600}.padsec small{font-weight:400;opacity:.8}
 .padw{position:relative}
 .pad{width:100%;min-height:72px;border:1px solid var(--line);border-bottom-width:4px;border-radius:8px;background:var(--surface);display:grid;place-items:center;padding:8px 6px;font-weight:700;font-size:14px;line-height:1.2;text-align:center;position:relative;transition:transform .06s}
 .pad:hover:not(:disabled){border-color:var(--accent)}
@@ -2377,10 +2378,11 @@ const AMB={
 };
 const LEGACY={meyhane:"akustik:huzur",savas:"sinematik:savas",gizem:"synth:gizem",yagmur:"ortam:yagmur",zindan:"ortam:zindan",ruzgar:"ortam:ruzgar",ates:"ortam:ates",orman:"ortam:orman",korku:"ortam:korku"};
 const TRIM={akustik:{kesif:3.2,gerilim:2.8,savas:2.6,huzur:2.8,gizem:4},sinematik:{kesif:1.45,gerilim:1.3,savas:.8,huzur:1.5,gizem:1.9},synth:{kesif:1,gerilim:1,savas:.85,huzur:1,gizem:.8},tekno:{kesif:1.9,gerilim:1.6,savas:2.2,huzur:1.55,gizem:.8},metal:{kesif:.95,gerilim:1.3,savas:.65,huzur:.8,gizem:.9}};
-function genInfo(ref){ ref=LEGACY[ref]||ref; const [a,b]=String(ref).split(":"); if(a==="ortam"&&AMB[b]) return {amb:true,name:AMB[b].name,desc:AMB[b].desc,key:b}; if(STYLES[a]&&MOODS[b]) return {style:a,mood:b,name:`${STYLES[a].name} · ${MOODS[b].name}`,desc:MOODS[b].desc}; return null }
+function genInfo(ref){ ref=LEGACY[ref]||ref; const [a,b]=String(ref).split(":"); if(a==="kayit"&&KAYIT_AMB[b]) return {amb:true,rec:true,name:KAYIT_AMB[b].name,desc:KAYIT_AMB[b].desc,key:b,url:sesUrl("ortam",KAYIT_AMB[b].f)}; if(a==="ortam"&&AMB[b]) return {amb:true,name:AMB[b].name,desc:AMB[b].desc,key:b}; if(STYLES[a]&&MOODS[b]) return {style:a,mood:b,name:`${STYLES[a].name} · ${MOODS[b].name}`,desc:MOODS[b].desc}; return null }
 function startGen(ref,startedAt,bus){
   const inf=genInfo(ref); if(!inf) return null; const ac=AU.ac;
   const at=w=>ac.currentTime+Math.max(0,(w-Date.now())/1000);
+  if(inf.rec){ const nodes=[]; kayitCal(inf.url,bus,(Date.now()-startedAt)/1000,true).then(s=>{ if([AU.gen,AU.ambGen].some(g=>g&&g.bus===bus)) nodes.push(s); else s.stop() }).catch(()=>toast("Ortam kaydı yüklenemedi")); return {nodes,tick(){}} }
   if(inf.amb){ const inst=AMB[inf.key].make({out:bus}); const evs=(inst.events||[]).map(([mn,mx,fn])=>({mn,mx,fn,next:Date.now()+mn*500})); let cr=0;
     const tick=()=>{ const now=Date.now(); for(const e of evs) if(now>=e.next){ e.fn(at(now+100)); e.next=now+(e.mn+Math.random()*(e.mx-e.mn))*1000 }
       if(inst.crackle){ if(!cr) cr=now; while(cr<now+400){ burst(at(cr+100),.01+Math.random()*.03,.05+Math.random()*.3,bus,{type:"highpass",f:1500+Math.random()*3000,q:.7}); cr+=40+Math.random()*260 } } };
@@ -2416,13 +2418,39 @@ const SFX=[
   ["fisilti","Hayalet fısıltısı",(t,o)=>{ const bp=flt("bandpass",900,8,null),g=gn(0,o); bp.connect(g); const s=src(AU.white,t,bp,true); bp.frequency.setValueAtTime(700,t); bp.frequency.linearRampToValueAtTime(1600,t+.8); bp.frequency.linearRampToValueAtTime(600,t+1.8); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.35,t+.4); g.gain.linearRampToValueAtTime(0,t+2.2); wet(g,.9); s.stop(t+2.3) }]
 ];
 const SFXMAP=Object.fromEntries(SFX.map(x=>[x[0],x]));
+/* ---- gerçek kayıtlar: CC0 lisanslı ses dosyaları (web/ses, kaynaklar README'de) ---- */
+// Sentez seslerin yanında durur. Dosyalar sunucudan yalnızca çalınınca indirilir.
+const KAYIT_SFX=[["k_kilic_cek","Kılıç çekme","kilic-cekme"],["k_kilic","Kılıç darbesi","kilic-darbe"],["k_ates","Ateş büyüsü","ates-buyusu"],["k_buyu","Büyü","buyu"],["k_gok","Gök gürültüsü","gok-gurultusu"],["k_kapi_ac","Kapı açılması","kapi-acilma"],["k_kapi_kapa","Kapı kapanması","kapi-kapanma"],["k_gicirti","Gıcırtı","gicirti"],["k_kilit","Kilit","kilit"],["k_zincir","Zincir","zincir"],["k_sikke","Sikkeler","sikkeler"],["k_sayfa","Sayfa çevirme","sayfa"],["k_adim","Ayak sesleri","adimlar"],["k_tas","Taş düşmesi","tas"],["k_cam","Cam kırılması","cam"],["k_kalp","Kalp atışı","kalp"],["k_kukreme","Canavar kükremesi","kukreme"],["k_uluma","Uluma","uluma"],["k_ciglik","Çığlık","ciglik"],["k_olum","Yaratık ölümü","yaratik-olum"],["k_balcik","Balçık","balcik"]];
+const KAYIT_AMB={
+  yagmur:{name:"Yağmur",desc:"Gerçek yağmur kaydı",f:"yagmur"},firtina:{name:"Fırtına",desc:"Yağmur ve uzaktan gök gürültüsü",f:"firtina"},
+  zindan:{name:"Zindan",desc:"Yankılı, boğuk taş koridor",f:"zindan"},somine:{name:"Şömine",desc:"Çıtırdayan odun ateşi",f:"somine"},
+  orman:{name:"Orman",desc:"Kuş sesleri, açık hava",f:"orman"},deniz:{name:"Deniz",desc:"Kıyıya vuran dalgalar",f:"deniz"},
+  ruzgar:{name:"Rüzgâr",desc:"Uğuldayan rüzgâr",f:"ruzgar"},kalabalik:{name:"Kalabalık",desc:"Bağıran, konuşan bir kalabalık",f:"kalabalik"},
+  gece:{name:"Gece",desc:"Cırcır böcekleri",f:"gece"}};
+const KAYIT_MUZ=[
+  {id:"km_kesif",title:"Keşif",desc:"Ortaçağ havasında yolculuk",by:"RandomMind",f:"kesif",dur:236},
+  {id:"km_han",title:"Eski kule hanı",desc:"Han ve meyhane",by:"RandomMind",f:"han",dur:106},
+  {id:"km_kasaba",title:"Kasaba",desc:"Sakin köy ve kasaba",by:"cynicmusic",f:"kasaba",dur:97},
+  {id:"km_savas",title:"Savaş",desc:"Orkestral çatışma",by:"cynicmusic",f:"savas",dur:96},
+  {id:"km_dovus",title:"Hızlı dövüş",desc:"Kısa, döngülü aksiyon",by:"XCVG",f:"hizli-dovus",dur:25},
+  {id:"km_tapinak",title:"Karanlık tapınak",desc:"Gerilimli, gizemli döngü",by:"qubodup",f:"karanlik-tapinak",dur:57}];
+const SES_V="1", sesUrl=(d,f)=>`/ses/${d}/${f}.mp3?v=${SES_V}`;
+const KAYIT_SFXMAP=Object.fromEntries(KAYIT_SFX.map(([id,n,f])=>[id,{id,n,url:sesUrl("efekt",f)}]));
+const KAYIT_TRK=Object.fromEntries(KAYIT_MUZ.map(x=>[x.id,{...x,kind:"file",url:sesUrl("muzik",x.f),kayit:true}]));
+const trk=id=>S.tracks[id]||KAYIT_TRK[id];
+const BUFS=new Map();
+function sesBuf(url){ let p=BUFS.get(url); if(p) return p;
+  p=fetch(url).then(r=>{ if(!r.ok) throw new Error(r.status); return r.arrayBuffer() }).then(a=>new Promise((res,rej)=>AU.ac.decodeAudioData(a,res,rej)));
+  p.catch(()=>BUFS.delete(url)); if(BUFS.size>40) BUFS.delete(BUFS.keys().next().value); BUFS.set(url,p); return p }
+function kayitCal(url,dest,offset,loop){ return sesBuf(url).then(b=>{ const s=AU.ac.createBufferSource(); s.buffer=b; s.loop=!!loop; s.connect(dest); s.start(0,loop?(offset||0)%b.duration:0); return s }) }
 const PADKEYS="1234567890qwertyuiop";
 function playSfxLocal(id){
   if(!auInit()) return; if(AU.ac.state==="suspended"){ AU.ac.resume().catch(()=>{}) }
   const b=SFXMAP[id]; if(b){ try{ b[2](AU.ac.currentTime+.02,AU.sfx) }catch(e){} return }
+  const k=KAYIT_SFXMAP[id]; if(k){ kayitCal(k.url,AU.sfx).catch(()=>toast("Ses kaydı yüklenemedi")); return }
   const c=S.sfx[id]; if(c&&c.url){ const a=new Audio(c.url); a.volume=AU.vol.muted?0:Math.min(1,AU.vol.master*AU.vol.sfx); a.play().catch(()=>{}) }
 }
-function sfxName(id){ return SFXMAP[id]?.[1]||S.sfx[id]?.name||"Efekt" }
+function sfxName(id){ return SFXMAP[id]?.[1]||KAYIT_SFXMAP[id]?.n||S.sfx[id]?.name||"Efekt" }
 function canSfx(){ const g=S.games[G.id]; return isDM()||(G.role==="player"&&!!g?.sfxPlayers) }
 function triggerSfx(id){ if(!canSfx()){ toast(`Soundboard'u ${gmT()} kullanabilir`); return } playSfxLocal(id); flashPad(id,ME.id); if(ROOM) ROOM.emit("sfx",{g:G.id,id}).catch(()=>{}) }
 function flashPad(id,by){ AU.lastSfx={id,by,t:Date.now()}; const p=$(`[data-pad="${id}"]`); if(p){ p.classList.remove("hit"); void p.offsetWidth; p.classList.add("hit") } renderNowbar(); setTimeout(renderNowbar,2600) }
@@ -2446,8 +2474,8 @@ function applyAudioState(st){
   if(mk!==AU.key){ AU.key=mk; stopLayer("gen"); stopEl();
     if(mk!=="stop"){
       if(st.kind==="gen") runLayer("gen",st.ref,st.startedAt,AU.music);
-      if(st.kind==="yt"){ const tr=S.tracks[st.ref]; if(tr&&st.by!==ME.id&&ytSeen!==mk){ ytSeen=mk; toast(`${gmT()} YouTube'da "${tr.title}" açtı. Dinlemek için mini oynatıcıdaki bağlantıya bas.`) } }
-      if(st.kind==="file"){ const tr=S.tracks[st.ref]; if(!tr){ AU.key=null; AU.pending=st }
+      if(st.kind==="yt"){ const tr=trk(st.ref); if(tr&&st.by!==ME.id&&ytSeen!==mk){ ytSeen=mk; toast(`${gmT()} YouTube'da "${tr.title}" açtı. Dinlemek için mini oynatıcıdaki bağlantıya bas.`) } }
+      if(st.kind==="file"){ const tr=trk(st.ref); if(!tr){ AU.key=null; AU.pending=st }
         else { if(!AU.el){ AU.el=new Audio(); AU.el.preload="auto"; AU.el.addEventListener("ended",onTrackEnded); AU.el.addEventListener("error",()=>{ if(AU.wantEl) toast("Parça çalınamadı: bu tarayıcı dosya biçimini desteklemiyor olabilir") }) }
           const el=AU.el; AU.wantEl=true; el.loop=!!st.loop; el.volume=0;
           const seek=()=>{ const off=(Date.now()-st.startedAt)/1000, d=el.duration||tr.dur||0; let pos=off; if(d&&st.loop) pos=off%d; if(d&&!st.loop&&off>d){ el.pause(); return } try{ el.currentTime=Math.max(0,pos) }catch(e){} el.play().then(()=>fadeElTo(musicLevel())).catch(()=>{ AU.pending=st; AU.key=null; renderNowbar() }) };
@@ -2461,18 +2489,18 @@ function onTrackEnded(){ const st=S.audio.state; if(!st||st.kind!=="file"||st.lo
 function setAudio(patch){ const prev=S.audio.state||{}; const st={vol:.8,ambVol:.6,auto:true,...prev,...patch,id:"state",by:ME.id}; if(patch.playing&&!patch.startedAt) st.startedAt=Date.now(); save("audio",st); unlockAudio(); applyAudioState(st); if(S.view==="ses") render() }
 function setAmb(ref){ setAudio(ref?{amb:ref,ambStart:Date.now()}:{amb:null,ambStart:null}) }
 function trackList(){ return Object.values(S.tracks).sort((a,b)=>(a.created||0)-(b.created||0)) }
-function nowTitle(st){ if(!st||!st.playing) return ""; if(st.kind==="gen") return genInfo(st.ref)?.name||"Atmosfer"; return S.tracks[st.ref]?.title||"Parça" }
+function nowTitle(st){ if(!st||!st.playing) return ""; if(st.kind==="gen") return genInfo(st.ref)?.name||"Atmosfer"; return trk(st.ref)?.title||"Parça" }
 function fmtDur(s){ s=Math.max(0,Math.round(+s||0)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0") }
 function ytOffset(st){ return Math.max(0,Math.floor((Date.now()-(st.startedAt||Date.now()))/1000)) }
 function ytHref(tr,st){ return `https://www.youtube.com/watch?v=${encodeURIComponent(tr.ytId)}${tr.list?"&list="+encodeURIComponent(tr.list):""}&t=${ytOffset(st)}s` }
 function parseYt(u){ u=String(u||"").trim(); const m=u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/)||u.match(/^([A-Za-z0-9_-]{11})$/); const l=u.match(/[?&]list=([A-Za-z0-9_-]+)/); return m?{id:m[1],list:l?l[1]:null}:null }
-setInterval(()=>{ const st=S.audio.state; if(!st||st.kind!=="yt"||!st.playing) return; const tr=S.tracks[st.ref]; if(!tr) return; $$("[data-ytlink]").forEach(a=>{ a.href=ytHref(tr,st); const s=a.querySelector("small"); if(s) s.textContent=fmtDur(ytOffset(st))+"'den" }) },1000);
+setInterval(()=>{ const st=S.audio.state; if(!st||st.kind!=="yt"||!st.playing) return; const tr=trk(st.ref); if(!tr) return; $$("[data-ytlink]").forEach(a=>{ a.href=ytHref(tr,st); const s=a.querySelector("small"); if(s) s.textContent=fmtDur(ytOffset(st))+"'den" }) },1000);
 function renderNowbar(){
   const el=$("#nowbar"); if(!el) return; const st=S.audio.state; const playing=!!(G.id&&st&&st.playing), amb=!!(G.id&&st&&st.amb);
   const sfxRecent=AU.lastSfx&&Date.now()-AU.lastSfx.t<2500;
   if(!G.id||(!playing&&!amb&&!sfxRecent)){ el.hidden=true; return } el.hidden=false;
   const locked=(playing&&st.kind!=="yt"||amb)&&(AU.pending||AU.locked||!AU.ac||AU.ac.state!=="running");
-  const yt=playing&&st.kind==="yt"&&S.tracks[st.ref];
+  const yt=playing&&st.kind==="yt"&&trk(st.ref);
   const title=playing?nowTitle(st):amb?genInfo(st.amb)?.name:"";
   const sub=sfxRecent?`${sfxName(AU.lastSfx.id)} · ${who(AU.lastSfx.by)}`:[playing&&amb?"+ "+(genInfo(st.amb)?.name||""):"",yt?"YouTube":""].filter(Boolean).join(" · ")||(playing?(st.by===ME.id?"sen başlattın":nameOf(st.by)+" çalıyor"):"ortam");
   el.innerHTML=`<span class="eq ${(playing||amb)&&!locked&&!AU.vol.muted&&!yt?"on":""}" aria-hidden="true"><i></i><i></i><i></i></span><span class="nbt"><b>${esc(title||"")}</b><small>${esc(sub)}</small></span>
@@ -2482,8 +2510,8 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-au]"); if
   if(a==="unlock"){ unlockAudio(); return } if(a==="mute"){ AU.vol.muted=!AU.vol.muted; saveVol(); renderNowbar(); if(S.view==="ses") render(); return } });
 
 /* ---- Ses sayfası ---- */
-function updateProgress(){ const st=S.audio.state, bar=$("#auprog"); if(!bar||!st||st.kind!=="file"||!st.playing) return; const tr=S.tracks[st.ref]; const d=(AU.el&&AU.el.duration)||tr?.dur||0; if(!d) return; const off=(Date.now()-st.startedAt)/1000; const pos=st.loop?off%d:Math.min(off,d); bar.style.width=(100*pos/d)+"%"; const tt=$("#autime"); if(tt) tt.textContent=`${fmtDur(pos)} / ${fmtDur(d)}` }
-const CATS=[["ortam","Ortam","Arka planda süren doğal sesler. Müzikle birlikte ayrı bir katman olarak çalar."],...Object.entries(STYLES).map(([k,v])=>[k,v.name,v.desc])];
+function updateProgress(){ const st=S.audio.state, bar=$("#auprog"); if(!bar||!st||st.kind!=="file"||!st.playing) return; const tr=trk(st.ref); const d=(AU.el&&AU.el.duration)||tr?.dur||0; if(!d) return; const off=(Date.now()-st.startedAt)/1000; const pos=st.loop?off%d:Math.min(off,d); bar.style.width=(100*pos/d)+"%"; const tt=$("#autime"); if(tt) tt.textContent=`${fmtDur(pos)} / ${fmtDur(d)}` }
+const CATS=[["ortam","Ortam","Arka planda süren doğal sesler. Müzikle birlikte ayrı bir katman olarak çalar."],["kayit","Gerçek kayıtlar","Gerçek ses kayıtlarından ortamlar ve bestelenmiş müzikler. Hepsi CC0 lisanslı, yani telifsiz ve serbestçe kullanılabilir."],...Object.entries(STYLES).map(([k,v])=>[k,v.name,v.desc])];
 function viewAudio(){
   const l=loadingOr("tracks"); if(l) return l;
   const dm=isDM(), st=S.audio.state||{}, playing=!!st.playing, amb=st.amb||null, g=S.games[G.id]||{};
@@ -2491,10 +2519,10 @@ function viewAudio(){
   const isOn=(k,r)=>playing&&st.kind===k&&(LEGACY[st.ref]||st.ref)===r;
   const cat=S.auCat||"akustik";
   const vol=(k,n)=>`<label class="avol"><span class="lbl">${n}</span><input type="range" min="0" max="1" step="0.05" data-vol="${k}" value="${AU.vol[k]}" aria-label="${n} ses düzeyi"><span class="num">${Math.round(AU.vol[k]*100)}</span></label>`;
-  const yt=playing&&st.kind==="yt"?S.tracks[st.ref]:null;
+  const yt=playing&&st.kind==="yt"?trk(st.ref):null;
   const now=`<section class="panel nowcard ${playing||amb?"on":""}"><div class="nowtop"><span class="eq big ${(playing||amb)&&!locked&&!AU.vol.muted&&!yt?"on":""}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <div class="nowtxt"><span class="lbl">Masada çalıyor</span><h2>${playing?esc(nowTitle(st)):amb?"Sadece ortam":"Sessizlik"}</h2>
-        <p class="hint" style="margin:0">${playing?(st.kind==="gen"?esc(genInfo(st.ref)?.desc||""):yt?"YouTube":"Yüklenen parça")+" · "+esc(st.by===ME.id?"sen başlattın":nameOf(st.by)+" başlattı"):dm?"Bir müzik ya da ortam seç; masadaki herkes aynı anda duyar.":`${gmT()} müzik başlattığında burada görünür.`}</p>
+        <p class="hint" style="margin:0">${playing?(st.kind==="gen"?esc(genInfo(st.ref)?.desc||""):yt?"YouTube":trk(st.ref)?.kayit?"CC0 kayıt · "+esc(trk(st.ref).by):"Yüklenen parça")+" · "+esc(st.by===ME.id?"sen başlattın":nameOf(st.by)+" başlattı"):dm?"Bir müzik ya da ortam seç; masadaki herkes aynı anda duyar.":`${gmT()} müzik başlattığında burada görünür.`}</p>
         ${amb?`<p class="ambline"><span class="rbadge sys">Ortam</span> ${esc(genInfo(amb)?.name||"")} ${dm?`<button class="linkb" data-ac="ambstop">kapat</button>`:""}</p>`:""}</div>
       ${dm&&playing?`<div class="nowctl">${st.kind==="file"?`<button class="btn" data-ac="loop" aria-pressed="${!!st.loop}">${st.loop?"Döngü açık":"Döngü kapalı"}</button><button class="btn" data-ac="next">Sıradaki</button>`:""}<button class="btn danger" data-ac="stop">Müziği durdur</button></div>`:""}</div>
     ${playing&&st.kind==="file"?`<div class="aprog"><i id="auprog"></i></div><span class="num hint" id="autime" style="margin:0"></span>`:""}
@@ -2506,11 +2534,13 @@ function viewAudio(){
     <div class="chips" style="margin-top:8px"><button class="btn" data-au="mute" aria-pressed="${AU.vol.muted}">${AU.vol.muted?"Sesi aç":"Hepsini sustur"}</button><label class="toggle"><input type="checkbox" data-dicesfx="1" ${AU.vol.dice?"checked":""}> Zar sesleri</label></div>
     <p class="hint">Bu ayarlar sadece senin cihazında geçerli.</p></section>`;
   const cinfo=CATS.find(x=>x[0]===cat)||CATS[1];
-  const cards=cat==="ortam"?Object.entries(AMB).map(([k,x])=>{ const on=amb==="ortam:"+k||LEGACY[amb]==="ortam:"+k; return `<article class="panel gencard ${on?"on":""}"><h3>${esc(x.name)}</h3><p>${esc(x.desc)}</p>${dm?(on?`<button class="btn" data-ac="ambstop">Kapat</button>`:`<button class="btn pri" data-ac="amb" data-id="ortam:${k}">Ortam olarak ekle</button>`):on?'<span class="hint" style="margin:0">Çalıyor</span>':""}</article>` }).join("")
+  const ambCard=(ref,x)=>{ const on=amb===ref; return `<article class="panel gencard ${on?"on":""}"><div class="gtop"><h3>${esc(x.name)}</h3><span class="rbadge sys">Ortam</span></div><p>${esc(x.desc)}</p>${dm?(on?`<button class="btn" data-ac="ambstop">Kapat</button>`:`<button class="btn pri" data-ac="amb" data-id="${ref}">Ortam olarak ekle</button>`):on?'<span class="hint" style="margin:0">Çalıyor</span>':""}</article>` };
+  const cards=cat==="kayit"?Object.entries(KAYIT_AMB).map(([k,x])=>ambCard("kayit:"+k,x)).join("")+KAYIT_MUZ.map(x=>{ const on=isOn("file",x.id); return `<article class="panel gencard ${on?"on":""}"><div class="gtop"><h3>${esc(x.title)}</h3><span class="num hint" style="margin:0">${fmtDur(x.dur)}</span></div><p>${esc(x.desc)} · <small>${esc(x.by)}</small></p>${dm?(on?`<button class="btn" data-ac="stop">Durdur</button>`:`<button class="btn pri" data-ac="fileloop" data-id="${x.id}">Masada çal</button>`):on?'<span class="hint" style="margin:0">Çalıyor</span>':""}</article>` }).join("")
+    :cat==="ortam"?Object.entries(AMB).map(([k,x])=>{ const on=amb==="ortam:"+k||LEGACY[amb]==="ortam:"+k; return `<article class="panel gencard ${on?"on":""}"><h3>${esc(x.name)}</h3><p>${esc(x.desc)}</p>${dm?(on?`<button class="btn" data-ac="ambstop">Kapat</button>`:`<button class="btn pri" data-ac="amb" data-id="ortam:${k}">Ortam olarak ekle</button>`):on?'<span class="hint" style="margin:0">Çalıyor</span>':""}</article>` }).join("")
     :Object.entries(MOODS).map(([k,m])=>{ const ref=cat+":"+k, on=isOn("gen",ref); return `<article class="panel gencard ${on?"on":""}"><div class="gtop"><h3>${esc(m.name)}</h3><span class="num hint" style="margin:0">${m.bpm} bpm</span></div><p>${esc(m.desc)}</p>${dm?(on?`<button class="btn" data-ac="stop">Durdur</button>`:`<button class="btn pri" data-ac="gen" data-id="${ref}">Masada çal</button>`):on?'<span class="hint" style="margin:0">Çalıyor</span>':""}</article>` }).join("");
   const gens=`<section><h2 class="h2 asec">Müzik ve ortam</h2><div class="chips catchips">${CATS.map(([k,n])=>`<button class="chip" data-aucat="${k}" aria-pressed="${cat===k}">${esc(n)}</button>`).join("")}</div>
     <p class="hint" style="margin:6px 0 10px">${esc(cinfo[2])}</p><div class="gengrid">${cards}</div>
-    <p class="hint">Bu parçalar tarayıcıda anlık bestelenir; dosya gerekmez ve masadaki herkeste aynı notalarla çalar. Bir müzik ve bir ortam aynı anda çalabilir: örneğin Akustik · Dinlenme + Yağmur.</p></section>`;
+    <p class="hint">${cat==="kayit"?"Bu kayıtlar sunucudan ilk çalındığında indirilir ve masadaki herkeste aynı saniyeden başlar. Bir müzik ve bir ortam aynı anda çalabilir: örneğin Han + Şömine. Kaynaklar ve sanatçılar README'de yazılı.":"Bu parçalar tarayıcıda anlık bestelenir; dosya gerekmez ve masadaki herkeste aynı notalarla çalar. Bir müzik ve bir ortam aynı anda çalabilir: örneğin Akustik · Dinlenme + Yağmur."}</p></section>`;
   const tl=trackList();
   const tracks=`<section><div class="vhead" style="margin:0 0 8px"><h2 class="h2 asec" style="margin:0">Müzik listesi</h2><span class="sp"></span>${dm?`<label class="toggle"><input type="checkbox" data-ac="auto" ${(st.auto??true)?"checked":""}> Bitince sıradakine geç</label>${ASSETS?`<label class="btn">+ Dosya yükle<input type="file" accept="audio/*,video/mp4,video/webm,.mp3,.m4a,.ogg,.wav" multiple data-up="track" hidden></label>`:""}`:""}</div>
     ${dm?`<form class="ytform" data-ytform="1"><input class="f" id="ytUrl" placeholder="YouTube bağlantısı: https://youtu.be/…" aria-label="YouTube bağlantısı"><input class="f" id="ytTitle" placeholder="Başlık (isteğe bağlı)" aria-label="Başlık"><button class="btn" type="submit">YouTube ekle</button></form>`:""}
@@ -2518,10 +2548,10 @@ function viewAudio(){
     ${tl.length?`<ol class="tlist">${tl.map((tr,i)=>{ const on=isOn(tr.kind==="yt"?"yt":"file",tr.id); return `<li class="${on?"on":""}"><span class="num tn">${i+1}</span><span class="tt"><b>${esc(tr.title)}</b><small>${tr.kind==="yt"?'<span class="ytag">YouTube</span>':fmtDur(tr.dur)}${tr.by?" · "+esc(nameOf(tr.by)):""}</small></span>
         ${dm?`${on?`<button class="btn sm" data-ac="stop">Durdur</button>`:`<button class="btn sm pri" data-ac="${tr.kind==="yt"?"yt":"file"}" data-id="${tr.id}">${tr.kind==="yt"?"Herkese aç":"Çal"}</button>`}${tr.kind==="yt"?"":`<button class="btn sm" data-ac="fileloop" data-id="${tr.id}" title="Döngüde çal">Döngü</button>`}<button class="btn sm danger" data-ac="deltrack" data-id="${tr.id}" aria-label="${esc(tr.title)} sil">×</button>`:on?'<span class="hint" style="margin:0">Çalıyor</span>':""}</li>` }).join("")}</ol>`
       :`<div class="empty" style="padding:16px"><p>${dm?"Kendi müziğini yükle (MP3, en fazla 20 MB) ya da bir YouTube bağlantısı ekle.":"Henüz parça eklenmedi."}</p></div>`}</section>`;
-  const allPads=[...SFX.map(([id,n])=>({id,n,builtin:true})),...Object.values(S.sfx).sort((a,b)=>(a.created||0)-(b.created||0)).map(x=>({id:x.id,n:x.name}))];
+  const allPads=[...SFX.map(([id,n])=>({id,n,builtin:true})),...KAYIT_SFX.map(([id,n])=>({id,n,builtin:true,rec:true})),...Object.values(S.sfx).sort((a,b)=>(a.created||0)-(b.created||0)).map(x=>({id:x.id,n:x.name}))];
   const can=canSfx();
   const board=`<section><div class="vhead" style="margin:0 0 8px"><h2 class="h2 asec" style="margin:0">Soundboard</h2><span class="sp"></span>${dm?`<label class="toggle"><input type="checkbox" data-ac="sfxplayers" ${g.sfxPlayers?"checked":""}> Oyuncular da kullanabilsin</label>${ASSETS?`<label class="btn">+ Efekt yükle<input type="file" accept="audio/*,video/mp4,video/webm,.mp3,.m4a,.ogg,.wav" multiple data-up="sfx" hidden></label>`:""}`:""}</div>
-    <div class="pads">${allPads.map((p,i)=>`<div class="padw"><button class="pad" data-pad="${p.id}" ${can?"":"disabled"}><span>${esc(p.n)}</span>${i<PADKEYS.length&&can?`<kbd>${PADKEYS[i].toUpperCase()}</kbd>`:""}</button>${!p.builtin&&dm?`<button class="padx" data-ac="delsfx" data-id="${p.id}" aria-label="${esc(p.n)} sil">×</button>`:""}</div>`).join("")}</div>
+    <div class="pads">${allPads.map((p,i)=>`${p.rec&&!allPads[i-1]?.rec?`<h3 class="padsec">Gerçek kayıtlar <small>CC0</small></h3>`:""}${!p.builtin&&allPads[i-1]?.builtin?`<h3 class="padsec">Yüklenenler</h3>`:""}<div class="padw"><button class="pad" data-pad="${p.id}" ${can?"":"disabled"}><span>${esc(p.n)}</span>${i<PADKEYS.length&&can?`<kbd>${PADKEYS[i].toUpperCase()}</kbd>`:""}</button>${!p.builtin&&dm?`<button class="padx" data-ac="delsfx" data-id="${p.id}" aria-label="${esc(p.n)} sil">×</button>`:""}</div>`).join("")}</div>
     <p class="hint">${can?"Bir efekte bastığında masadaki herkes duyar. Bu sayfadayken klavye kısayollarını kullanabilirsin.":`Efektleri ${gmT()} çalar; sen de duyarsın.`}</p></section>`;
   return `<div class="vhead"><h1>Ses</h1></div><div class="audio">${now}${mine}</div>${gens}${board}${tracks}`;
 }
@@ -2564,7 +2594,7 @@ main.addEventListener("click",e=>{
     case "yt": setAudio({kind:"yt",ref:b.dataset.id,playing:true,loop:false}); break;
     case "stop": setAudio({playing:false}); break;
     case "loop": if(st){ st.loop=!st.loop; save("audio",st,["loop"]); if(AU.el) AU.el.loop=st.loop; render() } break;
-    case "next": { const list=trackList().filter(x=>x.kind!=="yt"); const i=list.findIndex(x=>x.id===st?.ref); const nx=list[(i+1)%Math.max(1,list.length)]; if(nx) setAudio({kind:"file",ref:nx.id,playing:true,loop:false}); break }
+    case "next": { const list=trk(st?.ref)?.kayit?Object.values(KAYIT_TRK):trackList().filter(x=>x.kind!=="yt"); const i=list.findIndex(x=>x.id===st?.ref); const nx=list[(i+1)%Math.max(1,list.length)]; if(nx) setAudio({kind:"file",ref:nx.id,playing:true,loop:false}); break }
     case "deltrack": armed(b,()=>{ const tr=S.tracks[b.dataset.id]; if(st&&st.ref===tr.id&&st.playing) setAudio({playing:false}); del("tracks",tr.id); if(tr.assetId&&ASSETS) ASSETS.delete(tr.assetId).catch(()=>{}); render() }); break;
     case "delsfx": armed(b,()=>{ const x=S.sfx[b.dataset.id]; del("sfx",x.id); if(x.assetId&&ASSETS) ASSETS.delete(x.assetId).catch(()=>{}); render() }); break;
   }
