@@ -10,7 +10,7 @@
 // Profil: bir kişinin içinde olduğu FRP masaları (games/*: DM ya da oyuncu) ve masa oyunları (boards/*: koltukta)
 // iki ayrı grup olarak döner. Bu belgeler zaten herkese açık olduğundan yeni bir şey açığa çıkmaz.
 "use strict";
-const { OYUNLAR } = require("../web/oyunlar/kurallar");
+const { oyunAdi } = require("../web/oyunlar/kurallar");
 
 const MB = 1024 * 1024;
 const hata = (code, message) => Object.assign(new Error(message), { code });
@@ -25,7 +25,7 @@ const mbSayi = (v, d) => { const n = Number(v); return Number.isFinite(n) && n >
 function masaOzeti(id, b, uid) {
   const kart = b.oyun === "kart", d = b.durum || {};
   const koltuk = (kart ? d.koltuk : b.koltuk) || [];
-  const oyunAd = kart ? ((b.tanim && b.tanim.ad) || "Kart oyunu") : ((OYUNLAR[b.oyun] || {}).ad || b.oyun);
+  const oyunAd = kart ? ((b.tanim && b.tanim.ad) || "Kart oyunu") : (oyunAdi(b.oyun) || b.oyun);
   const sira = kart ? (d.basladi ? d.sira : null) : d.sira;
   const benim = koltuk.map((k, i) => (k && k.id === uid ? i : -1)).filter(i => i >= 0);
   let durum;
@@ -34,7 +34,7 @@ function masaOzeti(id, b, uid) {
   else if (!kart && koltuk.includes(null)) durum = "bekliyor";
   else durum = "oynaniyor";
   return {
-    id, tur: kart ? "kart" : "tahta", oyun: b.oyun, oyunAd, ad: b.ad || null,
+    id, tur: kart || b.kagit ? "kart" : "tahta", oyun: b.oyun, oyunAd, ad: b.ad || null,
     durum, siraSende: durum !== "bitti" && sira != null && benim.includes(sira),
     kazandi: !kart && d.bitti && d.bitti.kazanan != null ? benim.includes(d.bitti.kazanan) : null,
     oyuncular: koltuk.filter(Boolean).map(k => ({ id: k.id, ad: k.name, bot: !!k.bot })),
@@ -78,7 +78,7 @@ function kurDosyalar({ store, roller, conns, maxDosya, kota, kurallar = null }) 
     if (yer === "atolye") return { tur: "atolye", ad: "Oyun atölyesi" };
     const [kok, id] = yer.split("/");
     if (kok === "games") { const g = store.get(yer); return { tur: "frp", id, ad: g ? g.name || "Adsız oyun" : "Silinmiş oyun", sistem: g ? SISTEM[g.system || "dnd5e"] || null : null, var: !!g }; }
-    if (kok === "boards") { const b = store.get(yer); return { tur: "masa", id, ad: b ? b.ad || (b.oyun === "kart" ? (b.tanim || {}).ad : (OYUNLAR[b.oyun] || {}).ad) || "Masa" : "Kapanmış masa", var: !!b }; }
+    if (kok === "boards") { const b = store.get(yer); return { tur: "masa", id, ad: b ? b.ad || (b.oyun === "kart" ? (b.tanim || {}).ad : oyunAdi(b.oyun)) || "Masa" : "Kapanmış masa", var: !!b }; }
     if (kok === "kartoyun") { const o = store.get(yer); return { tur: "atolye", id, ad: o ? (o.tanim || {}).ad || "Atölye oyunu" : "Silinmiş atölye oyunu", var: !!o }; }
     return { tur: "diger", ad: "Diğer" };
   }

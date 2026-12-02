@@ -10,7 +10,7 @@
 // eskisinin üstüne yazılır, böylece uzun bir oyunda kutu dolmaz.
 "use strict";
 const crypto = require("crypto");
-const { OYUNLAR } = require("../web/oyunlar/kurallar");
+const { oyunAdi } = require("../web/oyunlar/kurallar");
 
 const rid = (n = 6) => crypto.randomBytes(n).toString("hex");
 const hata = (code, message) => Object.assign(new Error(message), { code });
@@ -59,7 +59,7 @@ function kurBildirim({ store, conns, dosyalar, kurallar = null }) {
   const sil = (uid, id) => store.delete(col(uid) + "/" + id);
 
   /* ---------------- Masa oyunları: sıra, bitiş, oturan ---------------- */
-  const masaAdi = b => b.ad || (b.oyun === "kart" ? (b.tanim && b.tanim.ad) || "Kart masası" : (OYUNLAR[b.oyun] || {}).ad || "Masa");
+  const masaAdi = b => b.ad || (b.oyun === "kart" ? (b.tanim && b.tanim.ad) || "Kart masası" : oyunAdi(b.oyun) || "Masa");
   function masaBilgi(b) {
     const kart = b.oyun === "kart", d = b.durum || {}, koltuk = (kart ? d.koltuk : b.koltuk) || [];
     const bitti = !kart && !!d.bitti;
@@ -82,7 +82,7 @@ function kurBildirim({ store, conns, dosyalar, kurallar = null }) {
     const ad = masaAdi(b), hedef = { tur: "tahta", id: bid };
     // Sıra bir başkasına geçti.
     if (simdi.sira && simdi.sira !== once.sira && (simdi.n !== once.n || (simdi.basladi && !once.basladi))) {
-      const oyunAd = b.oyun === "kart" ? "" : (OYUNLAR[b.oyun] || {}).ad;
+      const oyunAd = b.oyun === "kart" ? "" : oyunAdi(b.oyun);
       gonder(simdi.sira, { tur: "sira", baslik: `Sıra sende: ${ad}`, metin: oyunAd && oyunAd !== ad ? `${oyunAd} · ${simdi.n}. hamle` : `${simdi.n}. hamle`, hedef }, "sira-" + bid);
     }
     if (once.sira && once.sira !== simdi.sira) { const u = once.sira; const d = store.get(col(u) + "/sira-" + bid); if (d && !d.okundu) sil(u, "sira-" + bid); }

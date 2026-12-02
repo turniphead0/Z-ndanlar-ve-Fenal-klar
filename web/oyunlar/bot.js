@@ -56,6 +56,36 @@
       const s = (savunan * 3 - saldiran * 1.5) - kose * 2 + kacis * 8 - kusatma * 6; // savunanlara göre
       return p === 1 ? s : -s;
     },
+    satranc(d, p) {
+      // Malzeme, merkeze yakınlık ve ilerleyen piyonlar; şah çekilen taraf biraz eksi.
+      const V = { p: 100, n: 310, b: 325, r: 500, q: 900, k: 0 };
+      let s = 0;
+      d.b.forEach((v, i) => {
+        if (!v) return;
+        const beyaz = v === v.toUpperCase(), t = v.toLowerCase(), r = i >> 3, c = i & 7;
+        const merkez = 3.5 - Math.max(Math.abs(r - 3.5), Math.abs(c - 3.5));
+        let x = V[t] + (t === "n" || t === "b" ? merkez * 8 : t === "q" ? merkez * 3 : 0);
+        if (t === "p") x += (beyaz ? 6 - r : r - 1) * 6 + (c >= 2 && c <= 5 ? 4 : 0);
+        s += beyaz ? x : -x;
+      });
+      if (d.sah) s += d.sira === 0 ? -30 : 30;
+      return p === 0 ? s : -s;
+    },
+    tavla(d, p) {
+      // Yarışta önde olmak (kalan yol), toplanan ve kırılan taşlar, açık taşlar ve kapalı haneler.
+      const q = 1 - p;
+      const yol = s => d.bar[s] * 25 + d.t.reduce((n, v, i) => n + (s === 0 ? Math.max(v, 0) * (i + 1) : Math.max(-v, 0) * (24 - i)), 0);
+      const tas = (s, i) => (s === 0 ? Math.max(d.t[i], 0) : Math.max(-d.t[i], 0));
+      let acik = [0, 0], kapi = [0, 0];
+      for (let i = 0; i < 24; i++) for (const s of [0, 1]) {
+        const n = tas(s, i);
+        if (n === 1) acik[s] += 1 + (s === 0 ? (23 - i) : i) / 12; // rakibin evine yakın açık taş daha tehlikeli
+        if (n >= 2) kapi[s] += (s === 0 ? i <= 5 : i >= 18) ? 2 : 1;
+      }
+      const yaris = !d.t.some((v, i) => v > 0 && d.t.slice(0, i).some(w => w < 0)) && !d.bar[0] && !d.bar[1];
+      const s = (yol(q) - yol(p)) + (d.off[p] - d.off[q]) * 8 + (yaris ? 0 : (acik[q] - acik[p]) * 6 + (kapi[p] - kapi[q]) * 3) + (d.bar[q] - d.bar[p]) * 10;
+      return s;
+    },
   };
 
   function puan(oyun, d, p) {
@@ -79,7 +109,7 @@
     const bir = hs.map(h => { const d2 = sonra(h); return { h, d2, s: puan(oyun, d2, p) }; });
     if (zorluk !== "kolay") {
       bir.sort((a, b) => b.s - a.s);
-      const aday = bir.slice(0, zorluk === "orta" ? 5 : oyun === "hnefatafl" ? 10 : 16);
+      const aday = bir.slice(0, zorluk === "orta" ? 5 : oyun === "hnefatafl" || oyun === "satranc" ? 10 : 16);
       for (const a of aday) {
         if (a.d2.bitti) continue;
         const yan = g.hamleler(a.d2).slice(0, oyun === "hnefatafl" ? 60 : 200);

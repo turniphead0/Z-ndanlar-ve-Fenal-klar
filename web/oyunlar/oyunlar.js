@@ -25,6 +25,7 @@
     if ($("#ben")) $("#ben").textContent = ME.kullanici || ME.name; // ortak üst menü (web/ortak.js) varsa başlık onun
     const baglam = { call, Z, esc, me: () => ME, isOwner: () => IS_OWNER, tahtalar, kartOyunlari, ciz, odaAdiSor, odaBaslik };
     if (window.ZM_KARTUI) ZM_KARTUI.kur(baglam);
+    if (window.ZM_KAGITUI) ZM_KAGITUI.kur(baglam);
     if (window.ZM_ATOLYE) ZM_ATOLYE.kur(baglam);
     abone("col", "boards", m => {
       if (m.initial) tahtalar.clear();
@@ -50,10 +51,13 @@
 
   const RENK_GENEL = ["Açık taşlar", "Koyu taşlar"];
   const koltukAdi = (b, k) => (b.koltuk[k] ? b.koltuk[k].name : "boş");
-  const benimKoltuklarim = b => (b.oyun === "kart" ? [] : [0, 1]).filter(k => b.koltuk[k] && ME && b.koltuk[k].id === ME.id);
+  const KAGIT = () => (window.ZM_KAGIT && ZM_KAGIT.KAGIT) || {};
+  // Masanın oyununun adı: tahta oyunu, kâğıt/taş oyunu (okey, batak…) ya da kart masası.
+  const oyunAdiB = b => (b.oyun === "kart" ? (b.tanim && b.tanim.ad) || "Kart oyunu" : b.kagit ? (KAGIT()[b.oyun] || {}).ad || b.oyun : (OYUNLAR[b.oyun] || {}).ad || b.oyun);
+  const benimKoltuklarim = b => (b.oyun === "kart" ? [] : b.koltuk.map((_, i) => i)).filter(k => b.koltuk[k] && ME && b.koltuk[k].id === ME.id);
   // Admin ve test hesapları botları yönetir: otomatik oynamayı kapatınca botun yerine tahtaya tıklayarak oynarlar.
   const yonetici = () => !!(ME && (ME.rol === "admin" || ME.rol === "tester")) || IS_OWNER;
-  const elimdekiBotlar = b => (b.oyun === "kart" || !yonetici() ? [] : [0, 1]).filter(k => b.koltuk[k] && b.koltuk[k].bot && b.koltuk[k].oto === false);
+  const elimdekiBotlar = b => (b.oyun === "kart" || b.kagit || !yonetici() ? [] : [0, 1]).filter(k => b.koltuk[k] && b.koltuk[k].bot && b.koltuk[k].oto === false);
   const oynadigimKoltuklar = b => benimKoltuklarim(b).concat(elimdekiBotlar(b));
   const masadayim = b => !!ME && (b.olusturan === ME.id || IS_OWNER || yonetici() || b.koltuk.some(k => k && k.id === ME.id));
   const ZORLUK = (window.ZM_BOT && ZM_BOT.ZORLUK) || { kolay: "Kolay", orta: "Orta", zor: "Zor" };
@@ -64,6 +68,8 @@
     if (id && id.startsWith("atolye")) return window.ZM_ATOLYE ? ZM_ATOLYE.ciz(id.slice(7)) : null;
     if (id && tahtalar.has(id) && tahtalar.get(id).oyun === "kart") return ZM_KARTUI.ciz(id, tahtalar.get(id));
     if (window.ZM_KARTUI) ZM_KARTUI.kapat();
+    if (id && tahtalar.has(id) && tahtalar.get(id).kagit && window.ZM_KAGITUI) return ZM_KAGITUI.ciz(id, tahtalar.get(id));
+    if (window.ZM_KAGITUI) ZM_KAGITUI.kapat();
     if (id && tahtalar.has(id)) return cizTahta(id, tahtalar.get(id));
     if (id && !tahtalar.has(id)) { $("#ana").innerHTML = `<p class="bos">Bu tahta kapatılmış. <a href="#">Oyunlara dön</a></p>`; return; }
     cizLobi();
@@ -82,13 +88,14 @@
   // Açık bir odanın (tahta ya da kart masası) listede kullanılan özeti.
   function oda(id, b) {
     const kart = b.oyun === "kart", d = b.durum || {}, koltuk = (kart ? d.koltuk : b.koltuk) || [];
-    const oyunAd = kart ? (b.tanim && b.tanim.ad) || "Kart oyunu" : (OYUNLAR[b.oyun] || {}).ad || b.oyun;
-    const oyunAnahtar = kart ? (b.hazir ? "hazir:" + b.hazir : b.kartoyun ? "kartoyun:" + b.kartoyun : "kart:" + oyunAd) : "tahta:" + b.oyun;
+    const oyunAd = oyunAdiB(b), kagit = !!b.kagit;
+    const oyunAnahtar = kart ? (b.hazir ? "hazir:" + b.hazir : b.kartoyun ? "kartoyun:" + b.kartoyun : "kart:" + oyunAd) : (kagit ? "kagit:" : "tahta:") + b.oyun;
+    const turAd = kart ? "Kart" : kagit ? ((KAGIT()[b.oyun] || {}).tur === "tas" ? "Taş oyunu" : "Kart") : "Tahta", turSinif = kart || kagit ? "kart" : "tahta";
     const benim = !!ME && koltuk.some(k => k && k.id === ME.id), acan = !!ME && b.olusturan === ME.id;
     const bos = koltuk.includes(null);
     const durum = !kart && d.bitti ? "bitti" : kart ? (d.basladi ? "oynaniyor" : "bekliyor") : bos ? "bekliyor" : "oynaniyor";
     const siradaki = durum !== "bitti" && (!kart || d.basladi) ? koltuk[d.sira] : null;
-    return { id, b, kart, oyunAd, oyunAnahtar, ad: b.ad || oyunAd, ozelAd: !!b.ad, koltuk, benim, acan, bos, durum, siraSende: !!(siraSende(b)), siradaki, updated: b.updated || 0 };
+    return { id, b, kart, kagit, turAd, turSinif, oyunAd, oyunAnahtar, ad: b.ad || oyunAd, ozelAd: !!b.ad, koltuk, benim, acan, bos, durum, siraSende: !!(siraSende(b)), siradaki, updated: b.updated || 0 };
   }
   function siraSende(b) {
     if (!ME) return false;
@@ -98,6 +105,8 @@
   // Seçenekler sayfasındaki oyunlar: tahta oyunları, hazır kart oyunları ve atölyede yapılanlar.
   function secenekler() {
     const out = Object.entries(OYUNLAR).map(([k, g]) => ({ anahtar: "tahta:" + k, tur: "tahta", ad: g.ad, aciklama: g.kisa, min: 2, max: 2, dugme: `<button class="btn pri" data-yeni="${k}">Oda aç</button>` }));
+    // Geleneksel kâğıt ve taş oyunları (okey, 101, batak, pişti, papaz kaçtı): kurallar sunucuda denetlenir.
+    for (const [k, g] of Object.entries(KAGIT())) out.push({ anahtar: "kagit:" + k, tur: g.tur === "tas" ? "tas" : "kart", ad: g.ad, aciklama: g.kisa, min: g.oyuncu.min, max: g.oyuncu.max, dugme: window.ZM_KAGITUI ? ZM_KAGITUI.acDugmesi(k) : "" });
     for (const [k, t] of Object.entries(HAZIR())) out.push({ anahtar: "hazir:" + k, tur: "kart", ad: t.ad + (t.surum ? " · " + t.surum : ""), aciklama: t.aciklama || "", min: t.oyuncu.min, max: t.oyuncu.max, dugme: `<button class="btn pri" data-km-yeni="${esc(k)}">Oda aç</button>` });
     for (const [id, o] of [...kartOyunlari.entries()].sort((a, b) => b[1].updated - a[1].updated)) {
       const t = o.tanim || {}, oy = t.oyuncu || { min: 1, max: 8 }, kendi = !!ME && o.sahip === ME.id;
@@ -106,12 +115,12 @@
     }
     return out;
   }
-  const odalar = () => [...tahtalar.entries()].filter(([, b]) => b.oyun === "kart" ? b.tanim && b.durum && b.durum.koltuk : OYUNLAR[b.oyun]).map(([id, b]) => oda(id, b));
+  const odalar = () => [...tahtalar.entries()].filter(([, b]) => b.oyun === "kart" ? b.tanim && b.durum && b.durum.koltuk : b.kagit ? KAGIT()[b.oyun] && b.durum && b.koltuk : OYUNLAR[b.oyun]).map(([id, b]) => oda(id, b));
   const DURUM_AD = { bekliyor: "Oyuncu bekliyor", oynaniyor: "Oynanıyor", bitti: "Bitti" };
-  const TUR_AD = { tahta: "Tahta", kart: "Kart", atolye: "Atölye" };
+  const TUR_AD = { tahta: "Tahta", kart: "Kart", tas: "Taş oyunu", atolye: "Atölye" };
 
   function odaUyar(o) {
-    if (F.tur && (o.kart ? "kart" : "tahta") !== F.tur) return false;
+    if (F.tur && o.turSinif !== F.tur) return false;
     if (F.oyun && o.oyunAnahtar !== F.oyun) return false;
     if (F.durum === "sirada" ? !o.siraSende : F.durum && o.durum !== F.durum) return false;
     if (F.benim && !o.benim && !o.acan) return false;
@@ -138,7 +147,7 @@
     const dolu = F.q2 || F.tur2 || F.oyuncu || F.benim2;
     return `<div class="arac" role="search"><label class="ara"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input type="search" id="oAra2" placeholder="Oyun adı ya da açıklama ara" aria-label="Oyun seçeneklerinde ara" value="${esc(F.q2)}" autocomplete="off"></label>
-      <select data-f="tur2" aria-label="Oyun türü">${secenek("", F.tur2, "Bütün türler")}${secenek("tahta", F.tur2, "Tahta oyunları")}${secenek("kart", F.tur2, "Hazır kart oyunları")}${secenek("atolye", F.tur2, "Atölyede yapılanlar")}</select>
+      <select data-f="tur2" aria-label="Oyun türü">${secenek("", F.tur2, "Bütün türler")}${secenek("tahta", F.tur2, "Tahta oyunları")}${secenek("kart", F.tur2, "Kart oyunları")}${secenek("tas", F.tur2, "Taş oyunları")}${secenek("atolye", F.tur2, "Atölyede yapılanlar")}</select>
       <select data-f="oyuncu" aria-label="Oyuncu sayısı">${secenek("", F.oyuncu, "Her oyuncu sayısı")}${secenek("2", F.oyuncu, "2 kişilik")}${secenek("34", F.oyuncu, "3–4 kişilik")}${secenek("5", F.oyuncu, "5 ve üstü")}</select>
       <button type="button" class="cip" data-f-benim2 aria-pressed="${!!F.benim2}">Benim yaptıklarım</button>
       ${dolu ? `<button type="button" class="btn" data-f-temizle2>Süzgeçleri temizle</button>` : ""}</div>`;
@@ -152,7 +161,7 @@
     return `<p class="sayac">${l.length === tum.length ? `${tum.length} oda` : `${tum.length} odadan ${l.length} tanesi`}</p><div class="liste">${l.map(o => {
       const oyuncular = o.koltuk.map(k => (k ? kisiA(k) : "<i>boş</i>")).join(", ");
       const dug = o.benim || (!o.kart && benimKoltuklarim(o.b).length) ? "Devam et" : o.bos && o.durum !== "bitti" ? "Katıl" : "İzle";
-      return `<div class="satir oda${o.siraSende ? " sirada" : ""}"><span class="tur-rozet ${o.kart ? "kart" : "tahta"}">${o.kart ? "Kart" : "Tahta"}</span>
+      return `<div class="satir oda${o.siraSende ? " sirada" : ""}"><span class="tur-rozet ${o.turSinif}">${esc(o.turAd)}</span>
         <span class="oda-ad"><span class="ad" data-noi18n>${esc(o.ad)}</span>${o.ozelAd ? `<small>${esc(o.oyunAd)}</small>` : ""}</span>
         <span class="bilgi" data-noi18n>${oyuncular || "kimse oturmadı"}</span>
         <span class="durum-rozet ${o.durum}">${o.siraSende ? "Sıra sende" : DURUM_AD[o.durum]}</span><span class="sp"></span>
@@ -215,7 +224,7 @@
   }
   // Masa ekranlarının başlığı: oda adı, oyunun adı, ad değiştirme ve davet düğmeleri.
   function odaBaslik(id, b) {
-    const kart = b.oyun === "kart", oyunAd = kart ? (b.tanim && b.tanim.ad) || "Kart oyunu" : (OYUNLAR[b.oyun] || {}).ad;
+    const kart = b.oyun === "kart", oyunAd = oyunAdiB(b);
     const koltuk = (kart ? (b.durum || {}).koltuk : b.koltuk) || [];
     const yetkili = !!ME && (b.olusturan === ME.id || IS_OWNER || koltuk.some(k => k && k.id === ME.id));
     return `<div class="oda-bas"><a href="#acik">← Açık oyunlar</a><span class="oda-baslik"><b data-noi18n>${esc(b.ad || oyunAd)}</b>${b.ad ? `<small>${esc(oyunAd)}</small>` : ""}</span><span class="sp"></span>
@@ -255,7 +264,7 @@
       <div class="yan">
         <div class="kutu"><h3>${esc(g.ad)}</h3>${koltukHtml(0)}${koltukHtml(1)}
           <div class="durum${d.bitti ? " bitti" : ""}">${esc(durumMetni)}</div>
-          ${b.oyun === "ur" ? urZarHtml(b) : ""}
+          ${b.oyun === "ur" ? urZarHtml(b) : b.oyun === "tavla" ? tavlaZarHtml(b) : ""}
           <div class="hata" role="alert">${esc(hataMetni)}</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-sifirla>Yeniden başlat</button><button class="btn tehlike" data-sil>Tahtayı kapat</button></div></div>
         ${rehberHtml(b, oynayabilir)}
@@ -293,6 +302,12 @@
     return `<div class="zarlar"><span>Zar:</span>${(d.zarlar || []).map(z => `<i class="${z ? "bir" : ""}">${z}</i>`).join("")}<b class="num">= ${d.zar}</b></div>${pas ? `<div class="bos" style="font-size:13px">${esc(pas)}</div>` : ""}`;
   }
 
+  function tavlaZarHtml(b) {
+    const d = b.durum; if (d.bitti || !d.zar) return "";
+    const pas = (d.pas || []).map(x => `${koltukAdi(b, x.p)} ${x.zar.join("-")} attı, oynayamadı`).join(" · ");
+    return `<div class="zarlar"><span>Zar:</span>${d.zar.map(z => `<i>${z}</i>`).join("")}${d.kalan && d.kalan.length ? `<small>kalan: ${d.kalan.join(", ")}</small>` : ""}</div>${d.n === 0 && d.acilis ? `<div class="bos" style="font-size:13px">Açılış zarında ${esc(koltukAdi(b, d.sira))} büyük attı ve başlıyor.</div>` : ""}${pas ? `<div class="bos" style="font-size:13px">${esc(pas)}</div>` : ""}`;
+  }
+
   /* ---------------- Tıklama ---------------- */
   document.addEventListener("click", async e => {
     const id = acikId(), b = id && tahtalar.get(id);
@@ -305,7 +320,7 @@
       const adDeg = e.target.closest("[data-oda-ad]");
       if (adDeg) {
         const bb = tahtalar.get(adDeg.dataset.odaAd); if (!bb) return;
-        const oyunAd = bb.oyun === "kart" ? (bb.tanim || {}).ad : OYUNLAR[bb.oyun].ad;
+        const oyunAd = oyunAdiB(bb);
         const ad = await odaAdiSor(oyunAd, bb.ad || "", "Odanın adı"); if (ad == null) return;
         await call("bgAd", { board: adDeg.dataset.odaAd, ad }); return;
       }
@@ -319,7 +334,7 @@
       if (e.target.closest("[data-rehber-ac]")) { LS.set("zm-rehber", "1"); return ciz(); }
       const goster = e.target.closest("[data-rehber-goster]");
       if (goster) { const s = rehberSecenekleri[+goster.dataset.rehberGoster]; if (s) { oneri = oneri && ayni(oneri, s.hamle) ? null : s.hamle; secim = oneri ? oneri.slice(0, -1) : []; } return ciz(); }
-      if (!b || b.oyun === "kart") return;
+      if (!b || b.oyun === "kart" || b.kagit) return;
       const o = e.target.closest("[data-otur]"), k = e.target.closest("[data-kalk]");
       if (o) return await call("bgSit", { board: id, koltuk: +o.dataset.otur });
       if (k) return await call("bgSit", { board: id, koltuk: +k.dataset.kalk, kalk: true });
@@ -355,7 +370,7 @@
   }
 
   document.addEventListener("change", async e => {
-    const id = acikId(), b = id && tahtalar.get(id); if (!b || b.oyun === "kart") return;
+    const id = acikId(), b = id && tahtalar.get(id); if (!b || b.oyun === "kart" || b.kagit) return;
     const z = e.target.closest("[data-bot-zorluk]"), o = e.target.closest("[data-bot-oto]");
     try {
       if (z) await call("botAyar", { board: id, koltuk: +z.dataset.botZorluk, zorluk: z.value });
@@ -372,6 +387,13 @@
   const SUTUN = "abcdefghijk";
   const koordinat = (x, y, S, n) => (y / S === n - 1 ? `<text class="koord" x="${x + S - 4}" y="${y + S - 4}" text-anchor="end">${SUTUN[x / S]}</text>` : "") + (x === 0 ? `<text class="koord" x="${x + 3}" y="${y + 12}">${n - y / S}</text>` : "");
   const ipucuDaire = (x, y, r) => `<circle class="ipucu" cx="${x}" cy="${y}" r="${r}" opacity=".55"/>`;
+
+  // Satranç taşları: yazı tipindeki satranç simgeleri, renk ve kenarla (emoji olarak çizilmesin diye \uFE0E).
+  const SATRANC_SIMGE = { k: "\u265A", q: "\u265B", r: "\u265C", b: "\u265D", n: "\u265E", p: "\u265F" };
+  const satrancTasi = (x, y, S, v) => { const beyaz = v === v.toUpperCase(); return `<text x="${x}" y="${y + S * 0.03}" text-anchor="middle" dominant-baseline="central" font-size="${S * 0.78}" class="stas ${beyaz ? "beyaz" : "siyah"}">${SATRANC_SIMGE[v.toLowerCase()]}\uFE0E</text>`; };
+  // Zar yüzü: noktalar
+  const ZAR_NOKTA = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
+  const zarCiz = (x, y, r, z, soluk) => `<g opacity="${soluk ? 0.35 : 1}"><rect x="${x - r}" y="${y - r}" width="${r * 2}" height="${r * 2}" rx="${r * 0.3}" fill="#fbf7ee" stroke="#5b3f1c" stroke-width="1.5" filter="url(#tgolge)"/>${(ZAR_NOKTA[z] || []).map(([a, b]) => `<circle cx="${x + a * r * 0.5}" cy="${y + b * r * 0.5}" r="${r * 0.15}" fill="#2a1c0c"/>`).join("")}</g>`;
 
   const CIZICI = {
     mangala(d, { ipucu, cevir }) {
@@ -453,6 +475,79 @@
         if (secim.includes(i)) out.push(`<rect class="secili" x="${x + 2}" y="${y + 2}" width="${S - 4}" height="${S - 4}"/>`);
         if (ipucu.has(i)) out.push(v && secim.length === 0 ? `<circle class="secili" cx="${x + S / 2}" cy="${y + S / 2}" r="${S * 0.42}" opacity=".6"/>` : ipucuDaire(x + S / 2, y + S / 2, S * 0.14));
         out.push(koordinat(x, y, S, N), "</g>");
+      }
+      return out.join("") + "</svg>";
+    },
+
+    satranc(d, { ipucu, secim, cevir }) {
+      const S = 60, out = [`<svg viewBox="0 0 ${S * 8} ${S * 8}" role="img" aria-label="Satranç tahtası">`];
+      const xy = i => { let r = i >> 3, c = i & 7; if (cevir) { r = 7 - r; c = 7 - c; } return [c * S, r * S]; };
+      const sonlar = new Set(d.son || []), sahKare = d.sah ? d.b.indexOf(d.sira === 0 ? "K" : "k") : -1;
+      for (let i = 0; i < 64; i++) {
+        const [x, y] = xy(i), v = d.b[i];
+        out.push(`<g class="k" data-k="${i}"><rect x="${x}" y="${y}" width="${S}" height="${S}" fill="${((i >> 3) + i) % 2 ? "var(--wood-2)" : "var(--wood)"}"/>`);
+        if (sonlar.has(i)) out.push(`<rect class="son" x="${x + 2}" y="${y + 2}" width="${S - 4}" height="${S - 4}"/>`);
+        if (i === sahKare) out.push(`<circle cx="${x + S / 2}" cy="${y + S / 2}" r="${S * 0.46}" fill="#d9473b" opacity=".55"/>`);
+        if (v) out.push(satrancTasi(x + S / 2, y + S / 2, S, v));
+        if (secim[0] === i) out.push(`<rect class="secili" x="${x + 2}" y="${y + 2}" width="${S - 4}" height="${S - 4}"/>`);
+        if (ipucu.has(i)) out.push(v && secim.length === 0 ? `<circle class="secili" cx="${x + S / 2}" cy="${y + S / 2}" r="${S * 0.44}" opacity=".6"/>` : v ? `<circle class="ipucu" cx="${x + S / 2}" cy="${y + S / 2}" r="${S * 0.45}" fill="none" stroke-width="5" opacity=".7" style="fill:none;stroke:var(--hint)"/>` : ipucuDaire(x + S / 2, y + S / 2, S * 0.16));
+        out.push(koordinat(x, y, S, 8), "</g>");
+      }
+      // Terfi: piyon son sıraya gidince hangi taşa dönüşeceği seçilir.
+      const terfi = [...ipucu].filter(k => k >= 100);
+      if (terfi.length && secim.length === 2) {
+        const [hx, hy] = xy(secim[1]), beyaz = d.sira === 0, W = S * 4 + 16, x0 = Math.min(Math.max(hx + S / 2 - W / 2, 4), S * 8 - W - 4), y0 = hy < S * 4 ? hy + S + 4 : hy - S - 20;
+        out.push(`<rect x="${x0}" y="${y0}" width="${W}" height="${S + 16}" rx="10" fill="var(--surface)" stroke="var(--line)" stroke-width="2" filter="url(#tgolge)"/>`);
+        terfi.forEach((k, j) => { const t = OYUNLAR.satranc.terfi[k - 100], cx = x0 + 8 + j * S + S / 2; out.push(`<g class="k" data-k="${k}"><rect x="${cx - S / 2 + 2}" y="${y0 + 10}" width="${S - 4}" height="${S - 4}" rx="8" fill="var(--surface-2)"/>${satrancTasi(cx, y0 + 8 + S / 2, S, beyaz ? t.toUpperCase() : t)}</g>`); });
+      }
+      return out.join("") + "</svg>";
+    },
+
+    tavla(d, { ipucu, secim, cevir }) {
+      // Birinci oyuncu (açık taşlar) altta: haneleri 0–5 sağ alt (0 en sağda), 6–11 sol alt, 12–17 sol üst, 18–23 sağ üst.
+      // İkinci koltuktaysan tahta yukarıdan aşağıya çevrilir: kendi evin yine sağ altta görünür.
+      const P = 50, M = 16, BAR = 48, OFF = 58, H = 520, W = M * 2 + P * 12 + BAR + OFF, R = 21;
+      const yer = i => { const k = cevir ? 23 - i : i, alt = k <= 11, s = alt ? 11 - k : k - 12; return { x: M + s * P + (s >= 6 ? BAR : 0) + P / 2, alt }; };
+      const out = [`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tavla tahtası"><rect x="0" y="0" width="${W}" height="${H}" rx="14" fill="var(--wood-2)"/>
+        <rect x="${M}" y="${M}" width="${P * 6}" height="${H - M * 2}" fill="var(--wood)"/><rect x="${M + P * 6 + BAR}" y="${M}" width="${P * 6}" height="${H - M * 2}" fill="var(--wood)"/>`];
+      const sonlar = new Set(d.son || []);
+      const altOyuncu = cevir ? 1 : 0;
+      for (let i = 0; i < 24; i++) {
+        const { x, alt } = yer(i), y0 = alt ? H - M : M, uc = alt ? H - M - 200 : M + 200;
+        const n = Math.abs(d.t[i]), p = d.t[i] > 0 ? 0 : 1;
+        out.push(`<g class="k" data-k="${i}"><rect x="${x - P / 2}" y="${alt ? H / 2 : M}" width="${P}" height="${H / 2 - M}" fill="transparent"/>
+          <path d="M${x - P / 2 + 2} ${y0}L${x} ${uc}L${x + P / 2 - 2} ${y0}z" fill="${i % 2 ? "var(--tv-a)" : "var(--tv-b)"}" ${sonlar.has(i) ? 'stroke="var(--gold)" stroke-width="3"' : ""}/>`);
+        for (let t = 0; t < Math.min(n, 5); t++) out.push(tas(x, alt ? H - M - R - t * R * 2 : M + R + t * R * 2, R - 1, p));
+        if (n > 5) out.push(`<text x="${x}" y="${alt ? H - M - R * 9 + 6 : M + R * 9 + 6}" text-anchor="middle" font-size="18" font-weight="700" fill="var(--p${p === 0 ? 1 : 0})" class="num">${n}</text>`);
+        out.push(`<text class="koord" x="${x}" y="${alt ? H - 3 : 12}" text-anchor="middle">${altOyuncu === 0 ? i + 1 : 24 - i}</text>`);
+        if (secim[0] === i) out.push(`<rect class="secili" x="${x - P / 2 + 1}" y="${alt ? H / 2 + 10 : M}" width="${P - 2}" height="${H / 2 - M - 10}" rx="6"/>`);
+        if (ipucu.has(i)) out.push(n && secim.length === 0 && (p === d.sira) ? `<circle class="secili" cx="${x}" cy="${alt ? H - M - R - (Math.min(n, 5) - 1) * R * 2 : M + R + (Math.min(n, 5) - 1) * R * 2}" r="${R + 2}" opacity=".7"/>` : ipucuDaire(x, alt ? H - M - R - Math.min(n, 4) * R * 2 : M + R + Math.min(n, 4) * R * 2, 11));
+        out.push("</g>");
+      }
+      // Bar (kırık taşlar): alttaki oyuncunun kırık taşları ortada aşağıda, üsttekinin yukarıda.
+      const bx = M + P * 6 + BAR / 2;
+      for (const p of [0, 1]) {
+        const alt = p === altOyuncu, key = 100 + p;
+        out.push(`<g class="k" data-k="${key}"><rect x="${bx - BAR / 2}" y="${alt ? H / 2 : M}" width="${BAR}" height="${H / 2 - M}" fill="transparent"/>`);
+        for (let t = 0; t < Math.min(d.bar[p], 4); t++) out.push(tas(bx, alt ? H / 2 + 40 + t * 40 : H / 2 - 40 - t * 40, R - 2, p));
+        if (d.bar[p] > 4) out.push(`<text x="${bx}" y="${alt ? H - 30 : 40}" text-anchor="middle" font-weight="700" fill="var(--wood-ink)">${d.bar[p]}</text>`);
+        if (ipucu.has(key) || secim[0] === key) out.push(`<rect class="secili" x="${bx - BAR / 2 + 2}" y="${alt ? H / 2 + 14 : M + 2}" width="${BAR - 4}" height="${H / 2 - M - 18}" rx="8"/>`);
+        out.push("</g>");
+      }
+      // Toplama yeri (sağda): alttaki oyuncunun aşağıda.
+      const ox = W - M - OFF / 2 + 6;
+      for (const p of [0, 1]) {
+        const alt = p === altOyuncu, key = 200 + p;
+        out.push(`<g class="k" data-k="${key}"><rect x="${ox - OFF / 2 + 4}" y="${alt ? H / 2 + 6 : M}" width="${OFF - 8}" height="${H / 2 - M - 6}" rx="8" fill="var(--wood)" stroke="var(--wood-ink)" stroke-opacity=".3"/>`);
+        for (let t = 0; t < d.off[p]; t++) out.push(`<rect x="${ox - 18}" y="${alt ? H - M - 12 - t * 14 : M + 2 + t * 14}" width="36" height="10" rx="3" fill="var(--p${p})" stroke="var(--p${p}-line)"/>`);
+        if (ipucu.has(key)) out.push(`<rect class="secili" x="${ox - OFF / 2 + 4}" y="${alt ? H / 2 + 6 : M}" width="${OFF - 8}" height="${H / 2 - M - 6}" rx="8"/>`);
+        out.push("</g>");
+      }
+      // Zarlar: oynanan zarlar soluk.
+      if (!d.bitti && d.zar) {
+        const kalan = (d.kalan || []).slice(), cift = d.zar[0] === d.zar[1], zarlar = cift ? [d.zar[0], d.zar[0], d.zar[0], d.zar[0]] : d.zar;
+        const yan = d.sira === altOyuncu ? M + P * 6 + BAR + P * 3 : M + P * 3, cx0 = yan - (zarlar.length * 44) / 2 + 22;
+        zarlar.forEach((z, j) => { const i = kalan.indexOf(z), kullanildi = i < 0; if (!kullanildi) kalan.splice(i, 1); out.push(zarCiz(cx0 + j * 44, H / 2, 17, z, kullanildi)); });
       }
       return out.join("") + "</svg>";
     },

@@ -18,6 +18,7 @@ const crypto = require("crypto");
 const KM = require("../web/oyunlar/kartmasa");
 const { OYUNLAR, yasal } = require("../web/oyunlar/kurallar");
 const BOT = require("../web/oyunlar/bot");
+const KG = require("../web/oyunlar/kagit");
 
 const rid = (n = 5) => crypto.randomBytes(n).toString("hex");
 const hata = (code, message) => Object.assign(new Error(message), { code });
@@ -52,7 +53,7 @@ function zarAt(ifade, rng = Math.random) {
   return { toplam, detay: parca.join(""), kritik, ifade: e };
 }
 
-function kurBotlar({ store, conns, roller, kartMasa, sohbeteYaz, yapayZeka, gecikme = 900 }) {
+function kurBotlar({ store, conns, roller, kartMasa, kagit, sohbeteYaz, yapayZeka, gecikme = 900 }) {
   const OPS = new Set(["botEkle", "botCikar", "botAyar", "botHamle", "botAdim", "botGorunum", "oyunBotEkle", "oyunBotCikar", "oyunBotKonus", "oyunBotZar"]);
   const yonetici = c => roller.botYoneticisi(c);
   const yoneticiGerek = c => { if (!yonetici(c)) throw hata("permission_denied", "Botları yalnızca admin ve test hesapları kontrol edebilir"); };
@@ -62,9 +63,9 @@ function kurBotlar({ store, conns, roller, kartMasa, sohbeteYaz, yapayZeka, geci
   function masaAl(m) {
     const bid = String(m.board || ""), b = MASA_ID.test(bid) && store.get("boards/" + bid);
     if (!b) throw hata("not_found", "Böyle bir masa yok");
-    const kart = b.oyun === "kart", d = kart ? store.get("_sys/kartmasa/" + bid) : null;
-    if (kart && !d) throw hata("not_found", "Böyle bir masa yok");
-    return { bid, b, kart, d, koltuk: kart ? d.koltuk : b.koltuk };
+    const kart = b.oyun === "kart", kg = !!b.kagit && !!kagit, d = kart ? store.get("_sys/kartmasa/" + bid) : kg ? kagit.durum(bid) : null;
+    if ((kart || kg) && !d) throw hata("not_found", "Böyle bir masa yok");
+    return { bid, b, kart, kagit: kg, d, koltuk: kart ? d.koltuk : b.koltuk };
   }
   // Bot ekleyip çıkarabilen: masadaki oyuncular, masayı açan, sunucu sahibi, admin ve test hesapları.
   function masaKisisi(c, x) {
@@ -78,6 +79,7 @@ function kurBotlar({ store, conns, roller, kartMasa, sohbeteYaz, yapayZeka, geci
   }
   function kaydet(x) {
     if (x.kart) kartMasa.kaydet(x.bid, x.d);
+    else if (x.kagit) kagit.yayinla(x.bid, x.b, x.d);
     else store.set("boards/" + x.bid, { ...x.b, updated: Date.now() });
   }
 
@@ -122,6 +124,7 @@ function kurBotlar({ store, conns, roller, kartMasa, sohbeteYaz, yapayZeka, geci
       case "botHamle": { // tahta oyunu: botun yerine belirli bir hamle
         yoneticiGerek(c);
         if (x.kart) throw hata("invalid_argument", "Kart masasında kmIslem'i bot ile kullan");
+        if (x.kagit) { const i = botKoltuk(x, m); kagit.hamleYap(x.bid, i, m.hamle); return true; }
         const i = botKoltuk(x, m), d = x.b.durum;
         if (d.bitti || d.sira !== i) throw hata("not_your_turn", "Sıra bu botta değil");
         if (!yasal(x.b.oyun, d, m.hamle)) throw hata("illegal", "Bu hamle kurallara uymuyor");
@@ -138,6 +141,7 @@ function kurBotlar({ store, conns, roller, kartMasa, sohbeteYaz, yapayZeka, geci
         yoneticiGerek(c);
         const i = botKoltuk(x, m), k = x.koltuk[i];
         if (x.kart) return KM.gizliGorunum(x.d, k.id);
+        if (x.kagit) { const g = KG.KAGIT[x.b.oyun]; return { ...g.gizli(x.d, i), oneri: x.d.sira === i && !x.d.bitti ? g.bot(x.d, i, "zor") : null }; }
         const d = x.b.durum;
         return { hamleler: d.sira === i && !d.bitti ? OYUNLAR[x.b.oyun].hamleler(d) : [], oneri: d.sira === i && !d.bitti ? BOT.hamleSec(x.b.oyun, d, "zor") : null };
       }
@@ -161,6 +165,7 @@ function kurBotlar({ store, conns, roller, kartMasa, sohbeteYaz, yapayZeka, geci
       kaydet(x);
       return true;
     }
+    if (x.kagit) return kagit.botOynat(x.bid, x.b, i, k.zorluk);
     const d = x.b.durum;
     if (d.bitti || d.sira !== i) return false;
     const h = BOT.hamleSec(x.b.oyun, d, k.zorluk || "orta");
@@ -179,7 +184,7 @@ function kurBotlar({ store, conns, roller, kartMasa, sohbeteYaz, yapayZeka, geci
       try {
         const b = store.get("boards/" + bid); if (!b) return;
         const x = masaAl({ board: bid });
-        const sira = x.kart ? x.d.sira : x.b.durum.sira, k = x.koltuk[sira];
+        const sira = x.kart || x.kagit ? x.d.sira : x.b.durum.sira, k = x.koltuk[sira];
         if (!k || !k.bot || k.oto === false) return;
         if (x.kart) {
           if (!x.d.basladi) return;

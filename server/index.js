@@ -12,6 +12,7 @@ const { OYUNLAR, yasal } = require("../web/oyunlar/kurallar");
 const { kurHesap } = require("./hesap");
 const { smtpAyari, smtpGonderici } = require("./eposta");
 const { kurKartMasa } = require("./kartmasa");
+const { kurKagit } = require("./kagit");
 const { kurRoller } = require("./roller");
 const { kurBotlar } = require("./botlar");
 const { kurDosyalar } = require("./dosyalar");
@@ -59,7 +60,7 @@ function canAccess(uid, p) {
 // Masa oyunu belgeleri (boards/*), sohbet mesajları (chat/*, data/users/<kişi>/chat/*), forum (forum/*),
 // arkadaşlıklar ve özel mesajlar (data/users/<kişi>/{arkadas,konusma,dm}/*) yalnızca sunucu tarafından yazılır:
 // tahtada kurallara uygun hamleler, sohbette, forumda ve mesajlarda gönderen damgalı iletiler.
-const SUNUCU_YAZAR = new Set(["chat", "arkadas", "konusma", "dm", "grup", "kartmasa", "bildirim", "engel"]);
+const SUNUCU_YAZAR = new Set(["chat", "arkadas", "konusma", "dm", "grup", "kartmasa", "kagit", "bildirim", "engel"]);
 function canWrite(uid, p) {
   const s = String(p).split("/");
   return canAccess(uid, p) && s[0] !== "boards" && s[0] !== "chat" && s[0] !== "forum" && s[0] !== "kartoyun" && !(s[0] === "data" && s[1] === "users" && SUNUCU_YAZAR.has(s[3]));
@@ -154,13 +155,15 @@ function createServer(opts = {}) {
   const arama = kurArama({ store, conns, hesap, masaOzeti: dosyalar.masaOzeti, kurallar });
   let botlar = null;
   const kartMasa = kurKartMasa({ store, botKisi: (c, d, id) => botlar.kartBotKisi(c, d, id) });
+  // Okey, 101, batak, pişti, papaz kaçtı: gizli elli, kuralları sunucuda denetlenen masalar (server/kagit.js).
+  const kagit = kurKagit({ store, botKisi: (c, d, id) => botlar.kartBotKisi(c, d, id) });
   // Sohbette anılan bot için kısa yanıt (yalnızca yapay zekâ açıksa).
   const yapayZeka = anthropic ? async istek => {
     const r = await anthropic.messages.create({ model: aiModel, max_tokens: 600, messages: [{ role: "user", content: istek }] });
     return r.content.filter(b => b.type === "text").map(b => b.text).join("");
   } : null;
   // Oyun yedekleri: tek .zip olarak indir, sunucudan kaldır, geri yükle (server/yedek.js).
-  const yedek = kurYedek({ store, dosyalar, kartMasa, assetDir, ASSET_TYPES, EXT, guvenlik: GUVENLIK, surum: require("../package.json").version });
+  const yedek = kurYedek({ store, dosyalar, kartMasa, kagit, assetDir, ASSET_TYPES, EXT, guvenlik: GUVENLIK, surum: require("../package.json").version });
   dosyalar.yerSusle = (uid, yer, y) => Object.assign(y, yedek.izin(uid, yer));
   // Gizlilik, engelleme, şikâyet, verilerimi indir, hesap silme (server/gizlilik.js).
   const gizlilik = kurGizlilik({ store, conns, roller, hesap, kurallar, dosyalar, bildirim, assetDir, dataDir, guvenlik: GUVENLIK, surum: require("../package.json").version });
@@ -175,7 +178,7 @@ function createServer(opts = {}) {
     uygulama: opts.discordUygulama ?? process.env.ZM_DISCORD_UYGULAMA, acikAnahtar: opts.discordAcikAnahtar ?? process.env.ZM_DISCORD_ACIK_ANAHTAR,
     token: opts.discordToken ?? process.env.ZM_DISCORD_TOKEN, sorgu: opts.discordSorgu || require("./discord").fetchSorgu });
   if (discordKomut.acik && !opts.discordKayitYok) { const t = setTimeout(() => discordKomut.kaydet().catch(e => console.warn("[discord]", e.message)), 2000); if (t.unref) t.unref(); }
-  botlar = kurBotlar({ store, conns, roller, kartMasa, sohbeteYaz: (gid, by, text) => sohbeteYaz(gid, by, text), yapayZeka, gecikme: opts.botGecikme });
+  botlar = kurBotlar({ store, conns, roller, kartMasa, kagit, sohbeteYaz: (gid, by, text) => sohbeteYaz(gid, by, text), yapayZeka, gecikme: opts.botGecikme });
 
   /* ---------------- HTTP ---------------- */
   // Uygulama sayfası: app.html + köprü + eklentiler. Her betiğin adresine içeriğinden çıkan bir sürüm eklenir
@@ -504,6 +507,7 @@ function createServer(opts = {}) {
           case "aiAbort": { const ctl = c.ai.get(m.target); if (ctl) ctl.abort(); return reply(true); }
           default:
             if (kartMasa.OPS.has(m.op)) return reply(kartMasa.op(c, m)); // kart ve taş masaları, oyun atölyesi (server/kartmasa.js)
+            if (kagit.OPS.has(m.op)) return reply(kagit.op(c, m)); // okey, 101, batak, pişti, papaz kaçtı (server/kagit.js)
             if (hesap.OPS.has(m.op)) return reply(hesap.op(c, m)); // hesap, arkadaşlar, mesajlar, gruplar (server/hesap.js)
             if (botlar.OPS.has(m.op)) return reply(botlar.op(c, m)); // botlar (server/botlar.js)
             if (roller.OPS.has(m.op)) return reply(roller.op(c, m)); // yönetim: roller ve hesap açma (server/roller.js)
