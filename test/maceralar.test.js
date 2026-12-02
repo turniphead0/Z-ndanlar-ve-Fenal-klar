@@ -7,9 +7,9 @@ const ctx = { document: { addEventListener() {} }, render() {} }; ctx.window = c
 vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "web/ext/maceralar.js"), "utf8"), ctx);
 const LIST = ctx.MACERA_LIST;
 
-test("her sistemde en az bir hazır macera var", () => {
+test("çevrilen maceraların sistemleri katalogda", () => {
   const sys = new Set(LIST.map(m => m.sys));
-  for (const k of ["dnd5e", "pf2e", "coc7", "brp", "yze", "motw", "s24xx", "isw"]) assert.ok(sys.has(k), k);
+  for (const k of ["dnd5e", "motw", "cairn"]) assert.ok(sys.has(k), k);
 });
 
 test("katalog kayıtları eksiksiz ve dosyaları geçerli", () => {

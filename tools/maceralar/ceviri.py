@@ -1,24 +1,19 @@
-"""Zar Masası'nın kendi yazdığı başlangıç maceraları (CC BY 4.0).
+"""Açık lisanslı maceraların Türkçe çevirileri.
 
-Açık lisanslı ücretsiz bir macerası bulunmayan sistemler için kısa, tek oturumluk Türkçe maceralar.
 Her macera web/ext/maceralar/<id>.json olarak yazılır; biçim maceralar.js'nin load() işlevinin beklediği biçimdir.
-Karakter ve canavar kartları tools/maceralar/ozgun_taban.json'daki sistem varsayılanlarının üstüne yazılır.
+Karakter ve canavar kartları tools/maceralar/ceviri_taban.json'daki sistem varsayılanlarının üstüne yazılır.
 
-Çalıştırma: python3 tools/maceralar/ozgun.py
+Çalıştırma: python3 tools/maceralar/ceviri.py
 """
 import copy, json, os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 HERE = os.path.dirname(os.path.abspath(__file__))
-TABAN = json.load(open(os.path.join(HERE, "ozgun_taban.json"), encoding="utf-8"))
+TABAN = json.load(open(os.path.join(HERE, "ceviri_taban.json"), encoding="utf-8"))
 # 5e kartları uygulamanın hazır yaratık kütüphanesinden (Black Flag RD, ORC) HAZIR5E.toCard ile alınmıştır.
-KART5E = json.load(open(os.path.join(HERE, "ozgun_5e.json"), encoding="utf-8"))
+KART5E = json.load(open(os.path.join(HERE, "ceviri_5e.json"), encoding="utf-8"))
 OUT = os.path.join(ROOT, "web", "ext", "maceralar")
 T = 1793000000000
-CREDIT = "Zar Masası (özgün macera)"
-LIC = "CC BY 4.0"
-LIC_URL = "https://creativecommons.org/licenses/by/4.0/"
-SRC = "https://github.com/turniphead0/Z-ndanlar-ve-Fenal-klar/tree/main/tools/maceralar"
 
 
 def merge(base, over):
@@ -31,47 +26,12 @@ def merge(base, over):
     return out
 
 
-def coc_char(o):
-    """d100 Kozmik Korku araştırmacısı: beceriler ad → değer sözlüğüyle verilir, türetilmiş değerler hesaplanır."""
-    sk = o.pop("sk", {})
-    c = merge(TABAN["coc7"]["char"], o)
-    names = {s["n"] for s in c["skills"]}
-    for n in sk:
-        assert n in names, "bilinmeyen beceri: " + n
-    for s in c["skills"]:
-        if s["n"] in sk:
-            s["val"] = sk[s["n"]]
-        elif s["base"] == "dex2":
-            s["val"] = c["ch"]["dex"] // 2
-        elif s["n"] == "Ana Dil":
-            s["val"] = c["ch"]["edu"]
-    ch = c["ch"]
-    c["hp"] = c["hpMax"] = (ch["con"] + ch["siz"]) // 10
-    c["mp"] = ch["pow"] // 5
-    c["san"] = c["sanStart"] = ch["pow"]
-    return c
-
-
-def yze_char(o):
-    sk = o.pop("sk", {})
-    at = o.pop("at", [3, 3, 3, 3])
-    c = merge(TABAN["yze"]["char"], o)
-    c["attrs"] = [{"name": a["name"], "max": v, "cur": v} for a, v in zip(c["attrs"], at)]
-    names = {s["name"] for s in c["skills"]}
-    for n in sk:
-        assert n in names, "bilinmeyen beceri: " + n
-    for s in c["skills"]:
-        s["val"] = sk.get(s["name"], 0)
-    return c
-
-
 def pages_of(a):
     """Senaryo metnini maceranın kendi alanlarından sayfalara dizer: giriş, bölümler, kişiler ve yaratıklar, son."""
     g = a["guide"]
     p1 = [a["title"].upper(), a["tagline"], "",
           f"{a['length']}, {a['players']} için · {a['sysName']}",
-          *(a.get("byline") or [f"Yazan: Zar Masası · Lisans: {LIC} ({LIC_URL})",
-          "Bu macerayı serbestçe oynayabilir, değiştirebilir ve paylaşabilirsin; kaynağını belirtmen yeterli."]), "",
+          *a["byline"], "",
           "HİKÂYENİN ÖZÜ", g["premise"], "", "KANCA", g["hook"], "", "AKIŞ", g["structure"], "",
           "YÖNETİCİNİN BİLMESİ GEREKENLER"] + ["• " + s for s in g["secrets"]]
     p2 = ["BÖLÜMLER", ""]
@@ -95,11 +55,7 @@ def pages_of(a):
          ["", "SON", g["ending"]]
     if a.get("extraPage"):
         p4 += ["", *a["extraPage"]]
-    p5 = ["ATIF VE LİSANS", ""] + a["licensePage"] if a.get("licensePage") else ["ATIF VE LİSANS", "",
-          f"{a['title']}, Zar Masası için özgün olarak yazılmıştır ve Creative Commons Atıf 4.0 Uluslararası (CC BY 4.0) lisansıyla yayımlanmıştır: {LIC_URL}",
-          "Paylaşırken ya da uyarlarken şöyle atıf yapabilirsin: \"" + a["title"] + ", Zar Masası, CC BY 4.0\".",
-          f"Kaynak dosyalar: {SRC}", "",
-          a.get("rulesNote", "Kural terimleri uygulamadaki sistemin açık lisanslı kurallarından gelir; ayrıntılar uygulamanın README dosyasındaki lisans tablosunda yazar.")]
+    p5 = ["ATIF VE LİSANS", ""] + a["licensePage"]
     return ["\n".join(x).strip() for x in (p1, p2, p3, p4, p5)]
 
 
@@ -117,12 +73,7 @@ def build(a):
     chars = {}
     for i, c in enumerate(a.get("chars", [])):
         c = copy.deepcopy(c)
-        if sysk == "coc7":
-            o = coc_char(c)
-        elif sysk == "yze":
-            o = yze_char(c)
-        else:
-            o = merge(TABAN[sysk]["char"], c)
+        o = merge(TABAN[sysk]["char"], c)
         o["id"] = f"{pre}-c{i}"
         o["player"] = "Hazır karakter"
         o["updated"] = T
@@ -148,10 +99,10 @@ def build(a):
     with open(os.path.join(OUT, pre + ".json"), "w", encoding="utf-8") as f:
         json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
     return {"id": pre, "sys": sysk, "title": a["title"], "level": a["level"], "players": a["players"], "length": a["length"],
-            "summary": a["summary"], "credit": a.get("credit", CREDIT), "license": a.get("license", LIC), "licenseUrl": a.get("licenseUrl", LIC_URL), "source": a.get("source", SRC)}
+            "summary": a["summary"], "credit": a["credit"], "license": a["license"], "licenseUrl": a["licenseUrl"], "source": a["source"]}
 
 
-from ozgun_icerik import MACERALAR  # noqa: E402  (içerik ayrı dosyada)
+from ceviri_icerik import MACERALAR  # noqa: E402  (içerik ayrı dosyada)
 
 if __name__ == "__main__":
     # Katalog kayıtları web/ext/maceralar.js içindeki LIST.push'a elle eklenir; burada yazdırılır.
