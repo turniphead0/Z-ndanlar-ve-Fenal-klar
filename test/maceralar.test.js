@@ -9,7 +9,7 @@ const LIST = ctx.MACERA_LIST;
 
 test("çevrilen maceraların sistemleri katalogda", () => {
   const sys = new Set(LIST.map(m => m.sys));
-  for (const k of ["dnd5e", "motw", "cairn"]) assert.ok(sys.has(k), k);
+  for (const k of ["dnd5e", "motw", "cairn", "fate", "bfrpg"]) assert.ok(sys.has(k), k);
 });
 
 test("katalog kayıtları eksiksiz ve dosyaları geçerli", () => {

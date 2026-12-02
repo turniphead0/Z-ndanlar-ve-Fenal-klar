@@ -58,5 +58,87 @@
    "notes": "",
    "size": 1
   }
+ },
+ "fate": {
+  "char": {
+   "name": "Yeni Karakter",
+   "player": "",
+   "hc": "",
+   "trouble": "",
+   "asp": [
+    "",
+    "",
+    ""
+   ],
+   "skills": {},
+   "refresh": 3,
+   "fp": 3,
+   "stunts": "",
+   "phys": 0,
+   "ment": 0,
+   "cons": {
+    "mild": "",
+    "moderate": "",
+    "severe": ""
+   },
+   "notes": "",
+   "hp": 3,
+   "hpMax": 3
+  },
+  "monster": {
+   "name": "Yeni karakter",
+   "meta": "Destek karakteri",
+   "aspects": "",
+   "sk": [],
+   "stress": 0,
+   "boxesN": 2,
+   "cons": "",
+   "notes": "",
+   "hp": 2,
+   "hpMax": 2,
+   "size": 1
+  }
+ },
+ "bfrpg": {
+  "char": {
+   "name": "Yeni Maceracı",
+   "player": "",
+   "cls": "fighter",
+   "race": "human",
+   "level": 1,
+   "xp": 0,
+   "str": 13,
+   "dex": 11,
+   "con": 12,
+   "int": 9,
+   "wis": 10,
+   "cha": 10,
+   "hp": 8,
+   "hpMax": 8,
+   "ac": 11,
+   "ab": 1,
+   "saves": {},
+   "thief": {},
+   "weapons": [],
+   "gold": 0,
+   "gear": "",
+   "spells": "",
+   "notes": ""
+  },
+  "monster": {
+   "name": "Yeni canavar",
+   "meta": "Tür",
+   "ac": 12,
+   "hd": "1",
+   "hp": 5,
+   "hpMax": 5,
+   "ab": 1,
+   "atk": [],
+   "move": "12 m",
+   "morale": 7,
+   "xpv": 25,
+   "notes": "",
+   "size": 1
+  }
  }
 }
