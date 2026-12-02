@@ -46,3 +46,15 @@ test("dil sayfa yenilenmeden değişir", () => {
   I.set("en"); assert.strictEqual(I.lang, "en"); assert.strictEqual(t("Karakterler"), "Characters");
   I.set("tr"); I.set("en"); assert.strictEqual(t("Harita"), "Map");
 });
+
+test("kısa kalıplar kelimenin ortasından bölmez", () => {
+  const t = load();
+  // "K{0}" → "T{0}" kalıbı (Hafif sistemlerde kademe) "Küçük hayvan"ı "Tüçük hayvan" yapıyordu.
+  assert.strictEqual(t("K3"), "T3");
+  assert.notStrictEqual(t("Küçük hayvan"), "Tüçük hayvan");
+  assert.strictEqual(t("Kurt"), t("Kurt").replace(/^T/, "K"));
+  assert.strictEqual(t("d20 at"), "Roll d20");
+  // Sayıyla biten kutu etiketleri ve "≤" ile yazılan zar hedefleri.
+  assert.strictEqual(t("Sağlık 3"), "Health 3");
+  assert.strictEqual(t("d20 ≤ GÜÇ"), "d20 ≤ STR");
+});

@@ -57,7 +57,10 @@
       const src = parts.map((p, i) => { const m = p.match(/^\{(\d+)\}$/); if (m) { order.push(+m[1]); return parts[i + 1] === "" && /^\{\d+\}$/.test(parts[i + 2] || "") ? "(.*)" : "(.*?)"; } return esc(p); }).join("");
       const statics = parts.filter(p => !/^\{\d+\}$/.test(p)).map(p => p.trim()).filter(Boolean).sort((a, b) => b.length - a.length);
       if (!statics.length) continue;
-      tpls.push({ re: new RegExp("^" + src + "$", "s"), order, v, anchor: statics[0], len: k.length });
+      // Kısa kalıplarda harfe yapışık yer tutucu ("K{0}", "d{0} at") yalnızca sayı gibi bir parçayı alır; yoksa
+      // "Küçük hayvan" "K" + "üçük hayvan" diye bölünüp "Tüçük hayvan" olurdu.
+      const glue = statics[0].length <= 2 ? parts.filter(p => /^\{\d+\}$/.test(p)).map(p => { const i = parts.indexOf(p); return /\p{L}$/u.test(parts[i - 1] || ""); }) : null;
+      tpls.push({ re: new RegExp("^" + src + "$", "s"), order, v, anchor: statics[0], len: k.length, glue });
     }
     tpls.sort((a, b) => b.len - a.len);
   }
@@ -83,6 +86,7 @@
     for (const x of tpls) {
       if (!s.includes(x.anchor)) continue;
       const m = s.match(x.re); if (!m) continue;
+      if (x.glue && x.glue.some((g, i) => g && /^\p{L}/u.test(m[i + 1] || ""))) continue;
       let clean = true;
       const out = x.v.replace(/\{(\d+)\}/g, (_, n) => { const i = x.order.indexOf(+n); const g = i >= 0 ? m[i + 1] : ""; if (g == null) return ""; const r = t(g, depth + 1); if (TR.test(r)) clean = false; return r; });
       if (clean) return out;
@@ -92,13 +96,15 @@
     // ("Bir FRP masasına oyuncu ya da DM olarak katıldı · 30 Kasım" "{0} oyuncu{1}" kalıbına takılmasın).
     let yedek = null;
     // Ayırıcılarla birleşmiş metinler (zar kayıtları, alt bilgiler): her parça ayrı çevrilir.
-    for (const sep of [" · ", " — ", " → ", ": ", ", "]) if (s.includes(sep)) { const ps = s.split(sep), tr = ps.map(p => t(p, depth + 1)); if (tr.some((p, i) => p !== ps[i])) { const r = tr.join(sep); if (!TR.test(r) || first == null) return r; yedek = yedek || r; break; } }
+    for (const sep of [" · ", " — ", " → ", ": ", ", ", " ≤ "]) if (s.includes(sep)) { const ps = s.split(sep), tr = ps.map(p => t(p, depth + 1)); if (tr.some((p, i) => p !== ps[i])) { const r = tr.join(sep); if (!TR.test(r) || first == null) return r; yedek = yedek || r; break; } }
     // Başında ya da sonunda ayırıcı kalan parça ("· 3 oyuncu ·"): ayırıcı kalır, arası çevrilir.
     const um = s.match(/^([·—→]\s*)?(.+?)(\s*[·—→])?$/); if (um && (um[1] || um[3])) { const r = t(um[2], depth + 1); if (r !== um[2]) return (um[1] || "") + r + (um[3] || ""); }
     if (first != null) return yedek && TR.test(first) && (yedek.match(/[çğıöşüÇĞİÖŞÜ]/g) || []).length < (first.match(/[çğıöşüÇĞİÖŞÜ]/g) || []).length ? yedek : first;
     // Sayıyla başlayan metin ("3 kesici", "2 kişi"): sayı kalır, gerisi çevrilir.
     const nm = s.match(/^([\dd\s+\-−×=.,\/()]*\d)\s+([^\d\s].*)$/); if (nm) { const r = t(nm[2], depth + 1); if (r !== nm[2]) return nm[1] + " " + r; }
     const pm = s.match(/^(.*?)\s*\(([^()]+)\)$/); if (pm) { const a = t(pm[1], depth + 1), b = t(pm[2], depth + 1); if (a !== pm[1] || b !== pm[2]) return `${a} (${b})`; }
+    // Sayıyla biten metin (kutu etiketleri: "Sağlık 3", "İz sür 2", "Dayanım 60%"): sayı kalır, baştaki ad çevrilir.
+    const sm = s.match(/^(.+?)\s+(\d+%?)$/); if (sm) { const r = t(sm[1], depth + 1); if (r !== sm[1]) return r + " " + sm[2]; }
     return s;
   }
   I.t = t;
