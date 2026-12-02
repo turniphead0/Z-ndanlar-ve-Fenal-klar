@@ -1501,10 +1501,10 @@ const SYSINFO={
   fitd:{name:"Forged in the Dark",short:"FitD",blurb:"d6 havuzu, en yüksek zar: 6 başarı, 4-5 bedelli. Pozisyon ve etki, stres, saatler. Gizli işler çeviren bir çete."},
   cairn:{name:"Cairn 2e",short:"Cairn",blurb:"d20 ile değerin altını at, saldırılar hep isabet eder, 10 yuvalık envanter. Karanlık bir ormanda keşif."},
   s24xx:{name:"24XX Bilimkurgu",short:"24XX",blurb:"Tek beceri zarı d4-d12, en yüksek zar: 5+ başarı, 3-4 aksilik. Hızlı, kuralları az bilimkurgu."},
-  isw:{name:"Demir Yemin (Ironsworn uyumlu)",short:"Demir Yemin",blurb:"d6 + değer iki d10'a karşı, momentum, yeminler ve kehanet tabloları. Tek başına, ikili ya da grupla; yönetici şart değil."},
+  isw:{name:"Ironsworn",short:"Ironsworn",blurb:"d6 + değer iki d10'a karşı, momentum, yeminler ve kehanet tabloları. Tek başına, ikili ya da grupla; yönetici şart değil."},
   dw:{name:"PbtA Zindan (Dungeon World uyumlu)",short:"PbtA Zindan",blurb:"2d6 + değer: 10+ başarı, 7-9 bedelli. Sınıflar, hamleler, bağlar; klasik zindan macerası hızlı oynanır."},
   brp:{name:"d100 Evrensel (ORC)",short:"d100 Evrensel",blurb:"Yüzdelik beceriler, kritik ve özel başarılar, direnç tablosu. Sınıfsız, seviyesiz; her türe uyar."},
-  bfrpg:{name:"Eski Okul d20 (Basic Fantasy uyumlu)",short:"Eski Okul",blurb:"3d6 yetenekler, dört sınıf, zırh sınıfı, kurtarma zarları, moral. Klasik zindan keşfi."},
+  bfrpg:{name:"Basic Fantasy RPG",short:"Basic Fantasy",blurb:"3d6 yetenekler, dört sınıf, zırh sınıfı, kurtarma zarları, moral. Klasik zindan keşfi."},
   fate:{name:"4dF Aspekt (Fate uyumlu)",short:"4dF Aspekt",blurb:"Dört Fate zarı, aspektler ve kader puanları. Her türe uyan anlatı ağırlıklı sistem."}
 };
 function charHp(c){ if(!c) return {hp:0,max:1}; if(sysKey()==="yze"){ const a=(c.attrs||[])[0]||{}; return {hp:+a.cur||0,max:+a.max||1} } return {hp:+c.hp||0,max:+c.hpMax||1} }
