@@ -239,9 +239,11 @@ input[type=color].f{padding:1px;height:32px}
 }
 @media (max-width:720px){
   .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
-  .rail{grid-row:2;flex-direction:row;justify-content:space-around;border-right:0;border-top:1px solid var(--line);padding-block:4px calc(4px + env(safe-area-inset-bottom,0px));padding-left:max(8px, env(safe-area-inset-left,0px));padding-right:max(8px, env(safe-area-inset-right,0px))}
+  /* Telefonda alttaki şerit sığmazsa sayfa yana taşmasın: şerit kendi içinde kayar. */
+  .rail{grid-row:2;flex-direction:row;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;min-width:0;border-right:0;border-top:1px solid var(--line);padding-block:4px calc(4px + env(safe-area-inset-bottom,0px));padding-left:max(8px, env(safe-area-inset-left,0px));padding-right:max(8px, env(safe-area-inset-right,0px))}
   .sync{display:none}
-  .rail .brand{width:auto;flex:1;margin:0}.rail .brand svg,.rail .brand .gname{display:none}.rail .brand .back{font-size:11.5px;padding-top:14px}
+  .rail::-webkit-scrollbar{display:none} .rail>*{flex:1 0 auto}
+  .rail .brand{width:auto;flex:1 0 auto;margin:0}.rail .brand svg,.rail .brand .gname{display:none}.rail .brand .back{font-size:11.5px;padding-top:14px}
   main{padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px))}
   .cols{grid-template-columns:minmax(0,1fr)}
   .notes{grid-template-columns:minmax(0,1fr)}
@@ -309,7 +311,7 @@ input[type=color].f{padding:1px;height:32px}
 .seg2 button[aria-pressed="true"]{background:var(--ink);color:var(--surface);font-weight:700}
 .sec{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--surface);background:var(--muted);padding:1px 5px;border-radius:3px;margin-right:4px;vertical-align:middle}
 @media (max-width:1180px){ .combat{grid-template-columns:minmax(0,1fr)} }
-@media (max-width:720px){ .stab{grid-template-columns:repeat(3,minmax(0,1fr))} .irow{grid-template-columns:54px minmax(0,1fr)} .iact{grid-column:1 / -1} .rail .navbtn{width:auto;flex:1} }
+@media (max-width:720px){ .stab{grid-template-columns:repeat(3,minmax(0,1fr))} .irow{grid-template-columns:54px minmax(0,1fr)} .iact{grid-column:1 / -1} .rail .navbtn{width:auto;flex:1 0 auto;min-width:52px} }
 /* ---------- Lobi ---------- */
 #lobby{height:100%;overflow:auto;background:var(--bg)}
 .lwrap{max-width:1080px;margin:0 auto;padding-left:max(20px, env(safe-area-inset-left,0px));padding-right:max(20px, env(safe-area-inset-right,0px));padding-block:28px 60px;display:grid;gap:22px}
