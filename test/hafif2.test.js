@@ -1,4 +1,4 @@
-// Hafif sistemler 2 (Demir Yemin, PbtA Zindan, 4dF Aspekt): kayıt ve zar kuralları.
+// Hafif sistemler 2 (Ironsworn, PbtA Zindan, 4dF Aspekt): kayıt ve zar kuralları.
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs"), path = require("path"), vm = require("vm");
@@ -23,7 +23,7 @@ test("üç sistem de kaydolur ve kağıtları çizilir", () => {
   }
 });
 
-test("Demir Yemin eylem zarı: iki zarı geçmek güçlü vuruş, eşitlik geçmez, negatif momentum eylem zarını siler", () => {
+test("Ironsworn eylem zarı: iki zarı geçmek güçlü vuruş, eşitlik geçmez, negatif momentum eylem zarını siler", () => {
   const { H } = load([]);
   assert.strictEqual(H.isAction(2, 0, 2, [5, 3, 7]).band, "weak");
   assert.strictEqual(H.isAction(2, 0, 2, [5, 7, 8]).band, "miss");
@@ -54,7 +54,7 @@ test("4dF Aspekt: zarlar toplanır, kayma ve beraberlik", () => {
   assert.match(H.ftOutcome(1, 2), /başarısız/);
 });
 
-test("d100 Evrensel: başarı düzeyleri ve hasar değiştiricisi; Eski Okul sistemi kaydolur", () => {
+test("d100 Evrensel: başarı düzeyleri ve hasar değiştiricisi; Basic Fantasy sistemi kaydolur", () => {
   const { H, Z } = load([]);
   assert.deepStrictEqual([3, 10, 40, 61, 99, 100].map(r => H.brLevel(60, r)), ["crit", "special", "success", "fail", "fumble", "fumble"]);
   assert.strictEqual(H.brLevel(10, 4), "success"); // 01-05 hep başarı

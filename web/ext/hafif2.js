@@ -1,5 +1,5 @@
 /* Masaüstü eklentileri (11): açık lisanslı hafif sistemler, ikinci bölüm.
-   - Demir Yemin: Ironsworn (Shawn Tomkin, CC BY 4.0) kurallarıyla uyumlu. Kehanet tabloları Ironsworn'dan Türkçeye çevrilmiştir ve CC BY 4.0 ile dağıtılır.
+   - Ironsworn: Shawn Tomkin'in Ironsworn kuralları (CC BY 4.0). Kehanet tabloları Ironsworn'dan Türkçeye çevrilmiştir ve CC BY 4.0 ile dağıtılır.
    - PbtA Zindan: Dungeon World (Sage LaTorra ve Adam Koebel, CC BY 3.0) kurallarıyla uyumlu.
    - 4dF Aspekt: Fate Core System ve Fate Accelerated Edition'a (Evil Hat Productions, CC BY 3.0) dayanır.
    Yardımcılar hafif.js'ten gelir (window.HAFIF.ui). Kural özetleri bu uygulama için Türkçe yazılmıştır. */
@@ -16,7 +16,7 @@
   const monFoot = (extra = "") => `<div class="stfoot">${extra}<span style="flex:1"></span><button class="btn pri" data-act="mon-place">Haritaya ekle</button><button class="btn" data-act="mon-dup">Kopyala</button><button class="btn danger" data-act="mon-del">Sil</button></div>`;
 
   /* =====================================================================
-     DEMİR YEMİN (Ironsworn uyumlu, CC BY 4.0)
+     IRONSWORN (Shawn Tomkin, CC BY 4.0)
      ===================================================================== */
   const IS_STATS = [["edge", "Çeviklik", "Hız, el becerisi, uzaktan saldırı"], ["heart", "Yürek", "Cesaret, irade, empati, sosyallik"], ["iron", "Demir", "Güç, dayanıklılık, yakın dövüş"],
     ["shadow", "Gölge", "Gizlilik, aldatma, kurnazlık"], ["wits", "Zekâ", "Uzmanlık, bilgi, gözlem"]];
@@ -142,7 +142,7 @@
   </div>
   <div class="two"><div class="panel"><h3>Yetenekler (varlıklar)</h3>${T(c, "assets", "Yol, yoldaş, ritüel ya da hüner: adı ve işaretli yetenekleri")}</div><div class="panel"><h3>Eşyalar</h3>${T(c, "gear")}</div></div>
   <div class="panel"><h3>Notlar</h3>${T(c, "notes")}</div>
-  ${credit("Ironsworn uyumlu. Kurallar ve kehanet tabloları Ironsworn'a (Shawn Tomkin, CC BY 4.0) dayanır; tabloların Türkçesi de CC BY 4.0 ile dağıtılır. Bu uygulama Shawn Tomkin ile bağlantılı değildir.")}</div>`;
+  ${credit("Kurallar ve kehanet tabloları Ironsworn'a (Shawn Tomkin, CC BY 4.0) dayanır; tabloların Türkçesi de CC BY 4.0 ile dağıtılır. Bu uygulama Shawn Tomkin ile bağlantılı değildir.")}</div>`;
   }
   function isMonNew() { return { id: uid("mo"), name: "Yeni düşman", meta: "Rütbe · tür", rank: "dangerous", ticks: 0, features: "", drives: "", tactics: "", notes: "", hp: 1, hpMax: 1, size: 1 }; }
   function isStat(mo) {
@@ -196,7 +196,7 @@
       <p class="hint" style="margin:-4px 0 10px">Ek bir sonraki hamleye eklenir. Kehanet: olasılığı seç, d100 atılır. Çift sayı (11, 22…) aşırı bir sonuç ya da dönemeç demektir.</p>`);
   }
   function isGuide() {
-    guideBox("isGuide", "Demir Yemin nasıl oynanır?", `<p>Karanlık, sert bir dünyada demir yeminler eden kahramanları oynarsınız. Tek başına, bir dostla ya da bir grupla oynanabilir; yönetici şart değildir, kehanet tabloları sorulara cevap verir.</p>
+    guideBox("isGuide", "Ironsworn nasıl oynanır?", `<p>Karanlık, sert bir dünyada demir yeminler eden kahramanları oynarsınız. Tek başına, bir dostla ya da bir grupla oynanabilir; yönetici şart değildir, kehanet tabloları sorulara cevap verir.</p>
       <ol class="zw-list"><li><b>Hamle:</b> Kurgu bir hamlenin tetiğine uyunca o hamleyi yap. d6 + değer + ek atılır, iki d10'a karşılaştırılır.</li>
       <li><b>Sonuç:</b> İkisini de geçersen güçlü vuruş, birini geçersen zayıf vuruş, hiçbirini geçemezsen ıska. Eşit olmak geçmek sayılmaz. İki d10 aynı gelirse beklenmedik bir şey olur.</li>
       <li><b>Momentum:</b> Hamlelerden momentum kazanır ya da kaybedersin. Momentumun meydan okuma zarlarını geçiyorsa onu yakıp sonucu iyileştirebilirsin.</li>
@@ -536,7 +536,7 @@
   }
 
   /* =====================================================================
-     ESKİ OKUL d20 (Basic Fantasy Role-Playing Game 4e, CC BY-SA 4.0)
+     BASIC FANTASY RPG (Basic Fantasy Role-Playing Game 4e, CC BY-SA 4.0)
      ===================================================================== */
   const BF_AB = [["str", "GÜÇ"], ["dex", "ÇEV"], ["con", "DAY"], ["int", "ZEK"], ["wis", "BİL"], ["cha", "KAR"]];
   const BF_CLASS = [["fighter", "Savaşçı", 8], ["cleric", "Rahip", 6], ["mu", "Büyücü", 4], ["thief", "Hırsız", 4]];
@@ -618,7 +618,7 @@
       <p class="hint" style="margin:-4px 0 10px">Hedef ZS yazarsan saldırılar isabet ya da ıska diye yazılır. Tepki zarı: karşılaşılan yaratıkların tavrı (2 düşmanca, 12 dostça).</p>`);
   }
   function bfGuide() {
-    guideBox("bfGuide", "Eski Okul d20 nasıl oynanır?", `<p>Klasik zindan keşfi: sınıflar, seviyeler, zırh sınıfı ve kurtarma zarları. Hızlı karakter yaratma, ölümcül maceralar.</p>
+    guideBox("bfGuide", "Basic Fantasy RPG nasıl oynanır?", `<p>Klasik zindan keşfi: sınıflar, seviyeler, zırh sınıfı ve kurtarma zarları. Hızlı karakter yaratma, ölümcül maceralar.</p>
       <ol class="zw-list"><li><b>Yetenekler:</b> 3d6 ile sırayla atılır. Düzeltme 3'te −3, 4-5'te −2, 6-8'de −1, 9-12'de 0, 13-15'te +1, 16-17'de +2, 18'de +3.</li>
       <li><b>Saldırı:</b> d20 + saldırı bonusu + düzeltme, hedefin ZS'sine eşit ya da üstüyse isabet.</li>
       <li><b>Kurtarma:</b> Tehlikeye karşı d20; sınıfın tablosundaki değere eşit ya da üstü kurtarır.</li>
