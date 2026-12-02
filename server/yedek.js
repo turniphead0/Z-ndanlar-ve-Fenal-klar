@@ -18,7 +18,8 @@ const crypto = require("crypto");
 const zlib = require("zlib");
 const ZIP = require("../web/zip");
 const KM = require("../web/oyunlar/kartmasa");
-const { OYUNLAR } = require("../web/oyunlar/kurallar");
+const { OYUNLAR, oyunAdi } = require("../web/oyunlar/kurallar");
+const KG = require("../web/oyunlar/kagit");
 const { frpRolu, masadaMi } = require("./dosyalar");
 
 const BICIM = "zar-masasi-oyun-yedegi", SURUM = 1, BILDIRGE = "zarmasasi-yedek.json";
@@ -86,7 +87,7 @@ function zipOku(buf) {
   return { kayitlar, oku };
 }
 
-function kurYedek({ store, dosyalar, kartMasa, assetDir, ASSET_TYPES, EXT, guvenlik, surum }) {
+function kurYedek({ store, dosyalar, kartMasa, kagit, assetDir, ASSET_TYPES, EXT, guvenlik, surum }) {
   const OPS = new Set(["yedekBileti", "oyunKaldir"]);
   const biletler = new Map(); // bilet -> { uid, yer, son }
   const indirilen = new Map(); // "kişi|yer" -> yedeğin indirildiği zaman
@@ -130,7 +131,7 @@ function kurYedek({ store, dosyalar, kartMasa, assetDir, ASSET_TYPES, EXT, guven
       for (const p of altYollar(ozel)) belgeler["ozel/" + p.slice(ozel.length)] = store.get(p);
     } else if (y.tur === "masa") {
       const kart = d.oyun === "kart";
-      ad = d.ad || (kart ? (d.tanim || {}).ad : (OYUNLAR[d.oyun] || {}).ad) || "Masa";
+      ad = d.ad || (kart ? (d.tanim || {}).ad : oyunAdi(d.oyun)) || "Masa";
       belgeler.masa = d;
       if (kart) {
         const tam = store.get("_sys/kartmasa/" + y.id);
@@ -315,6 +316,13 @@ function kurYedek({ store, dosyalar, kartMasa, assetDir, ASSET_TYPES, EXT, guven
         const kaynak = typeof m.hazir === "string" && /^[a-z0-9-]{1,40}$/.test(m.hazir) ? { hazir: m.hazir } : {};
         yazilacak.push([yer, { oyun: "kart", tanim, ...kaynak, ...(odaAd ? { ad: odaAd } : {}), olusturan: uid, created: simdi, updated: simdi, geriYuklendi: simdi }]);
         yazilacak.push(["_kart", d]);
+      } else if (KG.KAGIT[m.oyun] && kagit) {
+        // Kâğıt ve taş oyunları: eller gizli olduğu için yedekte yoktur; masa aynı oyuncu sayısıyla baştan dağıtılır.
+        const g = KG.KAGIT[m.oyun], n = Math.max(g.oyuncu.min, Math.min(g.oyuncu.max, Array.isArray(m.koltuk) ? m.koltuk.length : g.oyuncu.min));
+        const koltuk = Array(n).fill(null); koltuk[0] = { id: uid, name: benAd };
+        ad = odaAd || g.ad;
+        uyarilar.push("Kâğıt ve taş oyunlarında eller yedeğe alınmaz; masa oyunun başından açıldı.");
+        yazilacak.push(["_kagit", { b: { oyun: m.oyun, ...(odaAd ? { ad: odaAd } : {}), koltuk, olusturan: uid, created: simdi, geriYuklendi: simdi }, d: kagit.yeniDurum(m.oyun, n) }]);
       } else {
         const g = OYUNLAR[m.oyun];
         if (!g) throw hata("bad_archive", "Bu masa oyunu bu sunucuda yok");
@@ -334,7 +342,7 @@ function kurYedek({ store, dosyalar, kartMasa, assetDir, ASSET_TYPES, EXT, guven
       id = "ko-" + rid(6); yer = "kartoyun/" + id; ad = tanim.ad;
       yazilacak.push([yer, { tanim, sahip: uid, sahipAd: benAd, created: simdi, updated: simdi, geriYuklendi: simdi }]);
     }
-    for (const [y, v] of yazilacak) if (y !== "_kart" && JSON.stringify(v).length > 15 * MB) throw hata("too_large", "Yedekteki bir belge çok büyük");
+    for (const [y, v] of yazilacak) if (y !== "_kart" && y !== "_kagit" && JSON.stringify(v).length > 15 * MB) throw hata("too_large", "Yedekteki bir belge çok büyük");
 
     // Her şey denetlendi: önce dosyalar, sonra belgeler. Bir sorun çıkarsa yazılan dosyalar geri alınır.
     const yazilan = [];
@@ -349,7 +357,7 @@ function kurYedek({ store, dosyalar, kartMasa, assetDir, ASSET_TYPES, EXT, guven
       store.set("_sys/assets/" + yeni, { owner: uid, type: g.d.tur, size: g.k.boyut, name: tekSatir(g.d.ad, 200), created: simdi, yer });
     }
     for (const [y, v] of yazilacak) {
-      if (y === "_kart") kartMasa.kaydet(id, v); else store.set(y, v);
+      if (y === "_kart") kartMasa.kaydet(id, v); else if (y === "_kagit") kagit.yayinla(id, v.b, v.d); else store.set(y, v);
     }
     return { tur, yer, id, ad, dosya: gelen.length, boyut: toplam, uyarilar };
   }

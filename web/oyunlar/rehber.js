@@ -23,7 +23,11 @@
     dokuztas: (d, p) => d.b.filter(v => v === p).length + d.elde[p],
     ur: (d, p) => d.t[p].filter(k => k > 0 && k < 15).length, // yoldaki taş (alınan taş başa döner)
     hnefatafl: (d, p) => d.b.filter(v => v && (v === 1 ? 0 : 1) === p).length,
+    satranc: (d, p) => d.b.reduce((n, v) => n + (v && (v === v.toUpperCase() ? 0 : 1) === p ? S_DEGER[v.toLowerCase()] : 0), 0), // taşların değeri
+    tavla: (d, p) => 15 - d.bar[p], // kırılmamış taş
   };
+  const S_DEGER = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+  const S_AD = { p: "piyon", n: "at", b: "fil", r: "kale", q: "vezir", k: "şah" };
   // Kare anahtarını okunur yapan adlar.
   const SUTUN = "abcdefghijk";
   // Izgaralı tahtalarda ad, oyuncunun gördüğü yönden verilir (tahta ikinci koltuktakine ters çevrilir);
@@ -35,6 +39,8 @@
     dokuztas: k => `${k + 1}.`,
     ur: k => (k >= 200 ? "çıkış" : k >= 100 ? "başlangıç" : String(k)),
     hnefatafl: (k, cevir) => izgara(k, 11, cevir),
+    satranc: (k, cevir) => (k >= 100 ? S_AD[OYUNLAR.satranc.terfi[k - 100]] : izgara(k, 8, cevir)),
+    tavla: (k, cevir) => (k >= 200 ? "topla" : k >= 100 ? "bar" : (cevir ? 24 - k : k + 1) + ". hane"),
   };
   const kareAdi = (oyun, k, cevir) => (KARE[oyun] || (x => String(x)))(k, cevir);
   function hamleMetni(oyun, h, d, cevir) {
@@ -49,6 +55,13 @@
       const z = urHedef(d, h), k = z - d.zar;
       return `${k === 0 ? "Yeni taş" : k + ". karedeki taş"} → ${z === 15 ? "çıkış" : z + ". kare"}`;
     }
+    if (oyun === "satranc") {
+      const v = d.b[h[0]], ad = S_AD[v.toLowerCase()], hedef = d.b[h[1]];
+      const rok = v.toLowerCase() === "k" && Math.abs((h[1] & 7) - (h[0] & 7)) === 2;
+      if (rok) return (h[1] & 7) === 6 ? "Kısa rok" : "Uzun rok";
+      return `${ad} ${a(h[0])} → ${a(h[1])}${hedef ? ` (${S_AD[hedef.toLowerCase()]} alır)` : ""}${h[2] ? `, ${a(h[2])} olur` : ""}`;
+    }
+    if (oyun === "tavla") return `${a(h[0])} → ${a(h[1])}`;
     return h.map(a).join(" → ");
   }
 
@@ -57,7 +70,7 @@
     const g = OYUNLAR[oyun];
     if (d.bitti) return { en: 0, kazanir: false };
     const dd = Object.assign({}, d, { sira: q });
-    if (oyun === "ur") return { en: 0, kazanir: false }; // rakibin zarı belli değil
+    if (oyun === "ur" || oyun === "tavla") return { en: 0, kazanir: false }; // rakibin zarı belli değil
     let en = 0, kazanir = false, sinir = 0;
     for (const h of g.hamleler(dd)) {
       if (++sinir > 160) break;
@@ -84,7 +97,7 @@
     const sonuc = yasal.map(h => {
       const s = g.uygula(d, h, sabitZar);
       const alinan = Math.max(0, TAS[oyun](d, q) - TAS[oyun](s, q)) + (oyun === "mangala" ? Math.max(0, TAS.mangala(s, p) - TAS.mangala(d, p)) : 0);
-      const tekrar = !s.bitti && (oyun === "ur" ? [4, 8, 14].includes(urHedef(d, h)) : s.sira === p);
+      const tekrar = !s.bitti && oyun !== "tavla" && (oyun === "ur" ? [4, 8, 14].includes(urHedef(d, h)) : s.sira === p);
       return { h, s, kazanir: !!(s.bitti && s.bitti.kazanan === p), berabere: !!(s.bitti && s.bitti.kazanan == null), alinan, tekrar };
     });
     let hesaplanan = 0;
@@ -104,15 +117,22 @@
       const et = [];
       let puan = 0;
       if (r.kazanir) { et.push({ tur: "kazan", metin: "Kazandırır" }); puan += 1000; }
-      if (r.alinan) { et.push({ tur: "al", metin: oyun === "mangala" ? `Hazineye +${r.alinan}` : `${r.alinan} taş alır` }); puan += r.alinan * 10; }
+      if (r.alinan) { et.push({ tur: "al", metin: oyun === "mangala" ? `Hazineye +${r.alinan}` : oyun === "satranc" ? `Taş alır (+${r.alinan})` : oyun === "tavla" ? "Taş kırar" : `${r.alinan} taş alır` }); puan += r.alinan * 10; }
+      if (oyun === "satranc" && r.s.sah && !r.s.bitti) { et.push({ tur: "tekrar", metin: "Şah çeker" }); puan += 6; }
+      if (oyun === "tavla" && r.h[1] >= 200) { et.push({ tur: "cik", metin: "Taşı toplar" }); puan += 12; }
+      if (oyun === "tavla" && r.h[1] < 100) {
+        const tek = x => x.t.filter(v => (p === 0 ? v === 1 : v === -1)).length;
+        if (tek(r.s) > tek(d)) { et.push({ tur: "tehlike", metin: "Açık taş bırakır" }); puan -= 4; }
+        else if (tek(r.s) < tek(d)) { et.push({ tur: "guvenli", metin: "Kapı yapar" }); puan += 5; }
+      }
       if (r.tekrar) { et.push({ tur: "tekrar", metin: "Bir kez daha oynarsın" }); puan += 15; }
       if (r.berabere) { et.push({ tur: "berabere", metin: "Berabere biter" }); puan -= 5; }
       if (oyun === "ur") { const z = urHedef(d, r.h); if (z === 15) { et.push({ tur: "cik", metin: "Taşı çıkarır" }); puan += 12; } if (z === 8) { et.push({ tur: "guvenli", metin: "Ortadaki güvenli rozet" }); puan += 8; } }
       if (oyun === "hnefatafl" && d.b[r.h[0]] === 3) { puan += 2; if (HN_KOSE.includes(r.h[1])) puan += 500; }
       if (r.tehdit) {
         if (r.tehdit.kazanir) { et.push({ tur: "tehlike", metin: "Rakibe kazanma şansı verir" }); puan -= 800; }
-        else if (r.tehdit.en > 0) { et.push({ tur: "tehlike", metin: oyun === "mangala" ? `Rakip sonra ${r.tehdit.en} taş kazanabilir` : `Rakip sonra ${r.tehdit.en} taş alabilir` }); puan -= r.tehdit.en * 7; }
-        else if (et.length || yasal.length <= 12) { et.push({ tur: "guvenli", metin: "Güvenli" }); puan += 3; }
+        else if (r.tehdit.en > 0) { et.push({ tur: "tehlike", metin: oyun === "mangala" ? `Rakip sonra ${r.tehdit.en} taş kazanabilir` : oyun === "satranc" ? `Rakip sonra taş alabilir (−${r.tehdit.en})` : `Rakip sonra ${r.tehdit.en} taş alabilir` }); puan -= r.tehdit.en * 7; }
+        else if (oyun !== "tavla" && (et.length || yasal.length <= 12)) { et.push({ tur: "guvenli", metin: "Güvenli" }); puan += 3; }
       }
       if (et.length) out.secenekler.push({ hamle: r.h, etiketler: et, puan, aciklama: hamleMetni(oyun, r.h, d, cevir) });
     }
@@ -122,6 +142,7 @@
     // Şu anki tehdit: sıra rakipte olsaydı ne alırdı?
     const simdi = rakipTehdidi(oyun, d, q);
     if (simdi.kazanir) out.uyarilar.push("Dikkat: rakibin bir sonraki hamlede kazanabilir. Önce onu engelle.");
+    else if (simdi.en > 0 && oyun === "satranc") out.uyarilar.push("Rakibin şu an bir taşını alabilecek durumda; taşını kaçırmayı ya da korumayı düşün.");
     else if (simdi.en > 0 && oyun !== "mangala") out.uyarilar.push(`Rakibin şu an ${simdi.en} taşını alabilecek durumda; taşını kaçırmayı ya da korumayı düşün.`);
     if (!out.secenekler.length && yasal.length) out.ipuclari.push("Öne çıkan bir hamle yok: taşlarını birbirine yakın tut, rakibe açık kapı bırakma.");
     return out;
@@ -209,6 +230,32 @@
         ],
       };
     },
+  };
+  OZEL.satranc = function (d, yasal) {
+    const terfi = yasal.some(h => h.length > 2), rok = yasal.some(h => /k/i.test(d.b[h[0]]) && Math.abs((h[1] & 7) - (h[0] & 7)) === 2);
+    return {
+      baslik: d.sah ? "Şahın tehdit altında!" : "Hamle sırası",
+      yapmalisin: [d.sah ? "Şahını kurtarmalısın: kaçır, araya taş koy ya da tehdit eden taşı al." : `Bir taşını oyna (${yasal.length} yasal hamle). Önce taşı, sonra gideceği kareyi tıkla.`]
+        .concat(terfi ? ["Piyonun son sıraya ulaşabilir: gidince hangi taşa dönüşeceğini seç."] : []),
+      ipuclari: [
+        d.n < 12 ? "Açılışta merkezdeki piyonları sür, atları ve filleri çıkar, erkenden rok yap." : "Taşlarının korunduğundan emin ol; korumasız taş kolay hedeftir.",
+        rok ? "Rok yapabilirsin: şahını iki kare kaleye doğru sür." : "Rakibin şahına yakın açık hatlar (kale ve vezir için) saldırı fırsatı verir.",
+      ],
+    };
+  };
+  OZEL.tavla = function (d, yasal) {
+    const p = d.sira, kalan = (d.kalan || []).join(" ve ");
+    const y = [d.bar[p] ? "Barda kırık taşın var: önce onu rakibin evine sokmalısın." : `Zar: ${kalan}. Bir taşını zar kadar ilerlet (önce taşı, sonra haneyi tıkla).`];
+    if (OYUNLAR.tavla.evde(d, p)) y.push("Bütün taşların evinde: toplamaya başlayabilirsin (taşı, sonra toplama yerini tıkla).");
+    return {
+      baslik: d.bar[p] ? "Kırık taşın var" : `Zar: ${(d.zar || []).join("-")}`,
+      yapmalisin: y,
+      ipuclari: [
+        "İki taşla tuttuğun hane güvenlidir; tek bıraktığın taş kırılabilir.",
+        "Evinde art arda kapı yaparsan rakibin kırık taşı giremez.",
+        d.zar && d.zar[0] === d.zar[1] ? "Çift attın: dört kez oynarsın." : "Hangi zarı önce oynadığın önemli olabilir; ikisini de dene.",
+      ],
+    };
   };
   // Dama: hamle bir alma mı? (yol boyunca rakip taş var mı)
   function DAMA_ALMA(d, yol) {

@@ -362,7 +362,268 @@
     },
   };
 
-  const OYUNLAR = { mangala: MANGALA, dama: DAMA, dokuztas: DOKUZTAS, ur: UR, hnefatafl: HNEFATAFL };
+
+  /* ------------------------------------------------------------------ Satranç
+     8×8, kareler 0–63 (satır*8 + sütun; 0. satır üstte). Birinci oyuncu (beyaz) altta.
+     Taşlar harfle: büyük harf beyaz, küçük harf siyah (p piyon, n at, b fil, r kale, q vezir, k şah); "" boş kare.
+     Hamle: [nereden, nereye] ya da terfide [nereden, nereye, 100+i] (i: 0 vezir, 1 kale, 2 fil, 3 at). */
+  const S_TERFI = ["q", "r", "b", "n"];
+  const S_AT = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]];
+  const S_KRAL = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
+  const S_FIL = [[-1, -1], [-1, 1], [1, -1], [1, 1]], S_KALE = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  const sRenk = v => (!v ? -1 : v === v.toUpperCase() ? 0 : 1);
+  const sIc = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+  // sq karesi "by" rengindeki bir taşın saldırısı altında mı?
+  function sTehdit(b, sq, by) {
+    const r = sq >> 3, c = sq & 7;
+    const tas = (rr, cc, t) => { if (!sIc(rr, cc)) return false; const v = b[rr * 8 + cc]; return !!v && sRenk(v) === by && v.toLowerCase() === t; };
+    const pr = by === 0 ? r + 1 : r - 1;
+    if (tas(pr, c - 1, "p") || tas(pr, c + 1, "p")) return true;
+    for (const [dr, dc] of S_AT) if (tas(r + dr, c + dc, "n")) return true;
+    for (const [dr, dc] of S_KRAL) if (tas(r + dr, c + dc, "k")) return true;
+    for (const [yonler, t] of [[S_FIL, "b"], [S_KALE, "r"]]) for (const [dr, dc] of yonler) {
+      let rr = r + dr, cc = c + dc;
+      while (sIc(rr, cc)) {
+        const v = b[rr * 8 + cc];
+        if (v) { if (sRenk(v) === by && (v.toLowerCase() === t || v.toLowerCase() === "q")) return true; break; }
+        rr += dr; cc += dc;
+      }
+    }
+    return false;
+  }
+  const sSahYeri = (b, p) => b.indexOf(p === 0 ? "K" : "k");
+  const sSahta = (b, p) => { const k = sSahYeri(b, p); return k >= 0 && sTehdit(b, k, 1 - p); };
+  // Tahtada yalnızca taşları oynatır (rok, geçerken alma, terfi dahil); yeni tahtayı döndürür.
+  function sOynat(b0, h, ep) {
+    const b = b0.slice(), [a, z] = h, v = b[a], t = v.toLowerCase();
+    b[z] = v; b[a] = "";
+    if (t === "p" && z === ep && (a & 7) !== (z & 7)) b[(a & ~7) | (z & 7)] = "";
+    if (t === "p" && h.length > 2) { const y = S_TERFI[h[2] - 100]; b[z] = sRenk(v) === 0 ? y.toUpperCase() : y; }
+    if (t === "k" && Math.abs((z & 7) - (a & 7)) === 2) { const sag = (z & 7) === 6, kA = (a & ~7) | (sag ? 7 : 0), kZ = (a & ~7) | (sag ? 5 : 3); b[kZ] = b[kA]; b[kA] = ""; }
+    return b;
+  }
+  function sSozde(d, p) {
+    const b = d.b, out = [];
+    for (let i = 0; i < 64; i++) {
+      const v = b[i]; if (sRenk(v) !== p) continue;
+      const t = v.toLowerCase(), r = i >> 3, c = i & 7;
+      if (t === "p") {
+        const ileri = p === 0 ? -1 : 1, bas = p === 0 ? 6 : 1, son = p === 0 ? 0 : 7;
+        const ekle = j => { if ((j >> 3) === son) for (let k = 0; k < 4; k++) out.push([i, j, 100 + k]); else out.push([i, j]); };
+        const j1 = i + ileri * 8;
+        if (sIc(r + ileri, c) && !b[j1]) { ekle(j1); const j2 = i + ileri * 16; if (r === bas && !b[j2]) out.push([i, j2]); }
+        for (const dc of [-1, 1]) {
+          if (!sIc(r + ileri, c + dc)) continue;
+          const j = (r + ileri) * 8 + c + dc;
+          if ((b[j] && sRenk(b[j]) === 1 - p) || j === d.ep) ekle(j);
+        }
+      } else if (t === "n" || t === "k") {
+        for (const [dr, dc] of t === "n" ? S_AT : S_KRAL) { if (!sIc(r + dr, c + dc)) continue; const j = (r + dr) * 8 + c + dc; if (sRenk(b[j]) !== p) out.push([i, j]); }
+        if (t === "k") {
+          const ev = p === 0 ? 60 : 4, R = p === 0 ? "R" : "r", q = 1 - p;
+          if (i === ev && !sTehdit(b, ev, q)) {
+            if (d.rok.includes(p === 0 ? "K" : "k") && b[ev + 3] === R && !b[ev + 1] && !b[ev + 2] && !sTehdit(b, ev + 1, q) && !sTehdit(b, ev + 2, q)) out.push([ev, ev + 2]);
+            if (d.rok.includes(p === 0 ? "Q" : "q") && b[ev - 4] === R && !b[ev - 1] && !b[ev - 2] && !b[ev - 3] && !sTehdit(b, ev - 1, q) && !sTehdit(b, ev - 2, q)) out.push([ev, ev - 2]);
+          }
+        }
+      } else {
+        const yonler = t === "b" ? S_FIL : t === "r" ? S_KALE : S_FIL.concat(S_KALE);
+        for (const [dr, dc] of yonler) {
+          let rr = r + dr, cc = c + dc;
+          while (sIc(rr, cc)) { const j = rr * 8 + cc; if (b[j]) { if (sRenk(b[j]) !== p) out.push([i, j]); break; } out.push([i, j]); rr += dr; cc += dc; }
+        }
+      }
+    }
+    return out;
+  }
+  const sAnahtar = d => d.b.map(v => v || ".").join("") + d.sira + d.rok + d.ep;
+  function sYetersiz(b) {
+    const kalan = b.filter(v => v && v.toLowerCase() !== "k").map(v => v.toLowerCase());
+    if (!kalan.length) return true;
+    if (kalan.length === 1 && (kalan[0] === "b" || kalan[0] === "n")) return true;
+    if (kalan.every(t => t === "b")) { const renk = new Set(); b.forEach((v, i) => { if (v && v.toLowerCase() === "b") renk.add(((i >> 3) + (i & 7)) % 2); }); return renk.size === 1; }
+    return false;
+  }
+  const SATRANC = {
+    ad: "Satranç",
+    kisa: "Klasik satranç: rok, geçerken alma ve terfi dahil.",
+    taraflar: ["Beyaz", "Siyah"],
+    terfi: S_TERFI,
+    kurallar: [
+      "Beyaz önce oynar. Önce taşını, sonra gideceği kareyi tıkla.",
+      "Şahını tehdit altında bırakan hamle yapılamaz. Rakibin şahını kaçamayacağı biçimde tehdit edersen (mat) kazanırsın.",
+      "Rok: şah ve kale hiç oynamamışsa, aradaki kareler boşsa ve şah tehdit altından geçmiyorsa şahı iki kare kaleye doğru sür; kale kendiliğinden yanına geçer.",
+      "Geçerken alma: rakibin piyonu iki kare ilerleyip senin piyonunun yanına gelirse, hemen ardından onu çapraz bir kare ilerleyerek alabilirsin.",
+      "Son sıraya ulaşan piyon terfi eder: vezir, kale, fil ya da at seç.",
+      "Berabere: sıradakinin yasal hamlesi yok ama şahı tehditte değilse (pat), aynı konum üç kez gelirse, 50 hamle boyunca piyon oynamaz ve taş alınmazsa ya da mat için yeterli taş kalmazsa.",
+    ],
+    yeni() {
+      const b = Array(64).fill(""), arka = "rnbqkbnr";
+      for (let c = 0; c < 8; c++) { b[c] = arka[c]; b[8 + c] = "p"; b[48 + c] = "P"; b[56 + c] = arka[c].toUpperCase(); }
+      const d = { b, sira: 0, rok: "KQkq", ep: -1, yarim: 0, bitti: null, son: null, n: 0, sah: false, gecmis: [] };
+      d.gecmis.push(sAnahtar(d));
+      return d;
+    },
+    sahta: (d, p) => sSahta(d.b, p),
+    hamleler(d) {
+      if (d.bitti) return [];
+      const p = d.sira;
+      return sSozde(d, p).filter(h => !sSahta(sOynat(d.b, h, d.ep), p));
+    },
+    uygula(d0, h) {
+      const d = kopya(d0), p = d.sira, q = 1 - p, [a, z] = h, v = d.b[a], t = v.toLowerCase();
+      const alma = !!d.b[z] || (t === "p" && z === d.ep && (a & 7) !== (z & 7));
+      d.b = sOynat(d.b, h, d.ep);
+      // Rok hakları: şah ya da kale oynayınca, köşedeki kale alınınca gider.
+      const sil = x => { d.rok = d.rok.replace(x, ""); };
+      if (t === "k") { sil(p === 0 ? "K" : "k"); sil(p === 0 ? "Q" : "q"); }
+      for (const [kare, hak] of [[63, "K"], [56, "Q"], [7, "k"], [0, "q"]]) if (a === kare || z === kare) sil(hak);
+      d.ep = t === "p" && Math.abs(z - a) === 16 ? (a + z) / 2 : -1;
+      d.yarim = t === "p" || alma ? 0 : d.yarim + 1;
+      if (t === "p" || alma) d.gecmis = [];
+      d.sira = q; d.son = h.slice(0, 2); d.n++;
+      const anahtar = sAnahtar(d);
+      d.gecmis = d.gecmis.concat(anahtar).slice(-120);
+      d.sah = sSahta(d.b, q);
+      if (!SATRANC.hamleler(d).length) d.bitti = d.sah ? { kazanan: p, neden: "Şah mat" } : { kazanan: null, neden: "Pat" };
+      else if (sYetersiz(d.b)) d.bitti = { kazanan: null, neden: "Mat için yeterli taş yok" };
+      else if (d.gecmis.filter(k => k === anahtar).length >= 3) d.bitti = { kazanan: null, neden: "Aynı konum üç kez geldi" };
+      else if (d.yarim >= 100) d.bitti = { kazanan: null, neden: "50 hamle kuralı" };
+      return d;
+    },
+  };
+
+  /* ------------------------------------------------------------------ Tavla
+     24 hane (0–23). t[i] > 0: birinci oyuncunun (açık) taşları, t[i] < 0: ikincinin (koyu). Birinci oyuncu 23'ten 0'a doğru
+     ilerler, evi 0–5; ikinci 0'dan 23'e, evi 18–23. Kırılan taşlar bar[p]'de, toplananlar off[p]'de.
+     Kare anahtarları: 0–23 haneler, 100+p kırık taşlar (bar), 200+p toplama yeri. Her hamle tek taşın tek zarla gidişidir
+     [nereden, nereye]; zarlar bitene ya da oynanacak taş kalmayana kadar sıra aynı oyuncuda kalır. */
+  const tSay = (d, p, i) => (p === 0 ? Math.max(d.t[i], 0) : Math.max(-d.t[i], 0));
+  const tEvde = (d, p) => d.bar[p] === 0 && d.t.every((v, i) => (p === 0 ? v <= 0 || i <= 5 : v >= 0 || i >= 18));
+  // Tek zarla yapılabilecek taş hareketleri: [nereden, nereye]
+  function tAdimlar(d, p, zar) {
+    const out = [], q = 1 - p, acik = i => tSay(d, q, i) < 2;
+    if (d.bar[p] > 0) { const z = p === 0 ? 24 - zar : zar - 1; if (acik(z)) out.push([100 + p, z]); return out; }
+    const evde = tEvde(d, p);
+    for (let i = 0; i < 24; i++) {
+      if (!tSay(d, p, i)) continue;
+      const z = p === 0 ? i - zar : i + zar;
+      if (z >= 0 && z < 24) { if (acik(z)) out.push([i, z]); continue; }
+      if (!evde) continue;
+      const uzak = p === 0 ? i + 1 : 24 - i;
+      if (zar === uzak) out.push([i, 200 + p]);
+      else if (zar > uzak && !d.t.some((v, j) => (p === 0 ? v > 0 && j > i : v < 0 && j < i))) out.push([i, 200 + p]);
+    }
+    return out;
+  }
+  function tOynat(d, p, [a, z]) {
+    const s = p === 0 ? 1 : -1;
+    if (a >= 100) d.bar[p]--; else d.t[a] -= s;
+    if (z >= 200) { d.off[p]++; return false; }
+    let kirdi = false;
+    if (tSay(d, 1 - p, z) === 1) { d.t[z] = 0; d.bar[1 - p]++; kirdi = true; }
+    d.t[z] += s;
+    return kirdi;
+  }
+  const tKopya = d => ({ t: d.t.slice(), bar: d.bar.slice(), off: d.off.slice() });
+  // Kalan zarlardan en çok kaçı kullanılabilir (hepsi kullanılabiliyorsa erken döner).
+  function tEnCok(d, p, kalan, memo) {
+    if (!kalan.length || d.off[p] === 15) return 0;
+    const key = d.t.join(",") + "|" + d.bar + "|" + kalan.join("");
+    if (memo.has(key)) return memo.get(key);
+    let en = 0;
+    for (const zar of [...new Set(kalan)]) {
+      const geri = kalan.slice(); geri.splice(geri.indexOf(zar), 1);
+      for (const h of tAdimlar(d, p, zar)) {
+        const y = tKopya(d); tOynat(y, p, h);
+        en = Math.max(en, 1 + tEnCok(y, p, geri, memo));
+        if (en === kalan.length) break;
+      }
+      if (en === kalan.length) break;
+    }
+    memo.set(key, en);
+    return en;
+  }
+  // Yasal adımlar: [nereden, nereye, zar]. Zarların olabildiğince çoğu kullanılmalı; yalnızca biri oynanabiliyorsa büyüğü.
+  function tYasal(d) {
+    if (d.bitti || !d.kalan || !d.kalan.length) return [];
+    const p = d.sira, memo = new Map(), en = tEnCok(d, p, d.kalan, memo);
+    if (!en) return [];
+    let out = [];
+    for (const zar of [...new Set(d.kalan)]) {
+      const geri = d.kalan.slice(); geri.splice(geri.indexOf(zar), 1);
+      for (const h of tAdimlar(d, p, zar)) {
+        const y = tKopya(d); tOynat(y, p, h);
+        if (1 + tEnCok(y, p, geri, memo) === en) out.push([h[0], h[1], zar]);
+      }
+    }
+    if (en === 1 && d.kalan.length === 2 && d.kalan[0] !== d.kalan[1]) {
+      const buyuk = Math.max(...d.kalan);
+      if (out.some(h => h[2] === buyuk)) out = out.filter(h => h[2] === buyuk);
+    }
+    return out.sort((x, y) => x[2] - y[2]);
+  }
+  const TAVLA = {
+    ad: "Tavla",
+    kisa: "İki zarla yarış: taşlarını evine getir ve ilk sen topla.",
+    taraflar: ["Beyaz", "Siyah"],
+    kurallar: [
+      "Her oyuncunun 15 taşı var. Açılışta ikiniz birer zar atarsınız; büyük atan bu iki zarla başlar. Sonra sıra sende olunca iki zar kendiliğinden atılır.",
+      "Her zar için bir taşını o kadar hane ilerletirsin (önce taşı, sonra gideceği haneyi tıkla). İki zarı aynı taşla da oynayabilirsin. Çift gelirse (ör. 4-4) dört kez oynarsın.",
+      "Rakibin iki ya da daha çok taşı olan haneye giremezsin. Rakibin tek taşı (açık taş) olan haneye gelirsen onu kırarsın: kırılan taş bara çıkar.",
+      "Barda taşın varsa önce onu rakibin evine sokmalısın; giremiyorsan oynayamazsın.",
+      "Zarların olabildiğince çoğunu oynamak zorundasın; yalnızca biri oynanabiliyorsa büyük olanı oynarsın. Hiç oynayamıyorsan sıra geçer.",
+      "Bütün taşların evindeyse toplamaya başlarsın: zar kadar uzaktaki taşı çıkarırsın, zar daha büyükse ve geride taşın yoksa en uzaktakini çıkarırsın.",
+      "Taşlarını önce toplayan kazanır. Rakip hiç taş toplayamadan bitirirsen mars olur (iki oyun sayılır).",
+    ],
+    adimlar: tAdimlar, evde: tEvde,
+    zarAt(d, rng) {
+      for (let g = 0; g < 50 && !d.bitti; g++) {
+        const a = 1 + Math.floor(rng() * 6), b = 1 + Math.floor(rng() * 6);
+        d.zar = [a, b]; d.kalan = a === b ? [a, a, a, a] : [a, b];
+        if (tYasal(d).length) return d;
+        d.pas = (d.pas || []).concat([{ p: d.sira, zar: [a, b] }]).slice(-4);
+        d.sira = 1 - d.sira;
+      }
+      return d;
+    },
+    yeni(rng = Math.random) {
+      const t = Array(24).fill(0);
+      t[23] = 2; t[12] = 5; t[7] = 3; t[5] = 5;
+      t[0] = -2; t[11] = -5; t[16] = -3; t[18] = -5;
+      let a = 0, b = 0;
+      while (a === b) { a = 1 + Math.floor(rng() * 6); b = 1 + Math.floor(rng() * 6); }
+      const d = { t, bar: [0, 0], off: [0, 0], sira: a > b ? 0 : 1, zar: [a, b], kalan: [a, b], acilis: [a, b], bitti: null, son: null, n: 0, pas: [], tur: [] };
+      // Açılış zarı oynanamıyorsa (olmaz ama) sıradaki oyuncuya geç.
+      if (!tYasal(d).length) { d.sira = 1 - d.sira; TAVLA.zarAt(d, rng); }
+      return d;
+    },
+    hamleler(d) {
+      const out = [], gorulen = new Set();
+      for (const [a, z] of tYasal(d)) { const k = a + ":" + z; if (!gorulen.has(k)) { gorulen.add(k); out.push([a, z]); } }
+      return out;
+    },
+    uygula(d0, h, rng = Math.random) {
+      const d = kopya(d0), p = d.sira, q = 1 - p;
+      const adim = tYasal(d0).find(x => x[0] === h[0] && x[1] === h[1]);
+      const zar = adim ? adim[2] : d.kalan[0];
+      const kirdi = tOynat(d, p, h);
+      d.kalan.splice(d.kalan.indexOf(zar), 1);
+      d.son = [h[0], h[1]]; d.n++; d.pas = [];
+      d.tur = (d.tur || []).concat([{ a: h[0], z: h[1], zar, ...(kirdi ? { kirdi: true } : {}) }]);
+      if (d.off[p] === 15) {
+        const mars = d.off[q] === 0;
+        d.bitti = { kazanan: p, neden: mars ? "Mars! İki oyun sayılır" : "Bütün taşlar toplandı", ...(mars ? { mars: true } : {}) };
+        d.kalan = [];
+        return d;
+      }
+      if (d.kalan.length && tYasal(d).length) return d;
+      d.sira = q; d.tur = []; d.kalan = [];
+      return TAVLA.zarAt(d, rng);
+    },
+  };
+
+  const OYUNLAR = { mangala: MANGALA, dama: DAMA, dokuztas: DOKUZTAS, ur: UR, hnefatafl: HNEFATAFL, satranc: SATRANC, tavla: TAVLA };
 
   // Sunucu tarafı denetim: hamle yasal mı?
   function yasal(oyun, durum, hamle) {
@@ -370,7 +631,11 @@
     return !!g && Array.isArray(hamle) && g.hamleler(durum).some(h => ayni(h, hamle));
   }
 
-  const api = { OYUNLAR, yasal, ayni };
+  // Masanın oyun adı: tahta oyunları burada, kâğıt ve taş oyunları (okey, batak…) kagit.js'te.
+  const kagitlar = () => { try { return (typeof module === "object" && module.exports ? require("./kagit") : root.ZM_KAGIT || {}).KAGIT || {}; } catch (e) { return {}; } };
+  const oyunAdi = k => (OYUNLAR[k] || kagitlar()[k] || {}).ad;
+
+  const api = { OYUNLAR, yasal, ayni, oyunAdi };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.ZM_OYUNLAR = api;
 })(typeof window !== "undefined" ? window : globalThis);

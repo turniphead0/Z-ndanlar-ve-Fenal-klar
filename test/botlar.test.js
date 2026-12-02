@@ -46,7 +46,7 @@ test("bot yapay zekâsı her tahta oyununda yasal hamle seçer ve rastgele oyunc
       assert.ok(d.bitti, oyun + " bitmedi");
       if (d.bitti.kazanan === 0) kazandi++; else if (d.bitti.kazanan === 1) kaybetti++;
     }
-    if (oyun !== "ur") assert.ok(kazandi >= 4, `${oyun}: bot rastgele oyuncuyu 5 oyunun yalnızca ${kazandi} tanesinde yendi (${kaybetti} kayıp)`); // Ur zara bağlı
+    if (oyun !== "ur" && oyun !== "tavla") assert.ok(kazandi >= 4, `${oyun}: bot rastgele oyuncuyu 5 oyunun yalnızca ${kazandi} tanesinde yendi (${kaybetti} kayıp)`); // Ur ve tavla zara bağlı
   }
 });
 
