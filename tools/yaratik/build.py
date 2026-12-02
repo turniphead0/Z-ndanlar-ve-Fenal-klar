@@ -1,6 +1,7 @@
 import json, re, sys
 sys.path.insert(0, sys.argv[3])
 from names import tr_name
+from ceviri import turkce, temizle_metin, onar, FOOTER
 d=json.load(open(sys.argv[1]))
 SIZE={"Tiny":("Minik",1),"Small":("Küçük",1),"Medium":("Orta",1),"Large":("Büyük",2),"Huge":("Devasa",3),"Gargantuan":("Muazzam",4)}
 TYPE={"Aberration":"sapkın","Beast":"hayvan","Celestial":"göksel","Construct":"yapı","Dragon":"ejder","Elemental":"elemental","Fey":"peri","Fiend":"iblis","Giant":"dev","Humanoid":"insansı",
@@ -47,7 +48,7 @@ for m in d:
         if key: last=key; fields[key]=line[len(key):].strip()
         elif last: fields[last]+=" "+line.strip()
     perc=fields["Perception"]
-    perc=re.sub(r"^(\d+)",r"Algı \1",perc); perc=perc.replace(" Stealth "," · Gizlilik ").replace("without armor","zırhsız")
+    perc=re.sub(r"^(\d+)",r"Perception \1",perc); perc=perc.replace(" Stealth "," · Stealth ")
     mods=m.get("mods","").replace("−","-").replace("–","-").split()
     if len(mods)!=6: mods=["+0"]*6
     ab=dict(zip(["str","dex","con","int","wis","cha"],[max(1,10+2*int(x)) for x in mods]))
@@ -67,13 +68,14 @@ for m in d:
         s=p[1]
         am=re.match(r"^(.+?)\.\s+(Melee|Ranged|Melee or Ranged) (Weapon|Spell) Attack:\s*([+\-−]\d+) to hit.*?Hit:\s*\d+\s*\(([\dd +\-−]+)\)\s*([a-z]+) damage",s)
         if am and p[2]=="ACTIONS":
-            attacks.append({"name":ATK.get(am.group(1),am.group(1)),"bonus":am.group(4).replace("−","-"),"dmg":am.group(5).replace(" ","").replace("−","-"),"type":WORDS.get(am.group(6),am.group(6))})
+            attacks.append({"en":am.group(1),"name":ATK.get(am.group(1),am.group(1)),"bonus":am.group(4).replace("−","-"),"dmg":am.group(5).replace(" ","").replace("−","-"),"type":WORDS.get(am.group(6),am.group(6))})
             extra=s[am.end():].strip(" .")
             if len(extra)>3: text.append(s)
             continue
         text.append(s)
-    out.append({"n":tr,"en":en,"cr":m["cr"],"meta":meta,"size":SIZE.get(sz,(sz,1))[1],"ac":ac,"acNote":acn,"hp":hp,"speed":spd,"ab":ab,"skills":perc,
-        "res":trw(fields["Resistant"]),"immun":trw(fields["Immune"]),"vuln":trw(fields["Vulnerable"]),"senses":trw(fields["Senses"]),"languages":trw(fields["Languages"]),
-        "attacks":attacks,"traits":"\n".join(text).strip()})
+    clean=lambda x: FOOTER.sub("",x).strip()
+    e={"type":st,"speed":clean(m["spd"]),"senses":clean(fields["Senses"]),"languages":clean(fields["Languages"]),"res":clean(fields["Resistant"]),"immun":clean(fields["Immune"]),
+       "vuln":clean(fields["Vulnerable"]),"skills":perc,"acNote":acm.group(2).strip("() ") if acm else "","attacks":[a.pop("en") for a in attacks]}
+    out.append(turkce(onar({"n":tr,"en":en,"cr":m["cr"],"size":SIZE.get(sz,(sz,1))[1],"ac":ac,"hp":hp,"ab":ab,"attacks":attacks,"traits":temizle_metin("\n".join(text)),"e":e})))
 json.dump(out,open(sys.argv[2],"w"),ensure_ascii=False,separators=(",",":"))
 print(len(out), sum(len(o["attacks"]) for o in out))
