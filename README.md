@@ -226,6 +226,10 @@ Uygulamanın kodu MIT lisanslıdır. Uygulamayla gelen oyun içeriğinin bazı p
 | Eski Okul d20 kuralları (yetenek düzeltmeleri, sınıflar, kurtarma ve hırsız becerisi adları, moral ve tepki) | `web/ext/hafif2.js` (BF_ bölümü) | Basic Fantasy Role-Playing Game 4. baskı, Chris Gonnerman ve katkıda bulunanlar, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); Türkçesi de aynı lisansla |
 | 5e hazır yaratık kütüphanesi (360 yaratık) | `web/veri/yaratiklar-5e.json`, üretici `tools/yaratik/` | Black Flag Roleplaying Reference Document v0.2, © Open Design LLC d/b/a Kobold Press, [ORC License](https://koboldpress.com/orclicense); SRD 5.1 (Wizards of the Coast, CC BY 4.0) içerir. Aşağıdaki ORC notuna bak |
 | Ses panosunun gerçek kayıtları (21 efekt, 9 ortam, 6 müzik) | `web/ses/` | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (kamu malı); kaynaklar aşağıda, "Ses kayıtları" bölümünde |
+| Gece Kılıçları | `web/ext/maceralar/gece-kiliclari.json` | Michael E. Shea (SlyFlourish.com), The Lazy GM's Resource Document, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); yaratık kartları Black Flag RD (ORC) |
+| İkiz Göller'de Bela | `web/ext/maceralar/ikiz-goller.json` | Yochai Gal, CAS-1: Trouble in Twin Lakes (Cairn Press), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); Türkçesi de aynı lisansla |
+| Anlatı | `web/ext/maceralar/anlati.json` | Elliot Smith, The Narrative: a scenario for ZERO FATE, CC BY-SA (sürüm belirtilmemiş; çeviri [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) ile); ZERO FATE (Elliot Smith, CC BY 4.0) ve Fate Core/FAE (Evil Hat, CC BY 3.0) üzerine |
+| Sınır Topraklarında Maceralar | `web/ext/maceralar/sinir-topraklari.json` | Jason Renslow, Adventures in the Frontier Lands, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); canavar değerleri Basic Fantasy RPG Core Rules (Chris Gonnerman, CC BY-SA 4.0); Türkçesi de aynı lisansla |
 | Pusudaki Korku | `web/ext/maceralar/pusudaki-korku.json` | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): ticari olmayan kullanım içindir. Uygulamayı ücretli dağıtan biri bu dosyayı ve `maceralar.js` içindeki kaydını çıkarmalıdır. |
 
 ### ORC notu (5e hazır yaratıklar)
@@ -286,8 +290,12 @@ Senaryo bölümündeki **Hazır maceralar** listesi, açık lisanslı başlangı
 | --- | --- | --- | --- |
 | Sınav Adası | 5e Fantastik (4 × 5. seviye) | [Island of Trials](https://kreigd.itch.io/island-of-trials), Kreig Durham | CC BY 4.0 |
 | Pusudaki Korku | Canavar Avı | [The Fear that lurks](https://qui-revient-de-loin.itch.io/the-fear-that-lurks-a-mystery-for-the-road), Qui Revient de Loin | CC BY-NC-SA 4.0 (çeviri de aynı lisansla; satılamaz) |
+| Gece Kılıçları | 5e Fantastik (4 × 3-4. seviye) | [The Night Blade](https://slyflourish.com/lazy_gm_resource_document.html) ve Whitesparrow köyü, Michael E. Shea (Lazy GM's Resource Document) | CC BY 4.0 |
+| İkiz Göller'de Bela | Cairn 2e | [CAS-1: Trouble in Twin Lakes](https://cairnrpg.com/adventures/first-party/cas-1/), Yochai Gal (Cairn Press) | CC BY-SA 4.0 (çeviri de aynı lisansla) |
+| Anlatı | 4dF Aspekt (Fate uyumlu) | [The Narrative: a scenario for ZERO FATE](https://townxelliot.itch.io/the-narrative-a-scenario-for-zero-fate), Elliot Smith | CC BY-SA (çeviri CC BY-SA 4.0 ile) |
+| Sınır Topraklarında Maceralar | Eski Okul d20 (Basic Fantasy uyumlu) | [Adventures in the Frontier Lands](https://junkyardtornado.itch.io/junkyardtornado-fill-the-hex-project), Jason Renslow (Fill The Hex Jam 2024) | CC BY-SA 4.0 (çeviri de aynı lisansla) |
 
-Macera dosyaları `web/ext/maceralar/` içindedir ve `node tools/maceralar/ada.js` ile `node tools/maceralar/korku.js` tarafından üretilir. Her maceranın son sayfasında atıf, lisans ve yapılan değişiklikler yazar. Özgün PDF'lerdeki açık lisanslı olmayan görseller dahil edilmemiştir.
+Macera dosyaları `web/ext/maceralar/` içindedir ve `node tools/maceralar/ada.js` ile `node tools/maceralar/korku.js` tarafından, Gece Kılıçları, İkiz Göller'de Bela, Anlatı ve Sınır Topraklarında Maceralar ise `python3 tools/maceralar/ceviri.py` tarafından (içerik `tools/maceralar/ceviri_icerik.py` içinde) üretilir. Her maceranın son sayfasında atıf, lisans ve yapılan değişiklikler yazar. Özgün PDF'lerdeki açık lisanslı olmayan görseller dahil edilmemiştir.
 
 Harita ve birinci şahıs dokuları (taş, ahşap, çimen, su, lav, kar, metal, ağaçlar…) ile 11 hazır harita resmi `web/ext/doku.js` ve `tools/gorsel/haritalar.js` ile kodla üretilir, dışarıdan resim kullanılmaz; proje gibi MIT lisanslıdır. Haritaları yeniden üretmek için: `node tools/gorsel/haritalar.js` (Playwright ister).
 
