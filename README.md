@@ -102,7 +102,8 @@ bash deploy/kur.sh masa.ornek.com   # kendi alan adın varsa (DNS kaydı sunucun
 
 - Sunucunun güvenlik duvarında **80** ve **443** (TCP) portları açık olmalı. 7373'ü dışarıya açmaya gerek kalmaz.
 - Ayarlar `~/zm.env` dosyasından okunur (`ZM_ADMIN=…` gibi, satır başına bir tane); veriler `zar-masasi-veri` biriminde kalır.
-- Sunucuyu güncellemek için kodu çektikten sonra aynı komutu yeniden çalıştır; seçilen alan adı `~/zm-alan-adi` dosyasında hatırlanır.
+- **Güncelleme tek komut:** `zm-guncelle` (herhangi bir klasörden). `kur.sh` ilk çalıştığında bu kısa komutu `/usr/local/bin/` altına kurar. Komut GitHub'daki `main` dalının son halini çeker (`git fetch` + `git reset --hard`), betik değiştiyse kendini yeni haliyle yeniden başlatır ve sunucuyu yeniden kurar. Yalnızca depo klasöründeki kod değişir; `~/zm.env`, `~/zm-yedek.env`, `~/zm-alan-adi`, `~/zm-yedekler/` ve Docker birimlerindeki veriler korunur. Seçilen alan adı `~/zm-alan-adi` dosyasında hatırlanır.
+- Kodu çekmeden, klasördeki haliyle kurmak için (ör. başka bir dalı denerken): `ZM_GUNCELLEME=0 bash deploy/kur.sh`.
 - Eski `http://IP` adresiyle gelenler (eski uygulama sürümleri dahil) otomatik olarak HTTPS adresine yönlenir. WebSocket bağlantısı da kendiliğinden `wss://` olur.
 - Uygulamalar şema yazılmamış bir adreste önce `https://`, sonra `http://` dener.
 
@@ -144,7 +145,7 @@ Gizli DM zarları gönderilmez. Adres yalnızca sunucuda saklanır, oyunculara g
 Kanalda `/zar 1d20+5` (zar masanın zar geçmişine de düşer), `/masa`, `/karakter [ad]`, `/kimler`, `/yardim`. Ayrı bir bot sunucusu gerekmez: Discord her komutu HTTPS ile bu sunucunun `/api/discord` adresine gönderir. Sunucunun bir alan adı ve HTTPS'i olmalı.
 
 1. [Discord Developer Portal](https://discord.com/developers/applications)'da **New Application**. **General Information** sayfasından **Application ID** ve **Public Key**'i, **Bot** sayfasından **Reset Token** ile token'ı al (token gizlidir, kimseyle paylaşma).
-2. Sunucunun ayar dosyasına (`~/zm.env`) ekle ve sunucuyu yeniden başlat (`bash deploy/kur.sh`):
+2. Sunucunun ayar dosyasına (`~/zm.env`) ekle ve sunucuyu yeniden başlat (`zm-guncelle`):
    ```
    ZM_DISCORD_UYGULAMA=<Application ID>
    ZM_DISCORD_ACIK_ANAHTAR=<Public Key>
