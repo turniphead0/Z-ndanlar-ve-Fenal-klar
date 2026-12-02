@@ -77,7 +77,7 @@ function chatGif(u) {
   if (u.length <= 600 && /^https:\/\/[^\s"'<>]+$/.test(u)) { try { new URL(u); return u; } catch (e) {} }
   return null;
 }
-const SISTEM_AD = { dnd5e: "5e Fantastik", coc7: "d100 Korku", yze: "d6 Zar Havuzu", pf2e: "ORC Fantastik", motw: "Canavar Avı", fitd: "Forged in the Dark", cairn: "Cairn 2e", s24xx: "24XX", isw: "Demir Yemin", dw: "PbtA Zindan", fate: "4dF Aspekt", brp: "d100 Evrensel", bfrpg: "Eski Okul d20" };
+const SISTEM_AD = { dnd5e: "5e Fantastik", coc7: "d100 Korku", yze: "d6 Zar Havuzu", pf2e: "ORC Fantastik", motw: "Canavar Avı", fitd: "Forged in the Dark", cairn: "Cairn 2e", s24xx: "24XX", isw: "Ironsworn", dw: "PbtA Zindan", fate: "4dF Aspekt", brp: "d100 Evrensel", bfrpg: "Basic Fantasy RPG" };
 const escAttr = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const FORUM_KATEGORI = ["Genel sohbet", "Oyuncu arıyorum", "Masa arıyorum", "Kurallar", "Paylaşım"];
 const metin = (v, n) => String(v == null ? "" : v).replace(/\r\n/g, "\n").trim().slice(0, n);

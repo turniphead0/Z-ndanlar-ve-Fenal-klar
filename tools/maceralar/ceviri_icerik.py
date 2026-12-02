@@ -470,7 +470,7 @@ ANLATI = {
 MACERALAR.append(ANLATI)
 
 
-# ---------------------------------------------------------------- Eski Okul d20: Adventures in the Frontier Lands çevirisi (CC BY-SA 4.0)
+# ---------------------------------------------------------------- Basic Fantasy RPG: Adventures in the Frontier Lands çevirisi (CC BY-SA 4.0)
 _AFL_SRC = "https://junkyardtornado.itch.io/junkyardtornado-fill-the-hex-project"
 
 
@@ -480,7 +480,7 @@ def _bf(name, meta, ac, hd, hp, ab, atk, move, morale, xp, notes, text, size=1):
 
 
 SINIR = {
-    "id": "sinir-topraklari", "sys": "bfrpg", "sysName": "Eski Okul d20 (Basic Fantasy uyumlu)", "title": "Sınır Topraklarında Maceralar",
+    "id": "sinir-topraklari", "sys": "bfrpg", "sysName": "Basic Fantasy RPG", "title": "Sınır Topraklarında Maceralar",
     "tagline": "Vahşi bir kıyıda genç bir kasaba, çevresinde altı tehlikeli yer ve altı birbirine güvenmeyen topluluk.",
     "level": "Karışık", "players": "Bir grup maceracı", "length": "Kampanya (kum havuzu)",
     "summary": "Sunderdale kasabası Kesper Körfezi'nin kıyısında, el değmemiş bir toprakta büyüyor. Kuzeyde hobgoblinlerin ele geçirdiği eski kale, bataklıkta vampir Kont Rot'un yıkık şatosu, dağlarda trollerin mağaraları, körfezde bir gemi batığı ve güneyde tuhaf rahiplerin kulesi var. 36 altıgenlik bir keşif haritası için mekânlar, karşılaşma tabloları ve gruplar.",
