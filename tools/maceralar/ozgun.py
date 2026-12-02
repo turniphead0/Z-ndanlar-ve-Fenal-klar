@@ -9,7 +9,10 @@ Karakter ve canavar kartları tools/maceralar/ozgun_taban.json'daki sistem varsa
 import copy, json, os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-TABAN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ozgun_taban.json"), encoding="utf-8"))
+HERE = os.path.dirname(os.path.abspath(__file__))
+TABAN = json.load(open(os.path.join(HERE, "ozgun_taban.json"), encoding="utf-8"))
+# 5e kartları uygulamanın hazır yaratık kütüphanesinden (Black Flag RD, ORC) HAZIR5E.toCard ile alınmıştır.
+KART5E = json.load(open(os.path.join(HERE, "ozgun_5e.json"), encoding="utf-8"))
 OUT = os.path.join(ROOT, "web", "ext", "maceralar")
 T = 1793000000000
 CREDIT = "Zar Masası (özgün macera)"
@@ -67,8 +70,8 @@ def pages_of(a):
     g = a["guide"]
     p1 = [a["title"].upper(), a["tagline"], "",
           f"{a['length']}, {a['players']} için · {a['sysName']}",
-          f"Yazan: Zar Masası · Lisans: {LIC} ({LIC_URL})",
-          "Bu macerayı serbestçe oynayabilir, değiştirebilir ve paylaşabilirsin; kaynağını belirtmen yeterli.", "",
+          *(a.get("byline") or [f"Yazan: Zar Masası · Lisans: {LIC} ({LIC_URL})",
+          "Bu macerayı serbestçe oynayabilir, değiştirebilir ve paylaşabilirsin; kaynağını belirtmen yeterli."]), "",
           "HİKÂYENİN ÖZÜ", g["premise"], "", "KANCA", g["hook"], "", "AKIŞ", g["structure"], "",
           "YÖNETİCİNİN BİLMESİ GEREKENLER"] + ["• " + s for s in g["secrets"]]
     p2 = ["BÖLÜMLER", ""]
@@ -92,7 +95,7 @@ def pages_of(a):
          ["", "SON", g["ending"]]
     if a.get("extraPage"):
         p4 += ["", *a["extraPage"]]
-    p5 = ["ATIF VE LİSANS", "",
+    p5 = ["ATIF VE LİSANS", ""] + a["licensePage"] if a.get("licensePage") else ["ATIF VE LİSANS", "",
           f"{a['title']}, Zar Masası için özgün olarak yazılmıştır ve Creative Commons Atıf 4.0 Uluslararası (CC BY 4.0) lisansıyla yayımlanmıştır: {LIC_URL}",
           "Paylaşırken ya da uyarlarken şöyle atıf yapabilirsin: \"" + a["title"] + ", Zar Masası, CC BY 4.0\".",
           f"Kaynak dosyalar: {SRC}", "",
@@ -126,8 +129,13 @@ def build(a):
         chars[o["id"]] = o
     mons = {}
     for i, m in enumerate(a["monsters"]):
-        m = {k: v for k, v in m.items() if not k.startswith("_")}
-        o = merge(TABAN[sysk]["monster"], m)
+        mm = m
+        m = {k: v for k, v in m.items() if not k.startswith("_") and k != "lib"}
+        o = merge(KART5E[a_lib] if (a_lib := mm.get("lib")) else TABAN[sysk]["monster"], m)
+        if mm.get("lib") and m.get("notes"):
+            o["notes"] = m["notes"] + "\n" + KART5E[mm["lib"]]["notes"]
+        if mm.get("lib") and m.get("hpMax"):
+            o["hp"] = m["hpMax"]
         o["id"] = f"{pre}-mo{i}"
         o["updated"] = T
         mons[o["id"]] = o
@@ -140,7 +148,7 @@ def build(a):
     with open(os.path.join(OUT, pre + ".json"), "w", encoding="utf-8") as f:
         json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
     return {"id": pre, "sys": sysk, "title": a["title"], "level": a["level"], "players": a["players"], "length": a["length"],
-            "summary": a["summary"], "credit": CREDIT, "license": LIC, "licenseUrl": LIC_URL, "source": SRC}
+            "summary": a["summary"], "credit": a.get("credit", CREDIT), "license": a.get("license", LIC), "licenseUrl": a.get("licenseUrl", LIC_URL), "source": a.get("source", SRC)}
 
 
 from ozgun_icerik import MACERALAR  # noqa: E402  (içerik ayrı dosyada)

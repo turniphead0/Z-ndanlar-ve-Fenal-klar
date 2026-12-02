@@ -1,0 +1,279 @@
+{
+ "Bandit": {
+  "name": "Haydut",
+  "meta": "Orta insansı (herhangi bir soy)",
+  "ac": 12,
+  "acNote": "(deri zırh)",
+  "hpMax": 9,
+  "hpDice": "",
+  "speed": "30 ft.",
+  "cr": "1/8",
+  "size": 1,
+  "ab": {
+   "str": 10,
+   "dex": 12,
+   "con": 12,
+   "int": 10,
+   "wis": 10,
+   "cha": 10
+  },
+  "saves": "",
+  "skills": "Algı 10 · Gizlilik 13",
+  "senses": "—",
+  "languages": "herhangi bir dil (genellikle Ortak)",
+  "traits": "Opportunist. The bandit has advantage on opportunity attacks.\n\nBONUS EYLEMLER\nSteal Item. The bandit steals an object from one creature it can see within 5 feet of it. The target must succeed on a DC 11 DEX save or lose one object it is wearing or carrying of the bandit’s choice. The object must weigh no more than 10 pounds, can’t be a weapon, and can’t be wrapped around or firmly attached to the target, such as a shirt or armor.",
+  "attacks": [
+   {
+    "name": "Pala",
+    "bonus": "+3",
+    "dmg": "1d6+1",
+    "type": "kesici"
+   },
+   {
+    "name": "Hafif arbalet",
+    "bonus": "+3",
+    "dmg": "1d8+1",
+    "type": "delici"
+   }
+  ],
+  "notes": "Kaynak: Bandit, Black Flag Roleplaying Reference Document v0.2, © Open Design LLC d/b/a Kobold Press (ORC License).",
+  "hp": 9,
+  "res": "",
+  "immun": "",
+  "vuln": ""
+ },
+ "Bandit Captain": {
+  "name": "Haydut Reisi",
+  "meta": "Orta insansı (herhangi bir soy)",
+  "ac": 16,
+  "acNote": "(çivili deri)",
+  "hpMax": 51,
+  "hpDice": "",
+  "speed": "30 ft.",
+  "cr": "2",
+  "size": 1,
+  "ab": {
+   "str": 14,
+   "dex": 18,
+   "con": 14,
+   "int": 14,
+   "wis": 10,
+   "cha": 14
+  },
+  "saves": "",
+  "skills": "Algı 10 · Gizlilik 16",
+  "senses": "—",
+  "languages": "herhangi iki dil",
+  "traits": "Opportunist. The bandit captain has advantage on opportunity attacks.\n\nEYLEMLER\nMultiattack. The bandit captain makes one Dagger attack and two Scimitar attacks, or it makes three Dagger attacks.\n\nBONUS EYLEMLER\nReposition Forces (Recharge 5–6). Each friendly bandit and thug under the bandit captain’s command moves up to half its speed in a direction of the captain’s choice. This movement doesn’t provoke opportunity attacks.\nSteal Item. The bandit captain steals an object from one creature it can see within 5 feet of it. The target must succeed on a DC 14 DEX save or lose one object it is wearing or carrying of the bandit captain’s choice. The object must weigh no more than 10 pounds, can’t be a weapon, and can’t be wrapped around or firmly attached to the target, such as a shirt or armor.\n\nTEPKİLER\nParry. The bandit captain adds 2 to its AC against one melee attack that would hit it. To do so, the captain must see the attacker and be wielding a melee weapon.",
+  "attacks": [
+   {
+    "name": "Hançer",
+    "bonus": "+6",
+    "dmg": "1d4+4",
+    "type": "delici"
+   },
+   {
+    "name": "Pala",
+    "bonus": "+6",
+    "dmg": "1d6+4",
+    "type": "kesici"
+   }
+  ],
+  "notes": "Kaynak: Bandit Captain, Black Flag Roleplaying Reference Document v0.2, © Open Design LLC d/b/a Kobold Press (ORC License).",
+  "hp": 51,
+  "res": "",
+  "immun": "",
+  "vuln": ""
+ },
+ "Guard": {
+  "name": "Muhafız",
+  "meta": "Orta insansı (herhangi bir soy)",
+  "ac": 14,
+  "acNote": "(zincir gömlek)",
+  "hpMax": 8,
+  "hpDice": "",
+  "speed": "30 ft.",
+  "cr": "1/8",
+  "size": 1,
+  "ab": {
+   "str": 12,
+   "dex": 12,
+   "con": 12,
+   "int": 10,
+   "wis": 12,
+   "cha": 10
+  },
+  "saves": "",
+  "skills": "Algı 13 · Gizlilik 11",
+  "senses": "—",
+  "languages": "herhangi bir dil (genellikle Ortak)",
+  "traits": "EYLEMLER\nSpear. Melee or Ranged Weapon Attack: +3 to hit, reach 5 ft. or range 20/60 ft., one target. Hit: 4 (1d6 + 1) piercing damage, or 5 (1d8 + 1) piercing damage if used with two hands to make a melee attack.\n\nTEPKİLER\nProtector’s Parry. When a friendly creature the guard can see within 5 feet of it is the target of an attack, the guard can interpose its weapon between the creature and the attacker. The friendly creature adds 2 to its AC against that attack. To use this reaction, the guard must be able to see the attacker and be wielding a melee weapon.",
+  "attacks": [
+   {
+    "name": "Mızrak",
+    "bonus": "+3",
+    "dmg": "1d6+1",
+    "type": "delici"
+   }
+  ],
+  "notes": "Kaynak: Guard, Black Flag Roleplaying Reference Document v0.2, © Open Design LLC d/b/a Kobold Press (ORC License).",
+  "hp": 8,
+  "res": "",
+  "immun": "",
+  "vuln": ""
+ },
+ "Thug": {
+  "name": "Kabadayı",
+  "meta": "Orta insansı (herhangi bir soy)",
+  "ac": 11,
+  "acNote": "(deri zırh)",
+  "hpMax": 25,
+  "hpDice": "",
+  "speed": "30 ft.",
+  "cr": "1/2",
+  "size": 1,
+  "ab": {
+   "str": 14,
+   "dex": 10,
+   "con": 14,
+   "int": 10,
+   "wis": 10,
+   "cha": 10
+  },
+  "saves": "",
+  "skills": "Algı 10 · Gizlilik 12",
+  "senses": "—",
+  "languages": "herhangi bir dil (genellikle Ortak)",
+  "traits": "Brutal. A melee weapon deals one extra die of its damage when the thug hits with it (included in the attack).\nPack Tactics. The thug has advantage on attack rolls against a creature if at least one of the thug’s allies is within 5 feet of the creature and the ally isn’t incapacitated.\n\nBONUS EYLEMLER\nSucker Punch. The thug employs unscrupulous tactics to hit its opponent in a vulnerable spot. One creature the thug can see within 5 feet of it must make a DC 12 DEX save. On a failure, the target takes 2 (1d4) bludgeoning damage.",
+  "attacks": [
+   {
+    "name": "Sopa",
+    "bonus": "+4",
+    "dmg": "2d4+2",
+    "type": "ezici"
+   },
+   {
+    "name": "Ağır arbalet",
+    "bonus": "+2",
+    "dmg": "1d10",
+    "type": "delici"
+   }
+  ],
+  "notes": "Kaynak: Thug, Black Flag Roleplaying Reference Document v0.2, © Open Design LLC d/b/a Kobold Press (ORC License).",
+  "hp": 25,
+  "res": "",
+  "immun": "",
+  "vuln": ""
+ },
+ "Stirge": {
+  "name": "Kan Emici",
+  "meta": "Minik hayvan",
+  "ac": 14,
+  "acNote": "(doğal zırh)",
+  "hpMax": 7,
+  "hpDice": "",
+  "speed": "10 ft., uçma 40 ft.",
+  "cr": "1/8",
+  "size": 1,
+  "ab": {
+   "str": 4,
+   "dex": 14,
+   "con": 10,
+   "int": 2,
+   "wis": 8,
+   "cha": 6
+  },
+  "saves": "",
+  "skills": "Algı 9 · Gizlilik 12",
+  "senses": "karanlıkta görüş 60 ft.",
+  "languages": "—",
+  "traits": "EYLEMLER\nBlood Drain. Melee Weapon Attack: +4 to hit, reach 5 ft., one creature. Hit: 4 (1d4 + 2) piercing damage, and the stirge attaches to the target. While attached, the stirge can’t attack, and at the start of each of the stirge’s turns, the target loses 4 (1d4 + 2) HP due to blood loss. The attached stirge moves with the target whenever the target moves, requiring none of the stirge’s movement. If can detach itself by spending 5 feet of its movement on its turn. It does so after it drains 8 HP of blood from the target or the target dies. A creature, including the target, can use its action to detach the stirge.\n\nTEPKİLER\nReactive Wiggle. When the stirge is the target of an attack from a creature within 5 feet of it while it is attached to a creature, the stirge can wiggle, exposing the flesh where it is attached. The attacker must succeed on a DC 12 DEX save or the attack targets the creature to which the stirge is attached instead of the stirge.",
+  "attacks": [
+   {
+    "name": "Blood Drain",
+    "bonus": "+4",
+    "dmg": "1d4+2",
+    "type": "delici"
+   }
+  ],
+  "notes": "Kaynak: Stirge, Black Flag Roleplaying Reference Document v0.2, © Open Design LLC d/b/a Kobold Press (ORC License).",
+  "hp": 7,
+  "res": "",
+  "immun": "",
+  "vuln": ""
+ },
+ "Rat, Swarm of Rats": {
+  "name": "Sıçan Sürüsü",
+  "meta": "Orta sürü (minik hayvan)",
+  "ac": 10,
+  "acNote": "",
+  "hpMax": 14,
+  "hpDice": "",
+  "speed": "30 ft., yüzme 30 ft.",
+  "cr": "1/4",
+  "size": 1,
+  "ab": {
+   "str": 8,
+   "dex": 10,
+   "con": 8,
+   "int": 2,
+   "wis": 10,
+   "cha": 2
+  },
+  "saves": "",
+  "skills": "Algı 10 · Gizlilik 12",
+  "senses": "karanlıkta görüş 30 ft.",
+  "languages": "—",
+  "traits": "Accustomed to Filth. The swarm has advantage on saves against contracting diseases.\nHeightened Smell. The swarm’s Perception is 15 when perceiving by smell.\nSwarm. The swarm can occupy another creature’s space and vice versa, and the swarm can move through any opening large enough for a Tiny rat. The swarm can’t regain HP or gain temporary HP.\nSwarm Resilience. The swarm is resistant to bludgeoning, piercing, and slashing damage, and it is immune to the charmed, frightened, grappled, paralyzed, petrified, prone, restrained, and stunned conditions.\n\nEYLEMLER\nBites. Melee Weapon Attack: +2 to hit, reach 0 ft., one target in the swarm’s space. Hit: 7 (2d6) piercing damage, or 3 (1d6) piercing damage if the swarm has half of its HP or fewer. If the target is a creature, it must make a DC 9 CON save. On a failure, the target contracts the rat plague disease (see Diseased Rats sidebar) or is poisoned until the end of its next turn (the GM’s choice).",
+  "attacks": [
+   {
+    "name": "Bites",
+    "bonus": "+2",
+    "dmg": "2d6",
+    "type": "delici"
+   }
+  ],
+  "notes": "Kaynak: Rat, Swarm of Rats, Black Flag Roleplaying Reference Document v0.2, © Open Design LLC d/b/a Kobold Press (ORC License).",
+  "hp": 14,
+  "res": "Swarm Resilience",
+  "immun": "Swarm Resilience",
+  "vuln": ""
+ },
+ "Shambling Mound": {
+  "name": "Sürünen Höyük",
+  "meta": "Büyük bitki",
+  "ac": 15,
+  "acNote": "(doğal zırh)",
+  "hpMax": 110,
+  "hpDice": "",
+  "speed": "20 ft., yüzme 20 ft.",
+  "cr": "5",
+  "size": 2,
+  "ab": {
+   "str": 18,
+   "dex": 8,
+   "con": 16,
+   "int": 4,
+   "wis": 10,
+   "cha": 4
+  },
+  "saves": "",
+  "skills": "Algı 10 · Gizlilik 12",
+  "senses": "keskin algı 60 ft. (bu menzilin ötesini algılayamaz)",
+  "languages": "—",
+  "traits": "Lightning Absorption. Whenever the shambling mound is subjected to lightning damage, it takes no damage and regains HP equal to the lightning damage dealt.\nPlant Resilience. The shambling mound is resistant to exhaustion and to the paralyzed, petrified, and unconscious conditions.\nRotting Vegetation. The shambling mound emits the smell of rotting vegetation. A creature that starts its turn within 10 feet of the shambling mound must succeed on a DC 14 CON save or be poisoned until the start of its next turn.\n\nEYLEMLER\nMultiattack. The shambling mound makes two Slam attacks. If both attacks hit a Medium or smaller target, the target is grappled (escape DC 14).\nSlam. Melee Weapon Attack: +7 to hit, reach 5 ft., one target. Hit: 13 (2d8 + 4) bludgeoning damage plus 7 (2d6) poison damage.\n\nBONUS EYLEMLER\nEngulf. The shambling mound engulfs a Medium or smaller creature grappled by it. In addition to being grappled, the engulfed target is blinded, restrained, and unable to breathe, and it must succeed on a DC 14 CON save at the start of each of the mound’s turns or take 4 (1d8) bludgeoning damage and 3 (1d6) poison damage. If the mound moves, the engulfed target moves with it. The mound can have only one creature engulfed at a time.",
+  "attacks": [
+   {
+    "name": "Çarpma",
+    "bonus": "+7",
+    "dmg": "2d8+4",
+    "type": "ezici"
+   }
+  ],
+  "notes": "Kaynak: Shambling Mound, Black Flag Roleplaying Reference Document v0.2, © Open Design LLC d/b/a Kobold Press (ORC License).",
+  "hp": 110,
+  "res": "soğuk, ateş | Plant Resilience",
+  "immun": "şimşek | kör, sağır",
+  "vuln": ""
+ }
+}
