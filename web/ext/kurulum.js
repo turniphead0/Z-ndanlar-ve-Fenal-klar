@@ -120,7 +120,8 @@
     if (a.once) try { a.once(); } catch (e) { }
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
     if (!SP) return;
-    const el = bul(a.sel);
+    let el = bul(a.sel);
+    if (el && a.ust) el = el.closest(a.ust) || el;
     // Bulunamayan adım atlanır; hiçbiri yoksa ortada açıklama kalır.
     if (!el && SP.adimlar.some((b, j) => j > SP.i)) { SP.i++; return spotCiz(); }
     SP.el = el;
@@ -135,12 +136,12 @@
     else { spotYerlestir(); setTimeout(spotYerlestir, az() ? 0 : 320); }
     k.querySelector('[data-zk-spot="ileri"]')?.focus({ preventScroll: true });
   }
-  function spot(adimlar, baslik) {
+  function spot(adimlar, baslik, sonra) {
     adimlar = (adimlar || []).filter(Boolean); if (!adimlar.length) return;
     spotKapat();
     const ov = document.createElement("div"); ov.className = "zk-spot"; ov.innerHTML = `<div class="zk-perde"></div><div class="zk-delik" hidden></div><div class="zk-kart" role="dialog" aria-modal="false" aria-live="polite"></div>`;
     document.body.appendChild(ov);
-    SP = { adimlar, i: 0, ov, delik: ov.querySelector(".zk-delik"), perde: ov.querySelector(".zk-perde"), kart: ov.querySelector(".zk-kart"), baslik };
+    SP = { adimlar, i: 0, ov, delik: ov.querySelector(".zk-delik"), perde: ov.querySelector(".zk-perde"), kart: ov.querySelector(".zk-kart"), baslik, sonra };
     addEventListener("resize", spotYerlestir); addEventListener("scroll", spotYerlestir, true);
     spotCiz();
   }
@@ -203,7 +204,7 @@
     if (W.adim === 2) return `<h3>Hangi sistemle oynayacaksınız?</h3><p>Karakter kağıdı, zar tepsisi ve canavar kartları buna göre gelir. Oyun kurulduktan sonra değiştirilemez.</p>
       <div class="zk-sistemler" role="radiogroup" aria-label="Oyun sistemi">${Object.entries(SYSINFO).map(([k, v], i) => `<button type="button" role="radio" class="zk-sis-k" style="--i:${i}" data-zkw="sys" data-k="${k}" aria-checked="${s === k}"><span class="zk-sis-kisa">${esc(v.short)}</span><b>${esc(v.name)}</b><small>${esc(v.blurb)}</small>${maceralar(k).length ? `<span class="zk-rozet">Hazır macera var</span>` : ""}</button>`).join("")}</div>
       ${s === "yze" ? `<label class="zk-yze"><span class="lbl">Şablon</span><select class="f" id="zkYze">${Object.entries(YZE_PRESETS).map(([k, p]) => `<option value="${k}" ${W.yze === k ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>` : ""}
-      <div class="zw-learn"><b>Yöneticinin adı: ${esc(gmT(s))}</b><br>Bu sistemde masayı yöneten kişiye böyle denir; bu masada sen de öyle anılırsın.</div>`;
+      <div class="zw-learn"><b>Yöneticinin adı: ${esc(gmT(s))}</b><br>Bu sistemde masayı yöneten kişiye böyle denir; bu masada sen de öyle anılırsın.</div>${window.ZM_OGRETICI ? `<button type="button" class="btn sm zk-ogr" data-og="1" data-og-sys="${esc(s)}" data-og-rol-ac="dm">Bu sistem nasıl oynanır? Öğreticiyi aç</button>` : ""}`;
     if (W.adim === 3) { const l = baslangiclar(s); if (!l.some(x => x.k === W.bas)) W.bas = "bos";
       return `<h3>Nereden başlamak istersin?</h3><p>Boş bir masayla kendi dünyanı kurabilir ya da hazır içerikle hemen oynamaya geçebilirsin. Seçtiğin şey masaya kurulur; sonradan her şeyi değiştirebilirsin.</p>
       <div class="zk-bas" role="radiogroup" aria-label="Başlangıç">${l.map((x, i) => `<button type="button" role="radio" class="zk-bas-k" style="--i:${i}" data-zkw="bas" data-k="${esc(x.k)}" aria-checked="${W.bas === x.k}"><b>${esc(x.ad)}</b>${x.etiket ? `<span class="zk-rozet">${esc(x.etiket)}</span>` : ""}<small>${esc(x.alt)}</small>
