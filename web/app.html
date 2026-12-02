@@ -1449,9 +1449,9 @@ function newMonster(){ return {id:uid("mo"),name:"Yeni yaratık",meta:"Orta insa
 function viewMonsters(){
   const list=Object.values(S.monsters).sort((a,b)=>String(a.name).localeCompare(String(b.name),"tr"));
   if(!S.monsters[S.monId]) S.monId=list[0]?.id||null; const mo=S.monsters[S.monId];
-  return `<section class="mons"><div class="vhead" style="margin:0"><h2 class="h2">Canavar kartları <span class="dmtag">Sadece ${gmT()}</span></h2><span class="sp"></span><button class="btn" data-act="newmon">+ Yeni kart</button></div>
+  return `<section class="mons"><div class="vhead" style="margin:0"><h2 class="h2">Canavar kartları <span class="dmtag">Sadece ${gmT()}</span></h2><span class="sp"></span>${sysKey()==="dnd5e"&&window.HAZIR5E?`<button class="btn" data-act="mon-lib">Hazır yaratık</button>`:""}<button class="btn" data-act="newmon">+ Yeni kart</button></div>
     ${list.length?`<div class="chips">${list.map(x=>`<button class="chip" data-act="selmon" data-id="${x.id}" aria-pressed="${x.id===S.monId}">${esc(x.name)}${sysKey()==="dnd5e"?`<small>KD ${esc(x.cr)}</small>`:xsys()?.monChip?xsys().monChip(x):""}</button>`).join("")}</div>`:""}
-    ${mo?(sysKey()==="coc7"?cocStatBlock(mo):sysKey()==="yze"?yzeStatBlock(mo):xsys()?xsys().statBlock(mo):statBlock(mo)):`<div class="empty"><p>Henüz canavar kartı yok. Kartlar oyunculara görünmez.</p><button class="btn pri" data-act="newmon">+ Yeni kart</button></div>`}</section>`;
+    ${mo?(sysKey()==="coc7"?cocStatBlock(mo):sysKey()==="yze"?yzeStatBlock(mo):xsys()?xsys().statBlock(mo):statBlock(mo)):`<div class="empty"><p>Henüz canavar kartı yok. Kartlar oyunculara görünmez.</p><button class="btn pri" data-act="newmon">+ Yeni kart</button>${sysKey()==="dnd5e"&&window.HAZIR5E?` <button class="btn" data-act="mon-lib">Hazır yaratık</button>`:""}</div>`}</section>`;
 }
 function statBlock(mo){
   const M=(k,ph,cls="f",type="text")=>`<input class="${cls}" type="${type}" data-mo="${k}" value="${esc(getPath(mo,k)??"")}" placeholder="${esc(ph)}" aria-label="${esc(ph)}">`;
@@ -1948,6 +1948,7 @@ main.addEventListener("click",e=>{
     case "cend": armed(b,()=>{ S.combat.current={id:"current",round:1,active:null,started:false,entries:{}}; save("combat",S.combat.current); lastTurnKey=null; announceTurn(); render(); toast("Savaş bitti") }); break;
     /* canavarlar */
     case "newmon": { const n=sysKey()==="coc7"?cocMonsterNew():sysKey()==="yze"?yzeMonsterNew():xsys()?xsys().newMonster():newMonster(); save("monsters",n); S.monId=n.id; render(); $(".stname")?.select(); break }
+    case "mon-lib": window.HAZIR5E?.open(); break;
     case "selmon": S.monId=b.dataset.id; render(); break;
     case "mon-dup": { const n=clone(mo); n.id=uid("mo"); n.name=mo.name+" (kopya)"; save("monsters",n); S.monId=n.id; render(); break }
     case "mon-del": armed(b,()=>{ del("monsters",mo.id); S.monId=null; render() }); break;
