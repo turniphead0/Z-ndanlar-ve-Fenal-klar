@@ -2,13 +2,40 @@
 # Zar Masası'nı HTTPS ile kurar ya da günceller (Ubuntu + Docker). Önünde Caddy durur ve Let's Encrypt
 # sertifikasını kendisi alıp yeniler. Veriler (zar-masasi-veri birimi) ve ~/zm.env ayarları korunur.
 #
-# Kullanım (depo klasöründe, sudo OLMADAN):
-#   bash deploy/kur.sh                    alan adı yoksa sunucunun IP'sinden ücretsiz bir sslip.io adresi kullanılır
+# Kullanım (sudo OLMADAN):
+#   zm-guncelle                           her yerden: GitHub'daki son kodu çeker ve sunucuyu yeniden kurar
+#   bash deploy/kur.sh                    aynısı, depo klasöründen (zm-guncelle komutunu da ilk seferde bu kurar)
 #   bash deploy/kur.sh masa.ornek.com     kendi alan adın (DNS kaydı bu sunucunun IP'sini göstermeli)
+#   ZM_GUNCELLEME=0 bash deploy/kur.sh    kodu çekmeden, klasördeki haliyle kur (ör. bir dalı denemek için)
 # Seçilen alan adı ~/zm-alan-adi dosyasına yazılır; sonraki güncellemelerde yine o kullanılır.
+# Yalnızca depo klasöründeki kod değişir; ~/zm.env, ~/zm-yedek.env, ~/zm-alan-adi, ~/zm-yedekler ve
+# Docker birimlerindeki veriler (zar-masasi-veri, caddy-veri) olduğu gibi kalır.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$(readlink -f "$0")")/.."
 KOK="$PWD"
+
+# 0) Önce GitHub'daki main dalının son halini çek. Bu dosya da değişebileceği için güncelleme bitince betik
+# kendini yeni haliyle baştan başlatır (ZM_GUNCELLENDI=1 tekrar çekmesini önler). Bash betiği okurken
+# satır satır ilerlediğinden bu bölüm { } içinde: dosya değişmeden önce tamamı okunmuş olur.
+{
+  if [ "${ZM_GUNCELLEME:-1}" != 0 ] && [ -z "${ZM_GUNCELLENDI:-}" ] && [ -d "$KOK/.git" ]; then
+    echo "0/4 Son kod GitHub'dan çekiliyor…"
+    ONCE="$(git -C "$KOK" rev-parse --short HEAD 2>/dev/null || echo yok)"
+    if git -C "$KOK" fetch -q origin refs/heads/main && git -C "$KOK" reset -q --hard FETCH_HEAD; then
+      SONRA="$(git -C "$KOK" rev-parse --short HEAD)"
+      if [ "$ONCE" = "$SONRA" ]; then echo "    Kod zaten güncel ($SONRA)."; else echo "    Kod güncellendi: $ONCE → $SONRA"; fi
+      export ZM_GUNCELLENDI=1
+      exec bash "$KOK/deploy/kur.sh" "$@"
+    else
+      echo "    Kod çekilemedi (internet ya da GitHub sorunu?). Klasördeki mevcut kodla devam ediliyor."
+    fi
+  fi
+}
+
+# Kısa komut: "zm-guncelle" her klasörden bu betiği çalıştırır (her kurulumda yeniden yazılır).
+printf '#!/usr/bin/env bash\n# Zar Masası: son kodu çek ve sunucuyu yeniden kur (deploy/kur.sh yazdı)\nexec bash %q "$@"\n' "$KOK/deploy/kur.sh" \
+  | sudo tee /usr/local/bin/zm-guncelle >/dev/null && sudo chmod 755 /usr/local/bin/zm-guncelle \
+  || echo "zm-guncelle komutu kurulamadı; güncellemek için: bash $KOK/deploy/kur.sh"
 AYAR="$HOME/zm-alan-adi"
 
 ALAN="${1:-${ZM_ALAN_ADI:-}}"
@@ -73,11 +100,12 @@ for _ in $(seq 1 24); do
     echo
     echo "Hazır: https://$ALAN/"
     echo "Oyuncular bu adresi kullanır. Eski http://IP adresi de otomatik olarak buraya yönlenir."
+    echo "Bir dahaki güncelleme için her klasörden yalnızca şunu yaz: zm-guncelle"
     exit 0
   fi
   sleep 5
 done
 echo
 echo "HTTPS henüz çalışmıyor. En sık sebep: Lightsail güvenlik duvarında 443 (HTTPS) portu kapalı."
-echo "Portu açtıktan sonra bu komutu yeniden çalıştır. Ayrıntı için: sudo docker logs caddy --tail 30"
+echo "Portu açtıktan sonra zm-guncelle komutunu yeniden çalıştır. Ayrıntı için: sudo docker logs caddy --tail 30"
 exit 1
