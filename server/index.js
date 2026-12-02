@@ -77,7 +77,7 @@ function chatGif(u) {
   if (u.length <= 600 && /^https:\/\/[^\s"'<>]+$/.test(u)) { try { new URL(u); return u; } catch (e) {} }
   return null;
 }
-const SISTEM_AD = { dnd5e: "5e Fantastik", coc7: "d100 Korku", yze: "d6 Zar Havuzu", pf2e: "ORC Fantastik", motw: "Canavar Avı" };
+const SISTEM_AD = { dnd5e: "5e Fantastik", coc7: "d100 Korku", yze: "d6 Zar Havuzu", pf2e: "ORC Fantastik", motw: "Canavar Avı", fitd: "Forged in the Dark", cairn: "Cairn 2e", s24xx: "24XX", isw: "Demir Yemin", dw: "PbtA Zindan", fate: "4dF Aspekt", brp: "d100 Evrensel", bfrpg: "Eski Okul d20" };
 const escAttr = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const FORUM_KATEGORI = ["Genel sohbet", "Oyuncu arıyorum", "Masa arıyorum", "Kurallar", "Paylaşım"];
 const metin = (v, n) => String(v == null ? "" : v).replace(/\r\n/g, "\n").trim().slice(0, n);
@@ -236,7 +236,7 @@ function createServer(opts = {}) {
   }
   const sunDosya = (req, res, f, type, cache) => sunKayit(req, res, dosyaKaydi(f), type, cache);
   // Sıra önemli: veri dosyaları önce, onları kullanan eklentiler sonra.
-  const EXT_SCRIPTS = ["doku", "veri-5e", "pencereler", "sihirbaz", "buyu", "gelisim", "gelisim-diger", "veri-pf2e", "pf2e", "pf2-sihirbaz", "motw", "maceralar", "cozumleyici", "mobilya", "katlar", "isik", "saldiri", "tavan", "birinci-sahis", "uc-boyut", "tema", "oyunlar", "bildirim", "sohbet", "forum", "sosyal", "galeri", "botlar", "discord", "kurulum", "mobil-mod"];
+  const EXT_SCRIPTS = ["doku", "veri-5e", "pencereler", "sihirbaz", "buyu", "gelisim", "gelisim-diger", "veri-pf2e", "pf2e", "pf2-sihirbaz", "motw", "hafif", "hafif2", "hazir-yaratik", "maceralar", "cozumleyici", "mobilya", "katlar", "isik", "saldiri", "tavan", "birinci-sahis", "uc-boyut", "tema", "oyunlar", "bildirim", "sohbet", "forum", "sosyal", "galeri", "botlar", "discord", "kurulum", "mobil-mod"];
   const EXT_TYPES = { ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml" };
   const MOBIL_TYPES = { ".webmanifest": "application/manifest+json; charset=utf-8", ".json": "application/manifest+json; charset=utf-8" };
   function send(res, code, body, type = "application/json; charset=utf-8", extra = {}) {
@@ -255,6 +255,8 @@ function createServer(opts = {}) {
       if (req.method === "GET" && /^\/i18n\/[a-z]{2}\.js$/.test(p)) {
         return sunKayit(req, res, dilBetigi(path.basename(p, ".js")), "text/javascript; charset=utf-8");
       }
+      // 5e hazır yaratık kütüphanesi (Black Flag Reference Document, ORC): yalnızca "Hazır yaratık" açılınca istenir.
+      if (req.method === "GET" && p === "/veri/yaratiklar-5e.json") return sunDosya(req, res, path.join(WEB, "veri", "yaratiklar-5e.json"), "application/json; charset=utf-8");
       if (req.method === "GET" && p === "/zip.js") return sunDosya(req, res, path.join(WEB, "zip.js"), "text/javascript; charset=utf-8");
       if (req.method === "GET" && p === "/shim.js") return sunDosya(req, res, path.join(WEB, "shim.js"), "text/javascript; charset=utf-8");
       // Bütün sayfalarda aynı üst menü, genel arama (Ctrl+K), profil kartı, tema ve yazı boyutu.

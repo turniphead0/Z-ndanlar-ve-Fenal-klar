@@ -1,6 +1,6 @@
 # Zar Masası
 
-Ücretsiz ve açık kaynak bir sanal oyun masası (VTT). 5e Fantastik (SRD 5.1), ORC Fantastik (üç eylem), d100 Kozmik Korku, d6 Zar Havuzu ve Canavar Avı (PbtA) sistemleri için karakter kağıtları, zar tepsisi, sisli harita ve jetonlar, savaş sırası, canavar kartları, notlar, ses/müzik ve (isteğe bağlı) yapay zekâ destekli senaryo yardımcısı içerir.
+Ücretsiz ve açık kaynak bir sanal oyun masası (VTT). 5e Fantastik (SRD 5.1), ORC Fantastik (üç eylem), d100 Kozmik Korku, d6 Zar Havuzu, Canavar Avı (PbtA), Forged in the Dark, Cairn 2e, 24XX, Demir Yemin (Ironsworn uyumlu), PbtA Zindan (Dungeon World uyumlu), 4dF Aspekt (Fate uyumlu), d100 Evrensel (ORC) ve Eski Okul d20 (Basic Fantasy uyumlu) sistemleri için karakter kağıtları, zar tepsisi, sisli harita ve jetonlar, savaş sırası, canavar kartları, notlar, ses/müzik ve (isteğe bağlı) yapay zekâ destekli senaryo yardımcısı içerir.
 
 Uygulama iki şekilde kullanılabilir:
 
@@ -216,11 +216,36 @@ Uygulamanın kodu MIT lisanslıdır. Uygulamayla gelen oyun içeriğinin bazı p
 | 5e kuralları, büyüler, canavarlar | `web/ext/veri-5e.js` | SRD 5.1, Wizards of the Coast, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Üç eylemli fantastik kurallar | `web/ext/veri-pf2e.js` | Paizo Player Core 1–2, [ORC License](https://paizo.com/orclicense) |
 | Sınav Adası | `web/ext/maceralar/sinav-adasi.json` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Forged in the Dark kuralları | `web/ext/hafif.js` (FD_ bölümü) | Blades in the Dark SRD, John Harper / One Seven Design, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Cairn 2e kuralları, geçmişler, yara izi tablosu | `web/ext/hafif.js` (CA_ bölümü) | Cairn 2e, Yochai Gal, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); Türkçesi de aynı lisansla |
+| 24XX kuralları | `web/ext/hafif.js` (X_ bölümü) | 24XX SRD 1.4, "24XX rules are CC BY Jason Tocci", [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Demir Yemin kuralları, hamle özetleri, kehanet tabloları (eylem, tema, bedeli öde, olasılıklar) | `web/ext/hafif2.js` (IS_ bölümü) | Ironsworn, Shawn Tomkin, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ([ironswornrpg.com](https://www.ironswornrpg.com)); Türkçe tablolar da CC BY 4.0 |
+| PbtA Zindan kuralları ve temel hamle özetleri | `web/ext/hafif2.js` (DW_ bölümü) | Dungeon World, Sage LaTorra ve Adam Koebel, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/us/) |
+| 4dF Aspekt kuralları, yetenek listesi, basamak cetveli | `web/ext/hafif2.js` (FT_ bölümü) | This work is based on Fate Core System and Fate Accelerated Edition (found at http://www.faterpg.com/), products of Evil Hat Productions, LLC, developed, authored, and edited by Leonard Balsera, Brian Engard, Jeremy Keller, Ryan Macklin, Mike Olson, Clark Valentine, Amanda Valentine, Fred Hicks, and Rob Donoghue, and licensed for our use under the [Creative Commons Attribution 3.0 Unported license](http://creativecommons.org/licenses/by/3.0/). |
+| d100 Evrensel kuralları (özellikler, beceri temelleri, başarı düzeyleri, direnç tablosu, hasar değiştiricisi) | `web/ext/hafif2.js` (BR_ bölümü) | Basic Roleplaying Universal Game Engine, Chaosium Inc., [ORC License](https://www.chaosium.com/orclicense/); aşağıdaki ORC notuna bak |
+| Eski Okul d20 kuralları (yetenek düzeltmeleri, sınıflar, kurtarma ve hırsız becerisi adları, moral ve tepki) | `web/ext/hafif2.js` (BF_ bölümü) | Basic Fantasy Role-Playing Game 4. baskı, Chris Gonnerman ve katkıda bulunanlar, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); Türkçesi de aynı lisansla |
+| 5e hazır yaratık kütüphanesi (360 yaratık) | `web/veri/yaratiklar-5e.json`, üretici `tools/yaratik/` | Black Flag Roleplaying Reference Document v0.2, © Open Design LLC d/b/a Kobold Press, [ORC License](https://koboldpress.com/orclicense); SRD 5.1 (Wizards of the Coast, CC BY 4.0) içerir. Aşağıdaki ORC notuna bak |
 | Pusudaki Korku | `web/ext/maceralar/pusudaki-korku.json` | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): ticari olmayan kullanım içindir. Uygulamayı ücretli dağıtan biri bu dosyayı ve `maceralar.js` içindeki kaydını çıkarmalıdır. |
+
+### ORC notu (5e hazır yaratıklar)
+
+This product is licensed under the ORC License, located at the Library of Congress at TX 9-307-067 and available online at various locations including koboldpress.com/orclicense and others. All warranties are disclaimed as set forth therein.
+
+Attribution: This work includes material from the Black Flag Roleplaying Reference Document v0.2, © Open Design LLC d/b/a Kobold Press, which includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC, licensed under the Creative Commons Attribution 4.0 International License.
+
+Reserved Material: Zar Masası adı, logosu ve arayüz tasarımı. Expressly Designated Licensed Material: `web/veri/yaratiklar-5e.json` dosyasındaki oyun kuralları ve yaratık değerleri.
+
+### ORC notu (d100 Evrensel)
+
+This product is licensed under the ORC License, located at the Library of Congress at TX 9-307-067 and available online at various locations including www.chaosium.com/orclicense and others. All warranties are disclaimed as set forth therein.
+
+Attribution: This product is based on the Basic Roleplaying Universal Game Engine (Chaosium Inc.). If you use our Licensed Material in your own published works, please credit us as follows: Zar Masası d100 Evrensel kuralları, Zar Masası katkıcıları.
+
+Reserved Material: Zar Masası adı, logosu ve arayüz tasarımı. Expressly Designated Licensed Material: `web/ext/hafif2.js` dosyasının BR_ bölümündeki oyun kuralları.
 
 ### Marka notu
 
-Sistemlerin uygulamadaki adları (5e Fantastik, ORC Fantastik, d100 Kozmik Korku, d6 Zar Havuzu, Canavar Avı) bu proje için seçilmiş genel adlardır. Karakter kağıtları, zar kuralları ve yardım metinleri bu uygulama için özgün Türkçe olarak yazılmıştır; oyun kitaplarından metin, çizim ya da logo kullanılmaz. Masalar, aynı kuralları kullanan yayımlanmış oyunlarla birlikte oynanabilir. Dungeons & Dragons (Wizards of the Coast), Pathfinder (Paizo), Call of Cthulhu (Chaosium), Year Zero Engine, Alien RPG, Mutant: Year Zero, Forbidden Lands ve Vaesen (Free League ve lisans sahipleri) ile Monster of the Week (Generic Games / Evil Hat) sahiplerinin ticari markalarıdır. Zar Masası bu şirketlerle bağlantılı değildir ve onlar tarafından desteklenmez.
+Sistemlerin uygulamadaki adları (5e Fantastik, ORC Fantastik, d100 Kozmik Korku, d6 Zar Havuzu, Canavar Avı) bu proje için seçilmiş genel adlardır. Forged in the Dark, Cairn ve 24XX adları ile Ironsworn, Dungeon World, Fate ve Basic Fantasy'ye yapılan "uyumlu" atıfları bu oyunların açık lisanslarının izin verdiği biçimde, uyumluluğu belirtmek için kullanılır. Karakter kağıtları, zar kuralları ve yardım metinleri bu uygulama için özgün Türkçe olarak yazılmıştır; oyun kitaplarından metin, çizim ya da logo kullanılmaz. Masalar, aynı kuralları kullanan yayımlanmış oyunlarla birlikte oynanabilir. Dungeons & Dragons (Wizards of the Coast), Pathfinder (Paizo), Call of Cthulhu ve Basic Roleplaying (Chaosium), Black Flag ve Tales of the Valiant (Kobold Press), Year Zero Engine, Alien RPG, Mutant: Year Zero, Forbidden Lands ve Vaesen (Free League ve lisans sahipleri) Monster of the Week (Generic Games / Evil Hat) Blades in the Dark (One Seven Design), Ironsworn (Shawn Tomkin), Dungeon World (Sage LaTorra ve Adam Koebel) ile Fate (Evil Hat Productions) sahiplerinin ticari markalarıdır. Zar Masası bu şirketlerle bağlantılı değildir ve onlar tarafından desteklenmez.
 
 ## Hazır maceralar
 

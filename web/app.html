@@ -1449,9 +1449,9 @@ function newMonster(){ return {id:uid("mo"),name:"Yeni yaratık",meta:"Orta insa
 function viewMonsters(){
   const list=Object.values(S.monsters).sort((a,b)=>String(a.name).localeCompare(String(b.name),"tr"));
   if(!S.monsters[S.monId]) S.monId=list[0]?.id||null; const mo=S.monsters[S.monId];
-  return `<section class="mons"><div class="vhead" style="margin:0"><h2 class="h2">Canavar kartları <span class="dmtag">Sadece ${gmT()}</span></h2><span class="sp"></span><button class="btn" data-act="newmon">+ Yeni kart</button></div>
+  return `<section class="mons"><div class="vhead" style="margin:0"><h2 class="h2">Canavar kartları <span class="dmtag">Sadece ${gmT()}</span></h2><span class="sp"></span>${sysKey()==="dnd5e"&&window.HAZIR5E?`<button class="btn" data-act="mon-lib">Hazır yaratık</button>`:""}<button class="btn" data-act="newmon">+ Yeni kart</button></div>
     ${list.length?`<div class="chips">${list.map(x=>`<button class="chip" data-act="selmon" data-id="${x.id}" aria-pressed="${x.id===S.monId}">${esc(x.name)}${sysKey()==="dnd5e"?`<small>KD ${esc(x.cr)}</small>`:xsys()?.monChip?xsys().monChip(x):""}</button>`).join("")}</div>`:""}
-    ${mo?(sysKey()==="coc7"?cocStatBlock(mo):sysKey()==="yze"?yzeStatBlock(mo):xsys()?xsys().statBlock(mo):statBlock(mo)):`<div class="empty"><p>Henüz canavar kartı yok. Kartlar oyunculara görünmez.</p><button class="btn pri" data-act="newmon">+ Yeni kart</button></div>`}</section>`;
+    ${mo?(sysKey()==="coc7"?cocStatBlock(mo):sysKey()==="yze"?yzeStatBlock(mo):xsys()?xsys().statBlock(mo):statBlock(mo)):`<div class="empty"><p>Henüz canavar kartı yok. Kartlar oyunculara görünmez.</p><button class="btn pri" data-act="newmon">+ Yeni kart</button>${sysKey()==="dnd5e"&&window.HAZIR5E?` <button class="btn" data-act="mon-lib">Hazır yaratık</button>`:""}</div>`}</section>`;
 }
 function statBlock(mo){
   const M=(k,ph,cls="f",type="text")=>`<input class="${cls}" type="${type}" data-mo="${k}" value="${esc(getPath(mo,k)??"")}" placeholder="${esc(ph)}" aria-label="${esc(ph)}">`;
@@ -1484,17 +1484,25 @@ function statBlock(mo){
 }
 
 /* ================= Oyun sistemleri ================= */
-const sysKey=()=>{ const k=G.id&&S.games[G.id]&&S.games[G.id].system; return k==="coc7"||k==="yze"||k==="pf2e"||k==="motw"?k:"dnd5e" };
+const sysKey=()=>{ const k=G.id&&S.games[G.id]&&S.games[G.id].system; return k&&SYSINFO[k]?k:"dnd5e" };
 // Eklentilerle gelen sistemler (web/ext) window.ZSYS[anahtar] altında kendini kaydeder.
 const xsys=(k=sysKey())=>window.ZSYS&&window.ZSYS[k]||null;
-const GMT={dnd5e:"DM",coc7:"Keeper",yze:"GM",pf2e:"GM",motw:"Keeper"};
+const GMT={dnd5e:"DM",coc7:"Keeper",yze:"GM",pf2e:"GM",motw:"Keeper",fitd:"GM",cairn:"Yönetici",s24xx:"GM",isw:"Rehber",dw:"GM",fate:"GM",brp:"GM",bfrpg:"DM"};
 const gmT=(k=sysKey())=>GMT[k]||"DM";
 const SYSINFO={
   dnd5e:{name:"5e Fantastik (SRD 5.1)",short:"5e",blurb:"d20 ile yetenek kontrolleri, sınıflar, seviyeler, büyü yuvaları. Fantastik macera."},
   coc7:{name:"d100 Kozmik Korku",short:"d100",blurb:"d100 yüzdelik beceriler, akıl sağlığı ve şans. Soruşturma ve kozmik korku."},
   yze:{name:"d6 Zar Havuzu",short:"d6 Havuz",blurb:"d6 zar havuzu, 6'lar başarı, zorlama ve bedeli. Uzay korkusu, kıyamet sonrası, karanlık fantastik ve folklor gizemi şablonları."},
   pf2e:{name:"ORC Fantastik (üç eylem)",short:"ORC",blurb:"d20 ile dört başarı derecesi, üç eylem, yeterlilik rütbeleri, büyü rütbeleri. Fantastik macera."},
-  motw:{name:"Canavar Avı (PbtA)",short:"Canavar Avı",blurb:"2d6 + değer: 10+ tam başarı, 7-9 bedelli başarı. Kasabayı tehdit eden canavarı avlayan avcılar."}
+  motw:{name:"Canavar Avı (PbtA)",short:"Canavar Avı",blurb:"2d6 + değer: 10+ tam başarı, 7-9 bedelli başarı. Kasabayı tehdit eden canavarı avlayan avcılar."},
+  fitd:{name:"Forged in the Dark",short:"FitD",blurb:"d6 havuzu, en yüksek zar: 6 başarı, 4-5 bedelli. Pozisyon ve etki, stres, saatler. Gizli işler çeviren bir çete."},
+  cairn:{name:"Cairn 2e",short:"Cairn",blurb:"d20 ile değerin altını at, saldırılar hep isabet eder, 10 yuvalık envanter. Karanlık bir ormanda keşif."},
+  s24xx:{name:"24XX Bilimkurgu",short:"24XX",blurb:"Tek beceri zarı d4-d12, en yüksek zar: 5+ başarı, 3-4 aksilik. Hızlı, kuralları az bilimkurgu."},
+  isw:{name:"Demir Yemin (Ironsworn uyumlu)",short:"Demir Yemin",blurb:"d6 + değer iki d10'a karşı, momentum, yeminler ve kehanet tabloları. Tek başına, ikili ya da grupla; yönetici şart değil."},
+  dw:{name:"PbtA Zindan (Dungeon World uyumlu)",short:"PbtA Zindan",blurb:"2d6 + değer: 10+ başarı, 7-9 bedelli. Sınıflar, hamleler, bağlar; klasik zindan macerası hızlı oynanır."},
+  brp:{name:"d100 Evrensel (ORC)",short:"d100 Evrensel",blurb:"Yüzdelik beceriler, kritik ve özel başarılar, direnç tablosu. Sınıfsız, seviyesiz; her türe uyar."},
+  bfrpg:{name:"Eski Okul d20 (Basic Fantasy uyumlu)",short:"Eski Okul",blurb:"3d6 yetenekler, dört sınıf, zırh sınıfı, kurtarma zarları, moral. Klasik zindan keşfi."},
+  fate:{name:"4dF Aspekt (Fate uyumlu)",short:"4dF Aspekt",blurb:"Dört Fate zarı, aspektler ve kader puanları. Her türe uyan anlatı ağırlıklı sistem."}
 };
 function charHp(c){ if(!c) return {hp:0,max:1}; if(sysKey()==="yze"){ const a=(c.attrs||[])[0]||{}; return {hp:+a.cur||0,max:+a.max||1} } return {hp:+c.hp||0,max:+c.hpMax||1} }
 
@@ -1940,6 +1948,7 @@ main.addEventListener("click",e=>{
     case "cend": armed(b,()=>{ S.combat.current={id:"current",round:1,active:null,started:false,entries:{}}; save("combat",S.combat.current); lastTurnKey=null; announceTurn(); render(); toast("Savaş bitti") }); break;
     /* canavarlar */
     case "newmon": { const n=sysKey()==="coc7"?cocMonsterNew():sysKey()==="yze"?yzeMonsterNew():xsys()?xsys().newMonster():newMonster(); save("monsters",n); S.monId=n.id; render(); $(".stname")?.select(); break }
+    case "mon-lib": window.HAZIR5E?.open(); break;
     case "selmon": S.monId=b.dataset.id; render(); break;
     case "mon-dup": { const n=clone(mo); n.id=uid("mo"); n.name=mo.name+" (kopya)"; save("monsters",n); S.monId=n.id; render(); break }
     case "mon-del": armed(b,()=>{ del("monsters",mo.id); S.monId=null; render() }); break;

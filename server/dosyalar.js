@@ -16,7 +16,7 @@ const MB = 1024 * 1024;
 const hata = (code, message) => Object.assign(new Error(message), { code });
 const KISI_ID = /^u-[0-9a-f]{8,}$/;
 const YER = /^(games\/[A-Za-z0-9_-]{1,80}|boards\/b[a-z0-9]{6,24}|kartoyun\/ko-[0-9a-f]{12}|atolye|profil|mesaj)$/;
-const SISTEM = { dnd5e: "5e Fantastik", coc7: "d100 Korku", yze: "d6 Zar Havuzu", pf2e: "ORC Fantastik", motw: "Canavar Avı" };
+const SISTEM = { dnd5e: "5e Fantastik", coc7: "d100 Korku", yze: "d6 Zar Havuzu", pf2e: "ORC Fantastik", motw: "Canavar Avı", fitd: "Forged in the Dark", cairn: "Cairn 2e", s24xx: "24XX", isw: "Demir Yemin", dw: "PbtA Zindan", fate: "4dF Aspekt", brp: "d100 Evrensel", bfrpg: "Eski Okul d20" };
 
 const yerDuzelt = v => { const s = String(v || "").trim(); return YER.test(s) ? s : null; };
 const mbSayi = (v, d) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : d; };
