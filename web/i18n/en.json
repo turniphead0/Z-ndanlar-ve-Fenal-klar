@@ -7772,5 +7772,16 @@
  "Bir şeyler ters gitti": "Something went wrong",
  "Sesli sohbet dolu (en çok {0} kişi)": "Voice chat is full (at most {0} people)",
  "Sesli sohbete katılmadan önce bilgilendirme metnini onaylamalısın": "You need to agree to the information notice before joining voice chat",
- "Sesli sohbete yalnızca bu oyunun üyeleri katılabilir": "Only members of this game can join its voice chat"
+ "Sesli sohbete yalnızca bu oyunun üyeleri katılabilir": "Only members of this game can join its voice chat",
+ "Bazı kişilerle ses bağlantısı kurulamadı. Ağ sesli bağlantıyı engelliyor olabilir.": "Couldn't connect audio with some people. The network may be blocking voice connections.",
+ "Bağlantı testini aç": "Open the connection test",
+ "Bu sayfa sunucuya kaç milisaniyede ulaşıldığını, canlı bağlantının açılıp açılmadığını ve sesli sohbetin bağlantı sunucularına ulaşılıp ulaşılamadığını ölçer. Bitince ekranın görüntüsünü al.": "This page measures how many milliseconds it takes to reach the server, whether the live connection opens, and whether the voice chat connection servers can be reached. Take a screenshot when it's done.",
+ "Denemek için önce bu tarayıcıda giriş yap": "Sign in on this browser first to test",
+ "Sesli sohbet aktarıcısı (TURN)": "Voice chat relay (TURN)",
+ "çalışıyor ({0})": "working ({0})",
+ "çalışıyor (": "working (",
+ "ulaşılamadı: sunucuda 3478 portları kapalı ya da coturn çalışmıyor": "unreachable: ports 3478 are closed on the server or coturn isn't running",
+ "Sesli sohbet adres öğrenme (STUN)": "Voice chat address discovery (STUN)",
+ "çalışıyor": "working",
+ "test çalışmadı:": "test didn't run:"
 }

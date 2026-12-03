@@ -180,18 +180,21 @@ ${st.turn ? `<label class="zs-kutu"><input type="checkbox" id="zsGizli"${ayar.gi
 <p class="zs-not">${esc(T("Odaya mikrofonun kapalı girersin."))} <button class="zs-link" data-a="rizaGeri">${esc(T("Rızamı geri çek"))}</button></p>`;
   }
 
+  const kopuk = e => e.durum === "failed" || (e.durum !== "connected" && Date.now() - e.basladi > 20000);
   function odaHtml() {
     const ben = st.Z.peer();
     const satir = u => {
-      const benim = u.peer === ben, e = st.esler.get(u.peer), durum = benim ? T("Sen") : e && e.durum === "failed" ? T("Bağlanamadı") : e && e.durum !== "connected" ? T("Bağlanıyor…") : "";
+      const benim = u.peer === ben, e = st.esler.get(u.peer), durum = benim ? T("Sen") : e && kopuk(e) ? T("Bağlanamadı") : e && e.durum !== "connected" ? T("Bağlanıyor…") : "";
       const susturdum = !benim && ayar.sustur[u.by];
       return `<li class="zs-uye${st.konusan.has(u.peer) ? " konusuyor" : ""}" data-peer="${esc(u.peer)}"><span class="zs-nokta" aria-hidden="true"></span>
 <span><span class="zs-ad" data-noi18n>${window.zmKisi ? window.zmKisi(u.by, u.ad, { ic: true }) : esc(u.ad)}</span><br><span class="zs-durum">${u.sessiz ? esc(T("mikrofon kapalı")) : esc(T("mikrofon açık"))}${durum ? " · " + esc(durum) : ""}</span></span>
 <span class="zs-ic">${benim ? "" : `<input type="range" min="0" max="100" value="${Math.round((ayar.seviye[u.by] ?? 1) * 100)}" data-seviye="${esc(u.by)}" aria-label="${esc(T("Ses düzeyi"))}"><button type="button" data-a="sustur" data-by="${esc(u.by)}" aria-pressed="${susturdum ? "true" : "false"}">${esc(T(susturdum ? "Aç" : "Sustur"))}</button>`}</span></li>`;
     };
     const farkli = st.baglam && st.baglam.oda !== st.oda;
+    const sorunlu = [...st.esler.values()].some(kopuk);
     return `<p><b data-noi18n>${esc(st.odaAd)}</b> <span class="zs-not">· ${st.uyeler.length}/8</span></p>
 <ul class="zs-uyeler">${st.uyeler.map(satir).join("")}</ul>
+${sorunlu ? `<p class="zs-not">${esc(T("Bazı kişilerle ses bağlantısı kurulamadı. Ağ sesli bağlantıyı engelliyor olabilir."))} <a href="/baglanti" target="_blank" rel="noopener">${esc(T("Bağlantı testini aç"))}</a></p>` : ""}
 ${farkli ? `<p class="zs-not">${esc(T("Bu sayfanın kendi sesli odası var."))} <button class="zs-link" data-a="gec">${esc(T("Bu sayfanın odasına geç"))}</button></p>` : ""}
 <div class="zs-kontrol"><button class="zs-b zs-mik${st.sessiz ? "" : " acik"}" data-a="mik" aria-pressed="${st.sessiz ? "false" : "true"}">${st.sessiz ? IKON_KAPALI : IKON_MIK} ${esc(T(st.sessiz ? "Mikrofonu aç" : "Mikrofonu kapat"))}</button>
 <button class="zs-b" data-a="ayarAc">${esc(T("Ayarlar"))}</button><button class="zs-b kotu" data-a="ayril">${esc(T("Ayrıl"))}</button></div>
@@ -343,8 +346,10 @@ ${farkli ? `<p class="zs-not">${esc(T("Bu sayfanın kendi sesli odası var."))} 
     let e = st.esler.get(peer); if (e) return e;
     const ben = st.Z.peer();
     const pc = new RTCPeerConnection({ iceServers: st.ice, iceTransportPolicy: ayar.gizliIP && st.turn ? "relay" : "all" });
-    e = { pc, teklifci: ben < peer, bekleyen: [], ses: null, durum: "new", gonderen: null, tekrar: 0 };
+    e = { pc, teklifci: ben < peer, bekleyen: [], ses: null, durum: "new", gonderen: null, tekrar: 0, basladi: Date.now() };
     st.esler.set(peer, e);
+    // 20 saniyede bağlanamadıysa listede "Bağlanamadı" ve ne yapılacağı görünsün.
+    setTimeout(() => { if (st.esler.get(peer) === e && e.durum !== "connected" && st.acik && !st.ayarAcik) ciz(); }, 20500);
     const gonder = veri => st.Z.call("sesSinyal", { kime: peer, veri }).catch(() => {});
     pc.onicecandidate = ev => { if (ev.candidate) gonder({ aday: ev.candidate.toJSON() }); };
     pc.ontrack = ev => {

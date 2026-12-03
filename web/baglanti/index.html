@@ -22,7 +22,7 @@
 <body>
 <main>
   <h1>Bağlantı testi</h1>
-  <p class="not">Bu sayfa sunucuya kaç milisaniyede ulaşıldığını ve canlı bağlantının açılıp açılmadığını ölçer. Bitince ekranın görüntüsünü al.</p>
+  <p class="not">Bu sayfa sunucuya kaç milisaniyede ulaşıldığını, canlı bağlantının açılıp açılmadığını ve sesli sohbetin bağlantı sunucularına ulaşılıp ulaşılamadığını ölçer. Bitince ekranın görüntüsünü al.</p>
   <button id="yeniden" type="button">Testi yeniden çalıştır</button>
   <table><thead><tr><th>Ölçüm</th><th>Sonuç</th></tr></thead><tbody id="sonuc"></tbody></table>
   <h2 style="font-size:17px">Son bağlantı hataları (bu tarayıcı)</h2>
@@ -50,6 +50,57 @@
     });
   }
 
+  // Sesli sohbet: hesabınla bağlanıp sunucunun verdiği STUN/TURN adreslerini al, sonra her birinden aday topla.
+  // srflx adayı = adres öğrenme (STUN) çalışıyor; relay adayı = aktarıcı (TURN) çalışıyor.
+  function sesSunuculari() {
+    return new Promise(res => {
+      let uid = null, sir = null; try { uid = localStorage.getItem("zm-uid"); sir = localStorage.getItem("zm-secret"); } catch (e) {}
+      if (!uid || !sir) return res(null);
+      let ws; try { ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws"); } catch (e) { return res(null); }
+      const bitti = setTimeout(() => { try { ws.close(); } catch (e) {} res(null); }, 10000);
+      ws.onopen = () => ws.send(JSON.stringify({ id: 1, op: "hello", userId: uid, secret: sir, password: (() => { try { return localStorage.getItem("zm-pass") || ""; } catch (e) { return ""; } })() }));
+      ws.onmessage = ev => {
+        let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+        if (m.re === 1) { if (m.error) { clearTimeout(bitti); ws.close(); return res(null); } ws.send(JSON.stringify({ id: 2, op: "sesIce" })); }
+        else if (m.re === 2) { clearTimeout(bitti); ws.close(); res(m.result || null); }
+      };
+      ws.onclose = () => { clearTimeout(bitti); res(null); };
+    });
+  }
+  async function adayTopla(sunucular, yalnizAktarici) {
+    if (!window.RTCPeerConnection) return null;
+    const pc = new RTCPeerConnection({ iceServers: sunucular, iceTransportPolicy: yalnizAktarici ? "relay" : "all" });
+    pc.createDataChannel("deneme");
+    const adaylar = [];
+    pc.onicecandidate = e => { if (e.candidate) adaylar.push(e.candidate); };
+    await pc.setLocalDescription(await pc.createOffer());
+    await new Promise(r => { const t = setTimeout(r, 8000); pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === "complete") { clearTimeout(t); r(); } }; });
+    pc.close();
+    return adaylar;
+  }
+  async function sesDene() {
+    const s = await sesSunuculari();
+    if (!s) { satir("Sesli sohbet", "Denemek için önce bu tarayıcıda giriş yap", "orta"); return; }
+    for (const sv of s.ice) {
+      const urls = [].concat(sv.urls);
+      if (sv.username) {
+        const h = satir("Sesli sohbet aktarıcısı (TURN)", "…");
+        const a = await adayTopla([sv], true) || [];
+        const pr = [...new Set(a.filter(c => c.type === "relay").map(c => (c.relayProtocol || c.protocol || "?").toUpperCase()))];
+        h.textContent = pr.length ? `çalışıyor (${pr.join(", ")})` : "ulaşılamadı: sunucuda 3478 portları kapalı ya da coturn çalışmıyor";
+        h.className = "d " + (pr.length ? "iyi" : "kotu");
+      } else {
+        for (const u of urls) {
+          const h = satir("Sesli sohbet adres öğrenme (STUN)", "…");
+          const a = await adayTopla([{ urls: u }], false) || [];
+          const ok = a.some(c => c.type === "srflx");
+          h.textContent = `${u.replace(/^stun:/, "")}: ${ok ? "çalışıyor" : "ulaşılamadı"}`;
+          h.className = "d " + (ok ? "iyi" : "kotu");
+        }
+      }
+    }
+  }
+
   async function calistir() {
     $("#sonuc").innerHTML = ""; $("#yeniden").disabled = true;
     const nav = performance.getEntriesByType("navigation")[0];
@@ -71,6 +122,7 @@
     for (let i = 0; i < 10; i++) { const r = await wsDene(); if (r.ok) { basarili++; acilis.push(r.acilis); cevap.push(r.cevap); } else hatalar.push(r.kod); ws.textContent = `${i + 1}/10…`; }
     ws.textContent = `${basarili}/10 açıldı` + (acilis.length ? ` · açılış ort. ${ort(acilis)} ms · cevap ort. ${ort(cevap)} ms` : "") + (hatalar.length ? ` · hatalar: ${hatalar.join(", ")}` : "");
     ws.className = "d " + (basarili === 10 ? renk(ort(acilis)) : "kotu");
+    await sesDene().catch(e => satir("Sesli sohbet", "test çalışmadı: " + (e && e.message || e), "kotu"));
     satir("Zaman", new Date().toLocaleString("tr-TR"));
     $("#yeniden").disabled = false;
   }

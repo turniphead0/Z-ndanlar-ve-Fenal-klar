@@ -20,7 +20,9 @@
 //
 // TURN: ZM_TURN (virgülle adresler, ör. "turn:alan.adi:3478?transport=udp,turn:alan.adi:3478?transport=tcp")
 // ve ZM_TURN_SECRET (coturn'ün static-auth-secret'ı) verilirse her katılımda süreli kullanıcı adı/şifre
-// üretilir (coturn "REST API" yöntemi). Verilmezse yalnızca STUN kullanılır (ZM_STUN, varsayılan Google).
+// üretilir (coturn "REST API" yöntemi). Bunun yanında her zaman açık bir STUN sunucusu da verilir (ZM_STUN,
+// varsayılan Google; "yok" ile kapatılır): aktarıcıya ulaşılamazsa (port kapalı, coturn çalışmıyor) çoğu ev
+// ağında doğrudan bağlantı yine kurulur.
 "use strict";
 const crypto = require("crypto");
 
@@ -30,24 +32,26 @@ const ODA = /^(frp|masa|forum):([A-Za-z0-9_-]{1,80})$/;
 const hata = (code, message) => Object.assign(new Error(message), { code });
 
 function kurSesli({ store, conns, kurallar, opts = {} }) {
-  const OPS = new Set(["sesBilgi", "sesRiza", "sesKatil", "sesAyril", "sesDurum", "sesSinyal", "sesIzle"]);
+  const OPS = new Set(["sesBilgi", "sesRiza", "sesKatil", "sesAyril", "sesDurum", "sesSinyal", "sesIzle", "sesIce"]);
   const odalar = new Map(); // oda -> Set<bağlantı>
   const izleyenler = new Map(); // oda -> Set<bağlantı> (odaya girmeden kimlerin konuştuğunu görenler)
 
   const turnAdresleri = String(opts.turn ?? process.env.ZM_TURN ?? "").split(",").map(s => s.trim()).filter(s => /^turns?:/.test(s));
   const turnSirri = String(opts.turnSirri ?? process.env.ZM_TURN_SECRET ?? "");
-  const stunAdresleri = String(opts.stun ?? process.env.ZM_STUN ?? "stun:stun.l.google.com:19302").split(",").map(s => s.trim()).filter(s => /^stun:/.test(s));
+  const stunAdresleri = String(opts.stun ?? process.env.ZM_STUN ?? "stun:stun.l.google.com:19302").split(",").map(s => s.trim()).filter(s => /^stuns?:/.test(s));
   const turnVar = !!(turnAdresleri.length && turnSirri);
 
   function iceSunuculari(uid) {
     const out = [];
     if (turnVar) {
-      // Aynı sunucu STUN olarak da kullanılır; böylece üçüncü bir tarafa (Google) istek gitmez.
-      const stun = [...new Set(turnAdresleri.map(a => a.replace(/^turns?:/, "stun:").replace(/\?.*$/, "")))];
+      // Aktarıcı sunucu STUN olarak da kullanılır.
+      const stun = [...new Set(turnAdresleri.filter(a => a.startsWith("turn:")).map(a => a.replace(/^turn:/, "stun:").replace(/\?.*$/, "")))];
       const kullanici = `${Math.floor(Date.now() / 1000) + 12 * 3600}:${uid}`;
       const sifre = crypto.createHmac("sha1", turnSirri).update(kullanici).digest("base64");
-      out.push({ urls: stun }, { urls: turnAdresleri, username: kullanici, credential: sifre });
-    } else if (stunAdresleri.length) out.push({ urls: stunAdresleri });
+      if (stun.length) out.push({ urls: stun });
+      out.push({ urls: turnAdresleri, username: kullanici, credential: sifre });
+    }
+    if (stunAdresleri.length) out.push({ urls: stunAdresleri });
     return out;
   }
 
@@ -125,6 +129,8 @@ function kurSesli({ store, conns, kurallar, opts = {} }) {
         return { oda, ad, ice: iceSunuculari(c.uid), turn: turnVar };
       }
       case "sesAyril": ayril(c); return true;
+      // Bağlantı testi sayfası (/baglanti): adres öğrenme (STUN) ve aktarıcı (TURN) çalışıyor mu.
+      case "sesIce": return { ice: iceSunuculari(c.uid), turn: turnVar };
       case "sesDurum": {
         if (!c.ses) throw hata("not_found", "Sesli sohbette değilsin");
         c.ses.sessiz = !!m.sessiz; duyur(c.ses.oda); return true;
