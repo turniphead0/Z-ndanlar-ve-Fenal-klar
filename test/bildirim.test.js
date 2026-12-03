@@ -154,10 +154,10 @@ test("yükleme: dosya ve kişi kotası, yer bilgisi, Yüklediklerim ve admin kot
 });
 
 test("profil: içinde olunan oyunlar masa oyunları ve FRP'ler olarak ayrı gelir", async () => {
-  const { kisi, bitir } = await kur();
+  const { srv, kisi, bitir } = await kur();
   const a = await kisi("ayse"), b = await kisi("burak");
   await a.call("set", { path: "games/g-1", data: { name: "Kayıp Kervan", system: "coc7", dms: { [a.id]: true }, players: { [b.id]: { joined: 1 } } } });
-  await a.call("set", { path: "games/g-2", data: { name: "Başka", dms: { "u-00000000": true }, players: {} } });
+  srv.store.set("games/g-2", { name: "Başka", dms: { "u-00000000": true }, players: {} }); // başkasının masası (istemci başkası adına masa açamaz)
   const { id } = await a.call("bgNew", { oyun: "dama", ad: "Dama kapışması" });
   await a.call("bgSit", { board: id, koltuk: 0 }); await b.call("bgSit", { board: id, koltuk: 1 });
   const pa = await a.call("profilOyunlar", {});

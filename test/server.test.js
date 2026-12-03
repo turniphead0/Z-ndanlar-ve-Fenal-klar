@@ -32,6 +32,7 @@ test("şifre, belge senkronu, oda mesajları ve kalıcılık", async () => {
   assert.equal(hb.isOwner, true); assert.equal(ha.isOwner, false);
 
   await b.call("sub", { kind: "col", path: "games/g1/chars", sid: "s1" });
+  await a.call("set", { path: "games/g1", data: { name: "Kervan", createdBy: ha.me.id, dms: { [ha.me.id]: true }, players: {} } });
   await a.call("set", { path: "games/g1/chars/c1", data: { name: "Thalia", hp: { cur: 10, max: 20 } } });
   await a.call("update", { path: "games/g1/chars/c1", data: { hp: { cur: 7 } } });
   await new Promise(r => setTimeout(r, 50));
