@@ -7783,5 +7783,6 @@
  "ulaşılamadı: sunucuda 3478 portları kapalı ya da coturn çalışmıyor": "unreachable: ports 3478 are closed on the server or coturn isn't running",
  "Sesli sohbet adres öğrenme (STUN)": "Voice chat address discovery (STUN)",
  "çalışıyor": "working",
- "test çalışmadı:": "test didn't run:"
+ "test çalışmadı:": "test didn't run:",
+ "Tavla, satranç, okey, 101, batak, pişti, papaz kaçtı ve kart oyunları": "Backgammon, chess, okey, 101, batak, pişti, old maid and card games"
 }
