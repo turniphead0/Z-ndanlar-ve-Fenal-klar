@@ -120,7 +120,7 @@ test("sesli sohbet: engelleyen ve engellenen birbirini görmez, duymaz", async (
   } finally { await bitir(); }
 });
 
-test("sesli sohbet: TURN ayarlıysa süreli kullanıcı adı/şifre üretilir ve Google STUN kullanılmaz", async () => {
+test("sesli sohbet: TURN ayarlıysa süreli kullanıcı adı/şifre üretilir, yedek STUN da verilir", async () => {
   const { kisi, bitir } = await kur({ turn: "turn:ornek.test:3478?transport=udp", turnSirri: "gizli" });
   try {
     const a = await kisi("turncu"); await a.call("sesRiza", { kabul: true });
@@ -129,7 +129,9 @@ test("sesli sohbet: TURN ayarlıysa süreli kullanıcı adı/şifre üretilir ve
     const r = await a.call("sesKatil", { oda: "forum:" + konu.id });
     const turn = r.ice.find(s => s.username);
     assert.deepEqual(r.ice[0].urls, ["stun:ornek.test:3478"]);
-    assert.ok(!JSON.stringify(r.ice).includes("google"));
+    // Aktarıcıya ulaşılamazsa doğrudan bağlantı için açık STUN yedeği.
+    assert.deepEqual(r.ice[r.ice.length - 1].urls, ["stun:stun.l.google.com:19302"]);
+    assert.deepEqual((await a.call("sesIce", {})).ice.map(s => s.urls), r.ice.map(s => s.urls));
     const [son, uid] = turn.username.split(":");
     assert.equal(uid, a.id); assert.ok(+son > Date.now() / 1000);
     assert.equal(turn.credential, crypto.createHmac("sha1", "gizli").update(turn.username).digest("base64"));
