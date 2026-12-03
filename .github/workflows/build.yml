@@ -82,7 +82,9 @@ jobs:
       # Sunucu çoğu zaman yalnızca http:// (HTTPS'siz) olduğu için düz bağlantıya izin ver.
       - run: sed -i 's/<application /<application android:usesCleartextTraffic="true" /' android/app/src/main/AndroidManifest.xml
       # Sesli sohbet: mikrofon izni (Capacitor, sayfa mikrofon isteyince bu izni kullanıcıya sorar).
-      - run: sed -i 's#<application #<uses-permission android:name="android.permission.RECORD_AUDIO" /><uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" /><application #' android/app/src/main/AndroidManifest.xml
+      - run: |
+          sed -i 's|</manifest>|    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n</manifest>|' android/app/src/main/AndroidManifest.xml
+          grep -q RECORD_AUDIO android/app/src/main/AndroidManifest.xml
       # Uygulama simgesi (mobil-uygulama/simgeler, web/mobil/ikon.svg'den üretildi).
       - name: Simgeler
         run: |
