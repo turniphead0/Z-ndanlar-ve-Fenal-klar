@@ -3,6 +3,8 @@
   "private": true,
   "description": "Zar Masası: Selenium uçtan uca testleri, yük/stres testleri ve sızma (güvenlik) testleri",
   "scripts": {
+    "pree2e": "node -e \"require('fs').mkdirSync('raporlar',{recursive:true})\"",
+    "preguvenlik": "node -e \"require('fs').mkdirSync('raporlar',{recursive:true})\"",
     "e2e": "node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=raporlar/e2e-junit.xml \"e2e/*.senaryo.js\"",
     "guvenlik": "node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=raporlar/guvenlik-junit.xml \"guvenlik/*.kontrol.js\"",
     "bagimlilik-denetimi": "cd .. && npm audit --omit=dev",

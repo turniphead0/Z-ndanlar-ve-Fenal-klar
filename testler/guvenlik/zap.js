@@ -37,7 +37,9 @@ const IMAJ = process.env.ZM_ZAP_IMAJ || "ghcr.io/zaproxy/zaproxy:stable";
   const betik = tam ? "zap-full-scan.py" : "zap-baseline.py";
   const zapArg = [betik, "-t", hedef, "-r", `zap-${tur}.html`, "-J", `zap-${tur}.json`, "-c", "zap-kurallar.conf", "-m", String(dakika), "-I"];
   if (tam) zapArg.push("-j"); // AJAX örümceği: sayfadaki JavaScript'in açtığı bağlantıları da gezer
-  const dockerArg = ["run", "--rm", "-v", `${RAPOR}:/zap/wrk:rw`, ...(linux ? ["--network", "host", "--user", `${process.getuid()}:${process.getgid()}`] : []), IMAJ, ...zapArg];
+  // ZAP konteynerde kendi kullanıcısıyla (zap) çalışır; rapor klasörüne yazabilsin diye Linux'ta klasör herkese yazılabilir yapılır.
+  if (linux) fs.chmodSync(RAPOR, 0o777);
+  const dockerArg = ["run", "--rm", "-v", `${RAPOR}:/zap/wrk:rw`, ...(linux ? ["--network", "host"] : []), IMAJ, ...zapArg];
   console.log(`ZAP ${tam ? "etkin (tam)" : "pasif"} tarama: ${hedef} · en çok ${dakika} dakika\n> docker ${dockerArg.join(" ")}\n`);
   const kod = await new Promise(res => spawn("docker", dockerArg, { stdio: "inherit" }).on("exit", res));
   await H.kapat();
