@@ -102,7 +102,7 @@ test("bilinmeyen HTTP yöntemleri ve uzun adresler sunucuyu bozmaz", async () =>
   assert.equal((await O.istek("/api/info")).durum, 200, "sunucu cevap vermeyi bıraktı");
 });
 
-test("[ALT-05] HEAD / isteği 200 döner (izleme araçları ve bağlantı önizlemeleri için)", { todo: "sunucu HEAD isteğini yalnızca ses ve dosyalarda yanıtlıyor" }, async () => {
+test("[ALT-05] HEAD / isteği 200 döner (izleme araçları ve bağlantı önizlemeleri için)", async () => {
   const r = await O.istek("/", { method: "HEAD" });
   assert.equal(r.durum, 200);
 });

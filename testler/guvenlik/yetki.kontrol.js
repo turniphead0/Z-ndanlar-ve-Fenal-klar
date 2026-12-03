@@ -95,10 +95,9 @@ test("[MOY-01] masa oyunu: sırası olmayan ya da oturmayan kişi hamle yapamaz"
   await A.call("bgDelete", { board: r.id });
 });
 
-// BİLİNEN RİSK: oyun belgeleri (games/<oyun>) istemci tarafından yazılır. Sunucu, yazan kişinin o oyunun DM'i olup
-// olmadığına bakmıyor; giriş yapmış herhangi biri başka bir oyunu değiştirebilir ya da kendini DM yapabilir.
-// Düzeltilince bu testin "todo" işareti kaldırılmalı.
-test("[YET-03, YET-04] BİLİNEN RİSK: üye olmayan kişi başkasının oyununu değiştirememeli", { todo: "sunucu games/* yazımında DM/üye denetimi yapmıyor" }, async t => {
+// UAT B-01 (düzeltildi, server/yazma.js): oyun belgelerini (games/<oyun>) sunucu da denetler; üye olmayan kişi
+// başka bir oyunu değiştiremez, kendini DM yapamaz, o masaya yazamaz, oyunu silemez.
+test("[YET-03, YET-04] üye olmayan kişi başkasının oyununu değiştiremez", async t => {
   if (!gerekli(t)) return;
   const gid = "g-risk" + Date.now().toString(36);
   await A.call("set", { path: "games/" + gid, data: { id: gid, name: "A'nın oyunu", system: "dnd5e", dms: { [A.uid]: true }, players: {}, pending: {}, open: false, created: Date.now(), createdBy: A.uid } });
@@ -109,13 +108,13 @@ test("[YET-03, YET-04] BİLİNEN RİSK: üye olmayan kişi başkasının oyununu
   } finally { await A.call("delete", { path: "games/" + gid }).catch(() => {}); }
 });
 
-// BİLİNEN RİSK (UAT B-02): uygulamanın kullanmadığı yollara sınırsız boyut ve sayıda belge yazılabiliyor. Bütün veri
-// bellekte tutulduğu için 1 GB'lık sunucuda tek bir kötü niyetli hesap belleği doldurabilir.
-test("[YET-07, YET-08] BİLİNEN RİSK: bilinmeyen yollara ve çok büyük belgeler yazılamamalı", { todo: "sunucu izinli koleksiyon listesi ve belge boyutu sınırı uygulamıyor" }, async t => {
+// UAT B-02 (düzeltildi): uygulamanın kullanmadığı yollara yazılamaz; belge boyutu (ZM_BELGE_MAX) ve kişi başına alan
+// (ZM_BELGE_KOTA) sınırlıdır.
+test("[YET-07, YET-08] bilinmeyen yollara ve çok büyük belgeler yazılamaz", async t => {
   if (!gerekli(t) || O.H.canli) return t.skip("canlıya büyük belge yazılmaz");
-  const buyuk = "x".repeat(600 * 1024);
+  const buyuk = "x".repeat(1100 * 1024); // belge sınırı varsayılan 1 MB (ZM_BELGE_MAX)
   try {
     await reddedilir(assert, B.call("set", { path: "cop/" + B.uid, data: { x: 1 } }), ["permission_denied", "invalid_argument"], "uygulamanın kullanmadığı yola yazma");
-    await reddedilir(assert, B.call("set", { path: `data/users/${B.uid}/buyuk/a`, data: { x: buyuk } }), ["too_large", "invalid_argument", "quota_exceeded"], "600 KB'lık belge");
+    await reddedilir(assert, B.call("set", { path: `data/users/${B.uid}/buyuk/a`, data: { x: buyuk } }), ["too_large", "invalid_argument", "quota_exceeded"], "1,1 MB'lık belge");
   } finally { await B.call("delete", { path: "cop/" + B.uid }).catch(() => {}); await B.call("delete", { path: `data/users/${B.uid}/buyuk/a` }).catch(() => {}); }
 });

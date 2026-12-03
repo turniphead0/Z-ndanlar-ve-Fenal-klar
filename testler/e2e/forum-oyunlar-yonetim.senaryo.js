@@ -32,7 +32,9 @@ test("[MOY-03, UI-16] masa oyunları: tavla odası açılır, ikinci oyuncu otur
   await T.tikla(d, '[data-yeni="tavla"]');
   await T.yaz(d, "#odaAdi", "Selenium tavla");
   await T.tikla(d, ".pencere-ic button.pri");
-  await T.adresBekle(d, /#.+/);
+  // "Oyun seçenekleri" sekmesi adresi #secenekler yapar; odanın kendi adresini (#b…) bekle, yoksa sekme adresi
+  // oda kimliği sanılır ("Böyle bir tahta yok").
+  await T.adresBekle(d, /#(?!secenekler$|acik$)[^#]+$/);
   const oda = (await d.getCurrentUrl()).split("#")[1];
   const rakip = await baglan(H.url, b);
   try { await rakip.call("bgSit", { board: oda, koltuk: 1 }); } finally { await rakip.kapat(); }

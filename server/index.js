@@ -26,6 +26,7 @@ const { kurHatalar, olaganMi } = require("./hatalar");
 const { kurYonetim } = require("./yonetim");
 const { kurDiscord } = require("./discord");
 const { kurDiscordKomut } = require("./discord-komut");
+const { kurYazma } = require("./yazma");
 
 const WEB = path.join(__dirname, "..", "web");
 const ASSET_TYPES = /^(image\/|audio\/|video\/|application\/pdf$)/;
@@ -63,9 +64,14 @@ function canAccess(uid, p) {
 // arkadaşlıklar ve özel mesajlar (data/users/<kişi>/{arkadas,konusma,dm}/*) yalnızca sunucu tarafından yazılır:
 // tahtada kurallara uygun hamleler, sohbette, forumda ve mesajlarda gönderen damgalı iletiler.
 const SUNUCU_YAZAR = new Set(["chat", "arkadas", "konusma", "dm", "grup", "kartmasa", "kagit", "bildirim", "engel"]);
+// İstemci yalnızca masalara (games/…) ve kendi gizli alanına (data/users/<kendisi>/…) yazar; başka yollar
+// (boards, chat, forum, kartoyun, _sys ve uygulamanın kullanmadığı her şey) yalnızca sunucuya açık.
+// Masa üyeliği, boyut ve alan sınırları ayrıca server/yazma.js içinde denetlenir.
 function canWrite(uid, p) {
   const s = String(p).split("/");
-  return canAccess(uid, p) && s[0] !== "boards" && s[0] !== "chat" && s[0] !== "forum" && s[0] !== "kartoyun" && !(s[0] === "data" && s[1] === "users" && SUNUCU_YAZAR.has(s[3]));
+  if (!canAccess(uid, p)) return false;
+  if (s[0] === "games") return s.length >= 2;
+  return s[0] === "data" && s[1] === "users" && s.length >= 4 && !SUNUCU_YAZAR.has(s[3]);
 }
 
 // Sohbet: masadaki ortak mesajlar chat/<oyun>/<mesaj>, fısıltılar iki tarafın da
@@ -173,6 +179,7 @@ function createServer(opts = {}) {
   // Hata kaydı: sunucuda ve tarayıcılarda oluşan hatalar (server/hatalar.js); yönetim paneli (server/yonetim.js).
   const hatalar = kurHatalar({ dataDir, roller, store, kimlik: t => tokens.get(t) || null, ipOf });
   const yonetim = kurYonetim({ store, conns, roller, hatalar, dosyalar, dataDir, assetDir, surum: require("../package.json").version });
+  const yazma = kurYazma({ store, adminMi: c => roller.admin(c), opts: { belgeMax: opts.belgeMax, belgeKota: opts.belgeKota, yazmaSiniri: opts.yazmaSiniri } });
   // Discord: FRP masasının zar sonuçları, katılanlar ve oturum duyuruları DM'in verdiği kanala (server/discord.js).
   // ZM_DISCORD=kapali ile sunucuda tamamen kapatılır. Testler opts.discordGonder ile kendi göndericisini verir.
   const discord = kurDiscord({ store, roller, kapali: (opts.discord || process.env.ZM_DISCORD || "") === "kapali", ...(opts.discordGonder ? { gonderici: opts.discordGonder } : {}), ...(opts.discordSorgu ? { sorgu: opts.discordSorgu } : {}), ...(opts.discordToplaMs != null ? { toplaMs: opts.discordToplaMs } : {}) });
@@ -252,6 +259,10 @@ function createServer(opts = {}) {
   function authed(req) { return tokens.get(req.headers["x-zm-token"] || ""); }
 
   const server = http.createServer((req, res) => {
+    // HEAD, GET gibi yanıtlanır (izleme araçları ve bağlantı önizlemeleri HEAD kullanır). Node, HEAD
+    // isteğinin yanıtına gövde yazmaz; bu karar yanıt nesnesi kurulurken verildiği için yöntemi burada
+    // GET'e çevirmek yalnızca yönlendirmeyi etkiler.
+    if (req.method === "HEAD") req.method = "GET";
     // "//" ya da "//[" gibi bozuk adresler new URL'de hata atar. Bu satır try dışında kaldığı için eskiden tek bir
     // istek (ör. GET //) yakalanmamış hata sayılıp bütün sunucuyu kapatıyordu; artık 400 döner.
     let url; try { url = new URL(req.url, "http://x"); } catch (e) { return send(res, 400, { code: "bad_request", message: "Geçersiz adres" }); }
@@ -457,9 +468,12 @@ function createServer(opts = {}) {
         const p = m.path;
         switch (m.op) {
           case "get": if (!canAccess(c.uid, p)) return fail("permission_denied", "İzin yok"); { const d = store.get(p); return reply({ exists: d !== undefined, data: d ?? null }); }
-          case "set": if (!canWrite(c.uid, p)) return fail("permission_denied", "İzin yok"); store.set(p, m.data); return reply(true);
-          case "update": if (!canWrite(c.uid, p)) return fail("permission_denied", "İzin yok"); store.update(p, m.data); return reply(true);
-          case "delete": if (!canWrite(c.uid, p)) return fail("permission_denied", "İzin yok"); store.delete(p); return reply(true);
+          case "set": case "update": case "delete": {
+            if (!canWrite(c.uid, p)) return fail("permission_denied", "İzin yok");
+            yazma.denetle(c, m.op, p, m.data); // masa üyeliği, belge boyutu, alan ve hız (server/yazma.js)
+            if (m.op === "set") store.set(p, m.data); else if (m.op === "update") store.update(p, m.data); else store.delete(p);
+            return reply(true);
+          }
           case "query": {
             if (!canAccess(c.uid, p + "/x")) return fail("permission_denied", "İzin yok");
             let docs = store.list(p).map(d => ({ id: d.id, data: d.data }));
