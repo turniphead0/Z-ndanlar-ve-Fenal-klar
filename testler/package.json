@@ -1,0 +1,22 @@
+{
+  "name": "zar-masasi-testler",
+  "private": true,
+  "description": "Zar Masası: Selenium uçtan uca testleri, yük/stres testleri ve sızma (güvenlik) testleri",
+  "scripts": {
+    "e2e": "node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=raporlar/e2e-junit.xml \"e2e/*.senaryo.js\"",
+    "guvenlik": "node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=raporlar/guvenlik-junit.xml \"guvenlik/*.kontrol.js\"",
+    "bagimlilik-denetimi": "cd .. && npm audit --omit=dev",
+    "yuk": "node yuk/yuk.js",
+    "yuk:duman": "node yuk/yuk.js --profil duman",
+    "yuk:normal": "node yuk/yuk.js --profil yuk",
+    "yuk:stres": "node yuk/yuk.js --profil stres",
+    "yuk:ani": "node yuk/yuk.js --profil ani",
+    "yuk:uzun": "node yuk/yuk.js --profil uzun",
+    "zap": "node guvenlik/zap.js",
+    "hepsi": "npm run e2e && npm run guvenlik && npm run yuk:duman"
+  },
+  "devDependencies": {
+    "selenium-webdriver": "^4.54.0",
+    "ws": "^8.18.3"
+  }
+}

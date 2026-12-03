@@ -1,0 +1,60 @@
+name: Testler (uçtan uca, güvenlik, yük, ZAP)
+
+# Her çekme isteğinde (sunucu, web ya da test dosyaları değişince) ve Actions sekmesinden elle çalışır.
+# Elle çalıştırırken yük profili ve etkin ZAP taraması seçilebilir. Testler hep bu makinede açılan geçici bir
+# sunucuya karşı çalışır; canlı sunucuya (zarmasasi.space) hiçbir istek gitmez.
+on:
+  pull_request:
+    paths: ["server/**", "web/**", "testler/**", "package*.json", ".github/workflows/testler.yml"]
+  workflow_dispatch:
+    inputs:
+      yuk_profili:
+        description: "Yük testi profili"
+        type: choice
+        options: [duman, yuk, stres, ani]
+        default: duman
+      zap_tam:
+        description: "Etkin (tam) ZAP taraması da yapılsın mı? (~10 dk)"
+        type: boolean
+        default: false
+
+jobs:
+  testler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts
+      - run: npm ci
+        working-directory: testler
+      - name: Uçtan uca (Selenium + Chrome)
+        run: npm run e2e
+        working-directory: testler
+      - name: Güvenlik kontrolleri
+        if: always()
+        run: npm run guvenlik
+        working-directory: testler
+      - name: Bağımlılık denetimi (npm audit)
+        if: always()
+        run: npm audit --omit=dev --audit-level=high
+      - name: Yük testi
+        if: always()
+        run: node yuk/yuk.js --profil ${{ inputs.yuk_profili || 'duman' }}
+        working-directory: testler
+      - name: ZAP pasif tarama
+        if: always()
+        run: node guvenlik/zap.js
+        working-directory: testler
+      - name: ZAP etkin tarama
+        if: always() && inputs.zap_tam
+        run: node guvenlik/zap.js --tam
+        working-directory: testler
+      - name: Raporları sakla
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-raporlari
+          path: testler/raporlar/
+          retention-days: 7
