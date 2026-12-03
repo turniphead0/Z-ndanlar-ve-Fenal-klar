@@ -86,7 +86,7 @@ sudo docker image prune -f >/dev/null 2>&1 || true # eski derlemeler diski doldu
 
 # coturn: sesli sohbet aktarıcısı. Sunucunun ağını doğrudan kullanır (UDP port aralığı Docker'dan geçince yavaşlar).
 # Portlar: 3478 (UDP ve TCP) ve aktarım için 49160-49200 (UDP). Lightsail güvenlik duvarında açılmalı
-# (deploy/sesli-sohbet.md). Yerel ağlara ve sunucunun kendisine aktarım kapalı; kişi başı ve toplam sınır var.
+# (deploy/sesli-sohbet.md). coturn 4.19+: CLI ve DTLS zaten kapalı (--no-cli/--no-dtls artık hata verir). Yerel ağlara ve sunucunun kendisine aktarım kapalı; kişi başı ve toplam sınır var.
 if [ "${ZM_TURN_KUR:-1}" != 0 ]; then
   TURN_SIR="$(grep '^ZM_TURN_SECRET=' "$HOME/zm.env" | tail -1 | cut -d= -f2-)"
   DIS_IP="$(curl -fsS --max-time 10 https://checkip.amazonaws.com | tr -d '[:space:]' || true)"
@@ -94,7 +94,7 @@ if [ "${ZM_TURN_KUR:-1}" != 0 ]; then
   DIS_EK=(); if [[ "$DIS_IP" =~ ^[0-9.]+$ && -n "$IC_IP" ]]; then DIS_EK=(--external-ip="$DIS_IP/$IC_IP"); fi
   sudo docker run -d --name coturn --restart unless-stopped --network host --log-opt max-size=5m --log-opt max-file=2 coturn/coturn:4 \
     -n --listening-port=3478 --min-port=49160 --max-port=49200 --fingerprint --use-auth-secret --static-auth-secret="$TURN_SIR" \
-    --realm="$ALAN" "${DIS_EK[@]}" --no-cli --no-tls --no-dtls --no-multicast-peers \
+    --realm="$ALAN" "${DIS_EK[@]}" --no-tls --no-multicast-peers \
     --denied-peer-ip=0.0.0.0-0.255.255.255 --denied-peer-ip=10.0.0.0-10.255.255.255 --denied-peer-ip=100.64.0.0-100.127.255.255 \
     --denied-peer-ip=127.0.0.0-127.255.255.255 --denied-peer-ip=169.254.0.0-169.254.255.255 --denied-peer-ip=172.16.0.0-172.31.255.255 \
     --denied-peer-ip=192.168.0.0-192.168.255.255 --user-quota=12 --total-quota=60 --max-bps=128000 --log-file=stdout --simple-log >/dev/null \
