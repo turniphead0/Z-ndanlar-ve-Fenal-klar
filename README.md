@@ -180,6 +180,8 @@ npm test
 npm run dist     # bu işletim sistemi için paket
 ```
 
+Tarayıcıda uçtan uca (Selenium), yük/stres ve sızma (güvenlik) testleri `testler/` klasöründedir; kurulum ve çalıştırma için [testler/README.md](testler/README.md).
+
 `v` ile başlayan bir etiket gönderildiğinde (`git tag v0.1.0 && git push --tags`) GitHub Actions Windows, macOS ve Linux paketlerini derleyip Sürümler sayfasına ekler.
 
 ### Yapı

@@ -47,7 +47,9 @@ const GUVENLIK = {
 };
 // Yüklenen dosyalar (SVG içinde betik olabilir) kendi başına açılınca hiçbir şey çalıştıramasın.
 const DOSYA_CSP = "default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; sandbox";
-const BAGLANTI_SINIRI = 40; // bir adresten aynı anda en çok bu kadar WebSocket bağlantısı
+// Bir adresten aynı anda en çok bu kadar WebSocket bağlantısı. Yerel stres testinde tek adresten yüzlerce sanal
+// oyuncu bağlandığı için ZM_BAGLANTI_SINIRI ile (ya da createServer({ baglantiSiniri })) yükseltilebilir.
+const BAGLANTI_SINIRI_VARSAYILAN = 40;
 
 // Gizli yollar: _sys/* hiçbir istemciye açık değil; data/users/<kişi>/* yalnızca o kişiye açık.
 function canAccess(uid, p) {
@@ -108,6 +110,7 @@ function surumu(f) { try { return dosyaKaydi(f).etag.slice(1, 11); } catch (e) {
 const hesapModuOf = opts => (opts.hesap === "zorunlu" ? "zorunlu" : "istege-bagli");
 
 function createServer(opts = {}) {
+  const baglantiSiniri = Math.max(1, +opts.baglantiSiniri || +process.env.ZM_BAGLANTI_SINIRI || BAGLANTI_SINIRI_VARSAYILAN);
   const dataDir = opts.dataDir || path.join(process.cwd(), "zar-masasi-veri");
   const assetDir = path.join(dataDir, "assets");
   fs.mkdirSync(assetDir, { recursive: true });
@@ -432,9 +435,13 @@ function createServer(opts = {}) {
   yoklama.unref();
   wss.on("connection", (ws, req) => {
     const ip = ipOf(req), n = (ipSayac.get(ip) || 0) + 1;
-    if (n > BAGLANTI_SINIRI) { console.warn(`Bağlantı sınırı: ${ip} adresinden ${n - 1} açık bağlantı var, yenisi reddedildi`); return ws.close(1008, "Bu adresten çok fazla bağlantı var"); }
+    if (n > baglantiSiniri) { console.warn(`Bağlantı sınırı: ${ip} adresinden ${n - 1} açık bağlantı var, yenisi reddedildi`); return ws.close(1008, "Bu adresten çok fazla bağlantı var"); }
     ipSayac.set(ip, n);
     ws.canli = true; ws.on("pong", () => { ws.canli = true; });
+    // Bozuk ya da 16 MB'tan büyük bir çerçeve gelirse ws kütüphanesi bağlantıda "error" olayı çıkarır. Dinleyen
+    // olmazsa bu yakalanmamış hata sayılır ve bütün sunucu kapanırdı (tek bir kötü niyetli istekle hizmet dışı
+    // bırakma). Artık yalnızca o bağlantı kapanır.
+    ws.on("error", e => { console.warn(`WebSocket hatası (${ip}): ${e.code || e.message}`); try { ws.terminate(); } catch (x) {} });
     ws.once("close", () => { const k = (ipSayac.get(ip) || 1) - 1; if (k > 0) ipSayac.set(ip, k); else ipSayac.delete(ip); });
     const c = { ws, uid: null, peer: rid(6), baglandi: Date.now(), presence: {}, subs: new Map(), ai: new Map(), send: m => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); }, sendRaw: t => { if (ws.readyState === 1) ws.send(t); } };
     conns.add(c);

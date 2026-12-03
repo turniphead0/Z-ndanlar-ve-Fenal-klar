@@ -1,0 +1,38 @@
+# Test ortamı (Docker). Depo kökünden ya da testler/ klasöründen:
+#   docker compose -f testler/docker-compose.yml up -d --build zar-masasi     → canlıya benzer kopya: 1 GB bellek, 2 işlemci
+#   docker compose -f testler/docker-compose.yml --profile grid up -d          → + Selenium Grid (Chrome), izlemek için http://localhost:7900 (şifre: secret)
+#   docker compose -f testler/docker-compose.yml down -v                       → hepsini kapat ve test verisini sil
+# Sonra testleri bu kopyaya karşı çalıştır: ZM_HEDEF=http://localhost:7373 npm run e2e (ayrıntı: testler/README.md)
+services:
+  zar-masasi:
+    build: { context: .., dockerfile: Dockerfile }
+    image: zar-masasi:test
+    ports: ["7373:7373"]
+    environment:
+      ZM_HESAP: zorunlu
+      ZM_ADMIN: e2e_yonetici            # testlerin admin hesabı (yalnızca bu test kopyasında)
+      ZM_BAGLANTI_SINIRI: "2000"        # stres testi tek adresten yüzlerce bağlantı açar
+      ZM_DISCORD: kapali
+      ZM_NAME: Test Masası
+    volumes: [zm-test-veri:/data]
+    # Lightsail sunucusuna benzer sınırlar: 1 GB bellek (+1 GB takas), 2 işlemci
+    mem_limit: 1g
+    memswap_limit: 2g
+    cpus: 2
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:7373/api/info"]
+      interval: 5s
+      retries: 12
+
+  selenium:
+    profiles: [grid]
+    image: selenium/standalone-chrome:latest
+    shm_size: 2gb
+    ports: ["4444:4444", "7900:7900"]
+    environment:
+      SE_NODE_MAX_SESSIONS: "4"
+      SE_NODE_OVERRIDE_MAX_SESSIONS: "true"
+
+volumes:
+  zm-test-veri:
