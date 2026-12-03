@@ -127,6 +127,93 @@ test("okey: çözücü perleri bulur, bitirebilen bot bitirir", () => {
   assert.equal(K.KAGIT.okey.dogrula(d, d.sira, h), "");
 });
 
+/* ---------------- 101 Okey ---------------- */
+// 101 durumu kur: p oyuncunun rafına verilen taşlar, okey K5 (gösterge K4).
+function yuzbirDurum(taslar, { p = 0, okey = { c: "K", n: 5 } } = {}) {
+  const Y = K.KAGIT.okey101, d = Y.yeni(4, tohum(3));
+  d.okey = okey; d.sira = p; d.asama = "at";
+  d.raf[p] = K.perlerdenRaf([], taslar, K.RAF_101);
+  return d;
+}
+test("101: başlayan 22, diğerleri 21 taş alır; raf 2 × 18; başlayan çekmeden atar", () => {
+  const Y = K.KAGIT.okey101;
+  for (let i = 1; i <= 5; i++) {
+    const d = Y.yeni(4, tohum(i));
+    const say = d.raf.map(r => K.raftakiler(r).length);
+    assert.equal(d.sira, (d.dagitan + 1) % 4, "dağıtanın sağındaki başlar");
+    assert.deepEqual(say, [0, 1, 2, 3].map(k => (k === d.sira ? 22 : 21)));
+    assert.ok(d.raf.every(r => r.length === K.RAF_101));
+    assert.equal(d.orta.length, 106 - 1 - 85, "ortada 20 taş kalır");
+    assert.equal(d.asama, "at");
+  }
+});
+test("101: okey ve işlek taş atma cezası; bitirirken atılan taşa ceza yok", () => {
+  const Y = K.KAGIT.okey101;
+  let d = yuzbirDurum(["K5a", "M9a", "S2a"]);
+  Y.uygula(d, 0, { t: "at", tas: "K5a" });
+  assert.equal(d.toplam[0], 101, "okey atmak 101 ceza");
+  d = yuzbirDurum(["M4a", "S2a"]); d.masa = [{ sahip: 1, taslar: ["M1a", "M2a", "M3a"] }];
+  Y.uygula(d, 0, { t: "at", tas: "M4a" });
+  assert.equal(d.toplam[0], 101, "işlek taş 101 ceza");
+  // Açmış oyuncu son taşı (işlek de olsa) atarak biter: yalnızca −101
+  d = yuzbirDurum(["M4a"]); d.acti[0] = true; d.masa = [{ sahip: 1, taslar: ["M1a", "M2a", "M3a"] }];
+  d.acti[1] = true; d.raf[1] = K.perlerdenRaf([], ["Y13a", "K5b"], K.RAF_101); // 13 + okey 101
+  d.acti[2] = false; d.acti[3] = true; d.raf[3] = K.perlerdenRaf([], ["S1a", "S2b"], K.RAF_101);
+  const once = d.toplam.slice();
+  Y.uygula(d, 0, { t: "at", tas: "M4a" });
+  assert.deepEqual(d.toplam.map((x, i) => x - once[i]), [-101, 114, 202, 3]);
+  assert.equal(d.elNo, 2, "yeni el dağıtıldı");
+});
+test("101: okeyle, çiftle ve elden bitirme puanları katlar", () => {
+  const Y = K.KAGIT.okey101;
+  const bitir = (hazirla, son) => { const d = yuzbirDurum([son]); hazirla(d); const once = d.toplam.slice(); Y.uygula(d, 0, { t: "at", tas: son }); return { fark: d.toplam.map((x, i) => x - once[i]), s: d.sonuclar[d.sonuclar.length - 1] }; };
+  const digerleri = d => { d.acti[1] = true; d.raf[1] = K.perlerdenRaf([], ["M10a"], K.RAF_101); d.acti[2] = false; d.acti[3] = true; d.ciftActi[3] = true; d.raf[3] = K.perlerdenRaf([], ["S3a"], K.RAF_101); };
+  let r = bitir(d => { d.acti[0] = true; digerleri(d); }, "M9a");
+  assert.deepEqual(r.fark, [-101, 10, 202, 6], "normal: çiftle açanın cezası iki kat");
+  r = bitir(d => { d.acti[0] = true; digerleri(d); }, "K5a");
+  assert.deepEqual(r.fark, [-202, 20, 404, 12], "okey atarak bitirme iki kat");
+  r = bitir(d => { d.acti[0] = true; d.ciftActi[0] = true; digerleri(d); }, "M9a");
+  assert.deepEqual(r.fark, [-202, 20, 404, 12], "çiftle bitirme iki kat");
+  r = bitir(d => { d.acti[0] = true; d.buTurActi = 0; digerleri(d); }, "K5a");
+  assert.deepEqual(r.fark, [-404, 40, 808, 24], "elden okeyle: dört kat");
+  assert.equal(r.s.nasil, "elden, okey atarak"); assert.equal(r.s.kat, 4);
+});
+test("101: aynı sırada açıp bitiren elden biter", () => {
+  const Y = K.KAGIT.okey101;
+  // Çektikten sonra 23 taş: 101'i geçen perler + 1 atılacak taş
+  const perler = [["Y11a", "Y12a", "Y13a"], ["M11a", "M12a", "M13a"], ["S11a", "S12a", "S13a"], ["K10a", "K11a", "K12a"], ["Y1a", "Y2a", "Y3a"], ["M1a", "M2a", "M3a", "M4a"], ["S6a", "S7a", "S8a"]];
+  const d = yuzbirDurum([]); d.raf[0] = K.rafKur(perler, ["Y9b"], K.RAF_101);
+  assert.equal(K.raftakiler(d.raf[0]).length, 23);
+  assert.equal(Y.dogrula(d, 0, { t: "ac", raf: d.raf[0].slice() }), "");
+  Y.uygula(d, 0, { t: "ac", raf: d.raf[0].slice() });
+  const once = d.toplam.slice();
+  assert.equal(Y.dogrula(d, 0, { t: "at", tas: "Y9b" }), "");
+  Y.uygula(d, 0, { t: "at", tas: "Y9b" });
+  assert.equal(d.toplam[0] - once[0], -202);
+  assert.equal(d.toplam[1] - once[1], 404, "açmayana 202 × 2");
+});
+test("101: botlar kurallara uygun oynar, taş sayısı korunur", () => {
+  const Y = K.KAGIT.okey101;
+  let bitirilen = 0, eller = 0;
+  for (let oy = 1; oy <= 6; oy++) {
+    const rng = tohum(oy * 7), d = Y.yeni(4, rng);
+    let adim = 0;
+    while (!d.bitti && adim++ < 20000) {
+      const p = d.sira, h = Y.bot(d, p, ["kolay", "orta", "zor"][p % 3], rng);
+      assert.equal(Y.dogrula(d, p, h), "", JSON.stringify(h));
+      const n = d.sonuclar.length;
+      Y.uygula(d, p, h, rng);
+      if (d.sonuclar.length > n) { eller++; if (d.sonuclar[n].bitiren >= 0) bitirilen++; }
+      else {
+        const top = d.raf.reduce((t, r) => t + K.raftakiler(r).length, 0) + d.orta.length + d.yanlar.flat().length + d.masa.reduce((t, x) => t + x.taslar.length, 0) + 1;
+        assert.equal(top, 106, "taş kayboldu ya da çoğaldı");
+      }
+    }
+    assert.ok(d.bitti);
+  }
+  assert.equal(eller, 30); assert.ok(bitirilen > 0, "en az bir el bitirilmeli");
+});
+
 test("batak: renk izleme, yükseltme ve koz zorunluluğu", () => {
   const B = K.KAGIT.batak, d = B.yeni(4, tohum(9));
   d.asama = "oyun"; d.koz = "S"; d.kozAcildi = false; d.sira = 1;

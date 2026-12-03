@@ -172,7 +172,7 @@
     return `${dug}<div class="kg-el" aria-label="Elin">${el || "<small class=bos>Elinde kâğıt yok.</small>"}</div>`;
   }
 
-  // Okey rafı: 2 sıra × 15 göz. Taşa tıkla seç, boş göze tıkla taşı; sürükle bırak da olur.
+  // Okey rafı: 2 sıra × 15 göz (101'de 2 × 18). Taşa tıkla seç, boş göze tıkla taşı; sürükle bırak da olur.
   function rafHtml(b, d, ben, gz, sira) {
     if (!st.raf || st.rafN !== gz.n) { st.raf = gz.raf.slice(); st.rafN = gz.n; if (st.secili && !st.raf.includes(st.secili)) st.secili = null; }
     const raf = st.raf, at = sira && d.asama === "at", yuzbir = d.tur === "okey101";
@@ -190,7 +190,7 @@
     return `<div class="kg-eylem">${sira && d.asama === "cek" ? `<span>Sıra sende: ortadan ya da solundakinin attığı taştan çek.</span>` : ""}${dug.join("")}
       <span class="sp"></span><button class="btn ince" data-kg-diz="seri" title="Taşları perlere göre diz">Seri diz</button><button class="btn ince" data-kg-diz="cift" title="Taşları çiftlere göre diz">Çift diz</button></div>
       ${ozet}
-      <div class="kg-raf" aria-label="Rafın">${gozler}</div>
+      <div class="kg-raf" style="--kg-sira:${raf.length / 2}" aria-label="Rafın">${gozler}</div>
       <p class="kg-ipucu">Taşa tıklayıp seç, sonra boş bir göze tıklayarak ya da sürükleyerek yerini değiştir. Perleri aralarında boşluk bırakarak ayır.</p>`;
   }
   function acilisOzeti(d, ben) {
@@ -217,7 +217,7 @@
     if (d.tur === "batak") return `<p class="kg-son">Son el (${s.el}): <span data-noi18n>${ad(s.kim)}</span> ${s.ihale} ihale, ${s.alinan[s.kim]} aldı. ${s.puan.map((p, i) => `<span data-noi18n>${ad(i)}</span> ${p > 0 ? "+" : ""}${p}`).join(", ")}</p>`;
     if (d.tur === "pisti") return `<p class="kg-son">Son el (${s.el}): ${s.puan.map((p, i) => `<span data-noi18n>${ad(i)}</span> +${p}`).join(", ")}</p>`;
     if (d.tur === "okey") return d.sonEl && d.sonEl.bitiren >= 0 ? `<div class="kg-son">Son el: <span data-noi18n>${ad(d.sonEl.bitiren)}</span> bitirdi (${esc(d.sonEl.nasil)}).<div class="kg-bitis">${K.rafGruplari(d.sonEl.raf).map(g => `<span class="kg-grup">${g.map(t => tasHtml(t, d.sonEl.okey, "mini")).join("")}</span>`).join("")}</div></div>` : `<p class="kg-son">Son el berabere bitti.</p>`;
-    if (d.tur === "okey101") return `<p class="kg-son">Son el (${s.el}): ${s.bitiren >= 0 ? `<span data-noi18n>${ad(s.bitiren)}</span> bitirdi. ` : "Kimse bitiremedi. "}${s.puan.map((p, i) => `<span data-noi18n>${ad(i)}</span> ${p > 0 ? "+" : ""}${p}`).join(", ")}</p>`;
+    if (d.tur === "okey101") return `<p class="kg-son">Son el (${s.el}): ${s.bitiren >= 0 ? `<span data-noi18n>${ad(s.bitiren)}</span> bitirdi${s.nasil ? ` (${esc(s.nasil)}, ${s.kat} kat)` : ""}. ` : "Kimse bitiremedi. "}${s.puan.map((p, i) => `<span data-noi18n>${ad(i)}</span> ${p > 0 ? "+" : ""}${p}`).join(", ")}</p>`;
     return "";
   }
 
@@ -243,12 +243,12 @@
   const yenile = () => { const b = X.tahtalar.get(st.id); if (b) ciz(st.id, b); };
   function otomatikDiz(tur) {
     const b = X.tahtalar.get(st.id), d = b.durum, taslar = K.raftakiler(st.raf);
-    // Perler (ya da çiftler) önce, aralarında boşlukla; kalan taşlar renk ve sayı sırasıyla. 101'de kalanlar tek tek ayrılır ki per sanılmasın.
-    const sirala = l => K.rafaDiz(l, d.okey).filter(Boolean);
-    if (tur === "cift") { const c = K.ciftleriBul(taslar, d.okey); st.raf = K.rafKur(c.ciftler, sirala(c.kalan)) || K.perlerdenRaf(c.ciftler, sirala(c.kalan)); }
+    // Perler (ya da çiftler) önce, aralarında boşlukla; kalan taşlar renk ve sayı sırasıyla. 101'de kalanlar en çok ikişer öbeklenir ki per sanılmasın.
+    const boy = st.raf.length, sirala = l => K.rafaDiz(l, d.okey, boy).filter(Boolean);
+    if (tur === "cift") { const c = K.ciftleriBul(taslar, d.okey); st.raf = K.rafKur(c.ciftler, sirala(c.kalan), boy, false) || K.perlerdenRaf(c.ciftler, sirala(c.kalan), boy); }
     else {
       const r = K.coz(taslar, d.okey, { sarma: d.tur === "okey", olcu: d.tur === "okey101" ? "deger" : "adet" });
-      st.raf = (d.tur === "okey101" && K.rafKur(r.perler, sirala(r.kalan))) || K.perlerdenRaf(r.perler, sirala(r.kalan));
+      st.raf = (d.tur === "okey101" && K.rafKur(r.perler, sirala(r.kalan), boy)) || K.perlerdenRaf(r.perler, sirala(r.kalan), boy);
     }
     st.secili = null; yenile(); rafGonder();
   }
