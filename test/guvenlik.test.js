@@ -127,3 +127,17 @@ test("16 MB'tan büyük WebSocket çerçevesi sunucuyu düşürmez, yalnızca o 
   assert.equal(info.status, 200);
   await bitir();
 });
+
+test("bozuk istek adresi (GET //) sunucuyu düşürmez, 400 döner", async () => {
+  const net = require("net");
+  const { port, bitir } = await kur();
+  for (const yol of ["//", "//[", "/\\\\", "//a:99999"]) {
+    const ilk = await new Promise((res, rej) => {
+      const s = net.connect(port, "127.0.0.1", () => s.write(`GET ${yol} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n`));
+      let v = ""; s.on("data", d => { v += d; }); s.on("close", () => res(v.split("\r\n")[0])); s.on("error", rej);
+    });
+    assert.match(ilk, /^HTTP\/1\.1 400/, `${yol} → ${ilk}`);
+  }
+  assert.equal((await fetch(`http://127.0.0.1:${port}/api/info`)).status, 200);
+  await bitir();
+});

@@ -106,3 +106,19 @@ test("[ALT-05] HEAD / isteği 200 döner (izleme araçları ve bağlantı önizl
   const r = await O.istek("/", { method: "HEAD" });
   assert.equal(r.durum, 200);
 });
+
+test("bozuk istek adresi (GET //) sunucuyu kapatmaz, 400 döner", async t => {
+  // Bu tek istek düzeltmeden önce bütün sunucuyu kapatıyordu; canlı sunucu eski sürümdeyse kapanır, o yüzden canlıda denenmez.
+  if (!O.yikiciSerbest) return t.skip("canlıda denenmez: sunucu eski sürümdeyse kapanır");
+  const net = require("net"), u = new URL(O.H.url);
+  if (u.protocol !== "http:") return t.skip("yalnızca http hedefte ham istek gönderilir");
+  for (const yol of ["//", "//[", "//a:99999"]) {
+    const ilk = await new Promise((res, rej) => {
+      const s = net.connect(+u.port || 80, u.hostname, () => s.write(`GET ${yol} HTTP/1.1\r\nHost: ${u.host}\r\nConnection: close\r\n\r\n`));
+      let v = ""; s.on("data", d => { v += d; }); s.on("close", () => res(v.split("\r\n")[0])); s.on("error", rej);
+    });
+    assert.match(ilk, /^HTTP\/1\.1 4\d\d/, `${yol} → ${ilk || "cevap yok"}`);
+  }
+  await new Promise(r => setTimeout(r, 300));
+  assert.equal((await O.istek("/api/info")).durum, 200, "sunucu kapandı");
+});
