@@ -94,12 +94,20 @@ if [ "${ZM_TURN_KUR:-1}" != 0 ]; then
   DIS_EK=(); if [[ "$DIS_IP" =~ ^[0-9.]+$ && -n "$IC_IP" ]]; then DIS_EK=(--external-ip="$DIS_IP/$IC_IP"); fi
   sudo docker run -d --name coturn --restart unless-stopped --network host --log-opt max-size=5m --log-opt max-file=2 coturn/coturn:4 \
     -n --listening-port=3478 --min-port=49160 --max-port=49200 --fingerprint --use-auth-secret --static-auth-secret="$TURN_SIR" \
-    --realm="$ALAN" "${DIS_EK[@]}" --no-cli --no-tls --no-dtls --no-multicast-peers --no-software-attribute \
+    --realm="$ALAN" "${DIS_EK[@]}" --no-cli --no-tls --no-dtls --no-multicast-peers \
     --denied-peer-ip=0.0.0.0-0.255.255.255 --denied-peer-ip=10.0.0.0-10.255.255.255 --denied-peer-ip=100.64.0.0-100.127.255.255 \
     --denied-peer-ip=127.0.0.0-127.255.255.255 --denied-peer-ip=169.254.0.0-169.254.255.255 --denied-peer-ip=172.16.0.0-172.31.255.255 \
     --denied-peer-ip=192.168.0.0-192.168.255.255 --user-quota=12 --total-quota=60 --max-bps=128000 --log-file=stdout --simple-log >/dev/null \
-    && echo "    Sesli sohbet aktarıcısı (coturn) çalışıyor. Lightsail'de açılacak portlar: deploy/sesli-sohbet.md" \
     || echo "    Sesli sohbet aktarıcısı başlatılamadı; sesli sohbet yine çalışır ama bazı ağlarda bağlanamayabilir."
+  # coturn tanımadığı bir seçenekte yardım metnini basıp kapanır ve sürekli yeniden başlar. Birkaç saniye sonra
+  # gerçekten çalışıyor mu bak; çalışmıyorsa hatanın ilk satırlarını göster.
+  sleep 4
+  if [ "$(sudo docker inspect -f '{{.State.Running}} {{.RestartCount}}' coturn 2>/dev/null)" = "true 0" ]; then
+    echo "    Sesli sohbet aktarıcısı (coturn) çalışıyor. Lightsail'de açılacak portlar: deploy/sesli-sohbet.md"
+  else
+    echo "    UYARI: Sesli sohbet aktarıcısı (coturn) çalışmıyor. İlk satırlar:"
+    sudo docker logs coturn 2>&1 | head -5 | sed 's/^/      /'
+  fi
 fi
 
 # Otomatik yedek: her gece sunucu saatiyle 01:17'de (Türkiye saatiyle 04:17) deploy/yedek.sh çalışır. Yedekler
