@@ -252,7 +252,9 @@ function createServer(opts = {}) {
   function authed(req) { return tokens.get(req.headers["x-zm-token"] || ""); }
 
   const server = http.createServer((req, res) => {
-    const url = new URL(req.url, "http://x");
+    // "//" ya da "//[" gibi bozuk adresler new URL'de hata atar. Bu satır try dışında kaldığı için eskiden tek bir
+    // istek (ör. GET //) yakalanmamış hata sayılıp bütün sunucuyu kapatıyordu; artık 400 döner.
+    let url; try { url = new URL(req.url, "http://x"); } catch (e) { return send(res, 400, { code: "bad_request", message: "Geçersiz adres" }); }
     const p = url.pathname;
     try {
       if (req.method === "GET" && (p === "/" || p === "/index.html")) return sunKayit(req, res, appHtml(), "text/html; charset=utf-8");
