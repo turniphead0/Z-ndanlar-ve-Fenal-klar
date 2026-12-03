@@ -7704,5 +7704,20 @@
  "Şahını kurtarmalısın: kaçır, araya taş koy ya da tehdit eden taşı al.": "You must get out of check: move the king, block, or capture the attacker.",
  "Şahını tehdit altında bırakan hamle yapılamaz. Rakibin şahını kaçamayacağı biçimde tehdit edersen (mat) kazanırsın.": "You can't make a move that leaves your king in check. Checkmate the opponent's king to win.",
  "Şimdiki eli göster": "Show current trick",
- "şah": "king"
+ "şah": "king",
+ "bitirdi{0}.": "finished{0}.",
+ "Taşlar, gösterge ve okey Okey'deki gibidir. Dağıtanın sağındaki oyuncu başlar ve 22 taş alır, diğerleri 21 taş alır. Başlayan çekmeden bir taş atar. Sonra sıra gelen ortadan ya da solundakinin attığı taşı çeker ve bir taş atar.": "Tiles, indicator and joker work as in Okey. The player to the dealer's right starts with 22 tiles; everyone else gets 21. The starter discards without drawing. After that, each player draws from the middle or takes the tile discarded by the player on their left, then discards.",
+ "Per: aynı renkte art arda en az üç sayı ya da aynı sayının farklı renklerinden üç ya da dört taş. 101'de 1 yalnızca serinin başında olur ve 1 sayılır (1-2-3 olur, 12-13-1 olmaz).": "A set is at least three consecutive numbers in one colour, or three or four tiles of the same number in different colours. In 101, a 1 can only start a run and counts as 1 (1-2-3 is fine, 12-13-1 is not).",
+ "Açtıktan sonra yeni perler indirebilir ve masadaki bütün perlere taş işleyebilirsin. Çiftle açan yalnızca çift indirir ama masadaki perlere işleyebilir. Elinde atacak bir taş kalmalı.": "After opening you may lay down new sets and add tiles to any set on the table. A player who opened with pairs may only lay down pairs but can still add to sets on the table. You must keep one tile to discard.",
+ "Yandan aldığın taşı o sıra kullanmak zorundasın (açmadıysan onunla açmalısın); kullanamazsan geri verirsin ve 101 ceza yazılır.": "A tile taken from the side must be used that turn (if you haven't opened, you must open with it); if you can't, you give it back with a 101 penalty.",
+ "Cezalar (her biri 101): masadaki bir pere işlenebilecek taşı atmak, okeyi atmak (bitirirken atmak hariç), yandan aldığını geri vermek.": "Penalties (101 each): discarding a tile that could be added to a set on the table, discarding the joker (except as your finishing tile), giving back a side tile.",
+ "Elindeki son taşı atan eli bitirir ve −101 yazılır. Diğerlerine elinde kalan taşların toplamı yazılır (elde kalan okey 101 sayılır); hiç açmamış olana 202. Çiftle açan oyuncunun cezası iki katıdır.": "Discarding your last tile finishes the hand and scores −101. Others score the total of the tiles left in hand (a joker left in hand counts 101); a player who never opened gets 202. Penalties double for a player who opened with pairs.",
+ "Katlar: okey atarak bitirmek, çiftle açıp bitirmek ve elini hiç açmadan tek seferde açıp bitirmek (elden bitmek) her biri hem bitirenin eksisini hem herkesin cezasını iki katına çıkarır; birden çoğu birlikte olursa katlar çarpılır (örneğin elden okeyle −404).": "Multipliers: finishing by discarding the joker, finishing after opening with pairs, and opening and finishing in a single turn (going out at once) each double both the finisher's minus and everyone's penalties; they multiply when combined (for example at once with the joker: −404).",
+ "{0} el sonunda toplam puanı en düşük olan kazanır. Ortada taş kalmazsa el biter: açanlara elde kalanlar, açmayanlara 202 yazılır.": "After {0} hands the lowest total wins. If the middle runs out the hand ends: players who opened score the tiles left in hand, those who didn't score 202.",
+ "el sonunda toplam puanı en düşük olan kazanır. Ortada taş kalmazsa el biter: açanlara elde kalanlar, açmayanlara 202 yazılır.": "hands, then the lowest total wins. If the middle runs out the hand ends: players who opened score the tiles left in hand, those who didn't score 202.",
+ "okey attı: {0} ceza": "discarded the joker: {0} penalty",
+ "okey attı:": "discarded the joker:",
+ "elden": "at once",
+ "okey atarak": "discarding the joker",
+ "kat": "x"
 }

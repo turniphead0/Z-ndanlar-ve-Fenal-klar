@@ -414,57 +414,66 @@
     }
     return null;
   }
-  // Rafı (2 sıra × 15 göz) perlere böler: her sıradaki boşlukla ayrılmış taş dizileri.
-  const RAF = 30, RAF_SIRA = 15;
+  // Rafı (2 sıra) perlere böler: her sıradaki boşlukla ayrılmış taş dizileri.
+  // Okey rafı 2 × 15 göz; 101'de eller 21-22 taş olduğu için raf 2 × 18 gözdür.
+  const RAF = 30, RAF_SIRA = 15, RAF_101 = 36;
   function rafGruplari(raf) {
-    const out = [];
-    for (let s = 0; s < RAF / RAF_SIRA; s++) {
+    const out = [], sira = raf.length / 2;
+    for (let s = 0; s < 2; s++) {
       let g = [];
-      for (let i = s * RAF_SIRA; i < (s + 1) * RAF_SIRA; i++) { if (raf[i]) g.push(raf[i]); else if (g.length) { out.push(g); g = []; } }
+      for (let i = s * sira; i < (s + 1) * sira; i++) { if (raf[i]) g.push(raf[i]); else if (g.length) { out.push(g); g = []; } }
       if (g.length) out.push(g);
     }
     return out;
   }
   const raftakiler = raf => raf.filter(Boolean);
   // Gönderilen raf, eldeki taşların (bir taş eksik ya da tam) yeniden dizilişi mi?
-  function rafAyniMi(raf, taslar) {
-    if (!Array.isArray(raf) || raf.length !== RAF || !raf.every(x => x === null || tasMi(x))) return false;
+  function rafAyniMi(raf, taslar, boy = RAF) {
+    if (!Array.isArray(raf) || raf.length !== boy || !raf.every(x => x === null || tasMi(x))) return false;
     const a = raftakiler(raf).sort(), b = taslar.slice().sort();
     return a.length === b.length && a.every((x, i) => x === b[i]);
   }
   const ciftMi = (a, b, okey) => { const x = tasDeger(a, okey), y = tasDeger(b, okey); return x.joker || y.joker || (x.c === y.c && x.n === y.n); };
   // Taşları renk ve sayıya göre dizilmiş rafa koy.
-  function rafaDiz(taslar, okey) {
+  function rafaDiz(taslar, okey, boy = RAF) {
     const s = taslar.slice().sort((a, b) => { const x = tasDeger(a, okey), y = tasDeger(b, okey); return (x.joker - y.joker) || TAS_RENK.indexOf(x.c) - TAS_RENK.indexOf(y.c) || x.n - y.n; });
     const gruplar = [];
     for (const t of s) { const v = tasDeger(t, okey), k = v.joker ? "J" : v.c, son = gruplar[gruplar.length - 1]; if (son && son.k === k) son.t.push(t); else gruplar.push({ k, t: [t] }); }
-    const raf = Array(RAF).fill(null); let i = 0;
+    const raf = Array(boy).fill(null); let i = 0;
     for (const g of gruplar) {
-      for (const t of g.t) { if (i >= RAF) i = raf.indexOf(null); raf[i++] = t; }
+      for (const t of g.t) { if (i >= boy) i = raf.indexOf(null); raf[i++] = t; }
       i++;
     }
     // Bir renk sıra sonuna taşarsa sorun değil: alt sıraya geçer.
     return raf;
   }
   // Perleri rafa yerleştir (aralarında boşluk), kalanları sonra.
-  function perlerdenRaf(perler, kalan) {
-    const raf = Array(RAF).fill(null); let i = 0;
-    const koy = g => { const s = Math.floor(i / RAF_SIRA); if (i % RAF_SIRA + g.length > RAF_SIRA) i = (s + 1) * RAF_SIRA; for (const t of g) raf[i++] = t; i++; };
+  function perlerdenRaf(perler, kalan, boy = RAF) {
+    const raf = Array(boy).fill(null), sira = boy / 2; let i = 0;
+    const koy = g => { const s = Math.floor(i / sira); if (i % sira + g.length > sira) i = (s + 1) * sira; for (const t of g) raf[i++] = t; i++; };
     for (const g of perler) koy(g);
-    for (const t of kalan) { if (i >= RAF) { const bos = raf.indexOf(null); raf[bos] = t; continue; } raf[i++] = t; }
+    for (const t of kalan) { if (i >= boy) { const bos = raf.indexOf(null); raf[bos] = t; continue; } raf[i++] = t; }
     return raf;
   }
 
-  // Grupları aralarında boşlukla, tek taşları iki yanı boş kalacak biçimde rafa koy (tek taşlar per sayılmasın). Sığmazsa null.
-  function rafKur(gruplar, tekler) {
-    const raf = Array(RAF).fill(null); let i = 0;
+  /* Grupları aralarında boşlukla rafa koy; per olmayan taşları en çok ikişerli öbekler halinde (3+ taşlı bir öbek per sayılırdı).
+     ikili=false ise tek taşların iki yanı boş kalır (çiftle açarken artan taşlar çift sanılmasın). Sığmazsa null. */
+  function rafKur(gruplar, tekler, boy = RAF, ikili = true) {
+    const raf = Array(boy).fill(null), sira = boy / 2; let i = 0;
     for (const g of gruplar) {
-      if (i % RAF_SIRA + g.length > RAF_SIRA) i = (Math.floor(i / RAF_SIRA) + 1) * RAF_SIRA;
-      if (i + g.length > RAF) return null;
+      if (i % sira + g.length > sira) i = (Math.floor(i / sira) + 1) * sira;
+      if (i + g.length > boy) return null;
       for (const t of g) raf[i++] = t;
       i++;
     }
-    for (const t of tekler) { if (i >= RAF) return null; raf[i] = t; i += 2; }
+    const adim = ikili ? 2 : 1;
+    for (let k = 0; k < tekler.length; k += adim) {
+      const obek = tekler.slice(k, k + adim);
+      if (i % sira + obek.length > sira) i = (Math.floor(i / sira) + 1) * sira;
+      if (i + obek.length > boy) return null;
+      for (const t of obek) raf[i++] = t;
+      i++;
+    }
     return raf;
   }
 
@@ -554,15 +563,16 @@
 
   /* ------------------------------------------------------------------ Okey (4 kişi, 20 puanla başlar) */
   const OKEY_PUAN = 20;
-  function okeyDagit(d, rng) {
+  // Dağıtım: başlayan (dağıtanın sağındaki) ilk taşları alır ve çekmeden bir taş atarak başlar.
+  // Okey: başlayan 15, diğerleri 14 taş, raf 2 × 15. 101: başlayan 22, diğerleri 21 taş, raf 2 × 18.
+  function okeyDagit(d, rng, { ilkSayi = 15, digerSayi = 14, boy = RAF } = {}) {
     const taslar = karistir(okeyTaslari(), rng);
     let gi = taslar.findIndex(t => t[0] !== "J");
     const gosterge = taslar.splice(gi, 1)[0];
     d.gosterge = gosterge;
     d.okey = { c: tR(gosterge), n: tN(gosterge) === 13 ? 1 : tN(gosterge) + 1 };
-    d.raf = [0, 1, 2, 3].map(() => Array(RAF).fill(null));
     const ilk = sonraki(4, d.dagitan);
-    for (let i = 0; i < 4; i++) { const n = i === ilk ? 15 : 14; d.raf[i] = rafaDiz(taslar.splice(0, n), d.okey); }
+    d.raf = [0, 1, 2, 3].map(i => rafaDiz(taslar.splice(0, i === ilk ? ilkSayi : digerSayi), d.okey, boy));
     d.orta = taslar; d.yanlar = [[], [], [], []]; d.sira = ilk; d.asama = "at"; d.cekilen = null; d.gosterildi = false; d.ilkTur = [true, true, true, true];
     d.sonEl = d.sonEl || null;
   }
@@ -722,8 +732,9 @@
   /* ------------------------------------------------------------------ 101 Okey (4 kişi, 5 el, düşük puan kazanır) */
   const Y_EL = 5, Y_ACMA = 101, Y_CIFT = 5, Y_CEZA = 101;
   function yuzbirDagit(d, rng) {
-    okeyDagit(d, rng);
-    Object.assign(d, { masa: [], acti: [false, false, false, false], ciftActi: [false, false, false, false], yandan: null, yanYasak: false, okeyAtti: false });
+    okeyDagit(d, rng, { ilkSayi: 22, digerSayi: 21, boy: RAF_101 });
+    // buTurActi: bu sırada ilk kez açan oyuncu (aynı sırada bitirirse "elden bitti" sayılır).
+    Object.assign(d, { masa: [], acti: [false, false, false, false], ciftActi: [false, false, false, false], yandan: null, yanYasak: false, buTurActi: null });
   }
   const yuzbirSonraki = d => (d.sira + 1) % 4;
   // Masadaki bir pere taş işlenebilir mi? Döner: yeni per ya da null.
@@ -740,13 +751,15 @@
     tur: "tas",
     oyuncu: { min: 4, max: 4 },
     kurallar: [
-      "Taşlar, gösterge ve okey Okey'deki gibidir. Başlayan 15, diğerleri 14 taş alır. Sıran gelince ortadan ya da solundakinin attığı taşı çeker, sonra bir taş atarsın.",
+      "Taşlar, gösterge ve okey Okey'deki gibidir. Dağıtanın sağındaki oyuncu başlar ve 22 taş alır, diğerleri 21 taş alır. Başlayan çekmeden bir taş atar. Sonra sıra gelen ortadan ya da solundakinin attığı taşı çeker ve bir taş atar.",
       "Elini açmak için perlerinin sayıları toplamı en az 101 olmalı (okey yerine geçtiği sayı kadar sayılır). Ya da en az 5 çiftle açabilirsin. Açmak için perleri rafta boşlukla ayır ve \"Elini aç\" düğmesine bas.",
-      "Per: aynı renkte art arda en az üç sayı ya da aynı sayının farklı renklerinden üç ya da dört taş. 101'de 1 yalnızca serinin başında olabilir (12-13-1 olmaz).",
-      "Açtıktan sonra yeni perler indirebilir ve masadaki bütün perlere taş işleyebilirsin. Elinde atacak bir taş kalmalı.",
-      "Yandan aldığın taşı o el kullanmak zorundasın; kullanamazsan geri verirsin ve 101 ceza yazılır. Masadaki bir pere işlenebilecek taşı atarsan da 101 ceza yazılır.",
-      "Elindeki son taşı atan eli bitirir: −101 yazılır (okey atarak bitirirse −202). Diğerlerine elinde kalan taşların toplamı yazılır (okey 101 sayılır); hiç açmamış olana 202. Çiftle açan oyuncunun ve çiftle bitirildiğinde herkesin cezası iki katıdır.",
-      `${Y_EL} el sonunda toplam puanı en düşük olan kazanır. Ortada taş kalmazsa el biter, açmayanlara 202 yazılır.`,
+      "Per: aynı renkte art arda en az üç sayı ya da aynı sayının farklı renklerinden üç ya da dört taş. 101'de 1 yalnızca serinin başında olur ve 1 sayılır (1-2-3 olur, 12-13-1 olmaz).",
+      "Açtıktan sonra yeni perler indirebilir ve masadaki bütün perlere taş işleyebilirsin. Çiftle açan yalnızca çift indirir ama masadaki perlere işleyebilir. Elinde atacak bir taş kalmalı.",
+      "Yandan aldığın taşı o sıra kullanmak zorundasın (açmadıysan onunla açmalısın); kullanamazsan geri verirsin ve 101 ceza yazılır.",
+      "Cezalar (her biri 101): masadaki bir pere işlenebilecek taşı atmak, okeyi atmak (bitirirken atmak hariç), yandan aldığını geri vermek.",
+      "Elindeki son taşı atan eli bitirir ve −101 yazılır. Diğerlerine elinde kalan taşların toplamı yazılır (elde kalan okey 101 sayılır); hiç açmamış olana 202. Çiftle açan oyuncunun cezası iki katıdır.",
+      "Katlar: okey atarak bitirmek, çiftle açıp bitirmek ve elini hiç açmadan tek seferde açıp bitirmek (elden bitmek) her biri hem bitirenin eksisini hem herkesin cezasını iki katına çıkarır; birden çoğu birlikte olursa katlar çarpılır (örneğin elden okeyle −404).",
+      `${Y_EL} el sonunda toplam puanı en düşük olan kazanır. Ortada taş kalmazsa el biter: açanlara elde kalanlar, açmayanlara 202 yazılır.`,
     ],
     yeni(n, rng = Math.random) {
       const d = { tur: "okey101", oyuncuSayisi: 4, dagitan: Math.floor(rng() * 4), toplam: [0, 0, 0, 0], elNo: 1, elSayisi: Y_EL, sonuclar: [], n: 0, bitti: null, kayit: [] };
@@ -763,7 +776,7 @@
       if (d.bitti) return "Oyun bitti";
       if (!h || typeof h !== "object") return "Geçersiz hamle";
       const el = elTaslari(d, p);
-      if (h.t === "diz") return rafAyniMi(h.raf, el) ? "" : "Raf eldeki taşlarla uyuşmuyor";
+      if (h.t === "diz") return rafAyniMi(h.raf, el, d.raf[p].length) ? "" : "Raf eldeki taşlarla uyuşmuyor";
       if (d.sira !== p) return "Sıra sende değil";
       if (h.t === "cek") {
         if (d.asama !== "cek") return "Önce bir taş at";
@@ -774,7 +787,7 @@
       if (h.t === "geriVer") return d.yandan && el.includes(d.yandan) ? "" : "Geri verecek taş yok";
       if (h.t === "ac") {
         // Rafın perleri: açmamışsan toplam en az 101 olmalı.
-        if (!rafAyniMi(h.raf, el)) return "Raf eldeki taşlarla uyuşmuyor";
+        if (!rafAyniMi(h.raf, el, d.raf[p].length)) return "Raf eldeki taşlarla uyuşmuyor";
         if (d.ciftActi[p]) return "Çiftle açtın; yalnızca çift indirebilir ve işleyebilirsin";
         const a = YUZBIR.acilis(h.raf, d.okey);
         if (!a.perler.length) return "Rafta geçerli bir per yok: perleri boşlukla ayır";
@@ -784,7 +797,7 @@
         return "";
       }
       if (h.t === "ciftAc") {
-        if (!rafAyniMi(h.raf, el)) return "Raf eldeki taşlarla uyuşmuyor";
+        if (!rafAyniMi(h.raf, el, d.raf[p].length)) return "Raf eldeki taşlarla uyuşmuyor";
         if (d.acti[p] && !d.ciftActi[p]) return "Perle açtın; çift indiremezsin";
         const ciftler = rafGruplari(h.raf).filter(g => g.length === 2 && ciftMi(g[0], g[1], d.okey));
         if (!ciftler.length) return "Rafta çift yok: çiftleri ikişer ikişer boşlukla ayır";
@@ -830,6 +843,7 @@
       if (h.t === "ac" || h.t === "ciftAc") {
         const gruplar = h.t === "ac" ? YUZBIR.acilis(h.raf, d.okey).perler : rafGruplari(h.raf).filter(g => g.length === 2 && ciftMi(g[0], g[1], d.okey));
         const ilk = !d.acti[p];
+        if (ilk) d.buTurActi = p;
         for (const g of gruplar) {
           d.masa.push({ sahip: p, taslar: g, ...(h.t === "ciftAc" ? { cift: true } : {}) });
           for (const t of g) { const i = h.raf.indexOf(t); h.raf[i] = null; }
@@ -849,13 +863,14 @@
         kayitEkle(d, p, `${tasAdi(h.tas, d.okey)} işledi`);
         return;
       }
-      // at
-      const islek = isleyebilir(d, h.tas);
+      // at: son taşı atan biter (bitirirken atılan taşa ceza yazılmaz)
+      const islek = isleyebilir(d, h.tas), okeyle = tasDeger(h.tas, d.okey).joker, elden = d.buTurActi === p;
       d.raf[p][d.raf[p].indexOf(h.tas)] = null;
       d.yanlar[p].push(h.tas);
-      d.cekilen = null; d.yandan = null; d.yanYasak = false;
-      if (islek) { d.toplam[p] += Y_CEZA; kayitEkle(d, p, `işlenebilecek taş attı: ${Y_CEZA} ceza`); }
-      if (!raftakiler(d.raf[p]).length) { d.okeyAtti = tasDeger(h.tas, d.okey).joker; yuzbirElSonu(d, p, rng); return; }
+      d.cekilen = null; d.yandan = null; d.yanYasak = false; d.buTurActi = null;
+      if (!raftakiler(d.raf[p]).length) { yuzbirElSonu(d, p, rng, { okeyle, elden }); return; }
+      if (okeyle) { d.toplam[p] += Y_CEZA; kayitEkle(d, p, `okey attı: ${Y_CEZA} ceza`); }
+      else if (islek) { d.toplam[p] += Y_CEZA; kayitEkle(d, p, `işlenebilecek taş attı: ${Y_CEZA} ceza`); }
       d.sira = yuzbirSonraki(d); d.asama = "cek";
       if (!d.orta.length) yuzbirElSonu(d, -1, rng);
     },
@@ -882,17 +897,17 @@
         let perler = r.perler.slice(), kalan = r.kalan.slice();
         if (perler.length && el.length - perler.reduce((s, g) => s + g.length, 0) < 1) { kalan = kalan.concat(perler[perler.length - 1]); perler = perler.slice(0, -1); }
         if (perler.length && (d.acti[p] || perler.reduce((t, g) => t + perPuani(g, okey, false), 0) >= Y_ACMA)) {
-          const raf = rafKur(perler, kalan);
+          const raf = rafKur(perler, kalan, d.raf[p].length);
           if (raf && !YUZBIR.dogrula(d, p, { t: "ac", raf })) return { t: "ac", raf };
         }
         // Çiftle açma (zor botlar, perle açamıyorsa)
         if (!d.acti[p] && zorluk === "zor") {
           const c = ciftleriBul(el, okey);
-          if (c.ciftler.length >= 6) { const raf = rafKur(c.ciftler, c.kalan); if (raf && !YUZBIR.dogrula(d, p, { t: "ciftAc", raf })) return { t: "ciftAc", raf }; }
+          if (c.ciftler.length >= 6) { const raf = rafKur(c.ciftler, c.kalan, d.raf[p].length, false); if (raf && !YUZBIR.dogrula(d, p, { t: "ciftAc", raf })) return { t: "ciftAc", raf }; }
         }
       } else {
         const c = ciftleriBul(el, okey);
-        if (c.ciftler.length && el.length - c.ciftler.length * 2 >= 1) { const raf = rafKur(c.ciftler, c.kalan); if (raf && !YUZBIR.dogrula(d, p, { t: "ciftAc", raf })) return { t: "ciftAc", raf }; }
+        if (c.ciftler.length && el.length - c.ciftler.length * 2 >= 1) { const raf = rafKur(c.ciftler, c.kalan, d.raf[p].length, false); if (raf && !YUZBIR.dogrula(d, p, { t: "ciftAc", raf })) return { t: "ciftAc", raf }; }
       }
       // İşle
       if (d.acti[p] && el.length >= 2) for (const t of el) for (let i = 0; i < d.masa.length; i++) if (!YUZBIR.dogrula(d, p, { t: "isle", tas: t, per: i })) return { t: "isle", tas: t, per: i };
@@ -910,18 +925,21 @@
       return { t: "at", tas: en.t };
     },
   };
-  function yuzbirElSonu(d, bitiren, rng) {
-    const ciftBitis = bitiren >= 0 && d.ciftActi[bitiren];
+  /* El sonu. Bitiren −101; açanlara elde kalanların toplamı (okey 101, çiftle açana iki kat), açmayana 202.
+     Okeyle bitirme, çiftle bitirme ve elden bitme (aynı sırada açıp bitirme) her biri bütün puanları iki katına çıkarır. */
+  function yuzbirElSonu(d, bitiren, rng, { okeyle = false, elden = false } = {}) {
+    const cift = bitiren >= 0 && d.ciftActi[bitiren];
+    const kat = bitiren >= 0 ? (okeyle ? 2 : 1) * (cift ? 2 : 1) * (elden ? 2 : 1) : 1;
     const puan = [0, 1, 2, 3].map(i => {
-      if (i === bitiren) return d.okeyAtti ? -2 * Y_CEZA : -Y_CEZA;
-      let x = d.acti[i] ? raftakiler(d.raf[i]).reduce((t, k) => t + tasPuani(k, d.okey), 0) * (d.ciftActi[i] ? 2 : 1) : 2 * Y_CEZA;
-      if (ciftBitis) x *= 2;
-      return x;
+      if (i === bitiren) return -Y_CEZA * kat;
+      const x = d.acti[i] ? raftakiler(d.raf[i]).reduce((t, k) => t + tasPuani(k, d.okey), 0) * (d.ciftActi[i] ? 2 : 1) : 2 * Y_CEZA;
+      return x * kat;
     });
     puan.forEach((x, i) => { d.toplam[i] += x; });
-    d.sonuclar.push({ el: d.elNo, bitiren, puan });
+    const nasil = bitiren >= 0 ? [elden && "elden", cift && "çiftle", okeyle && "okey atarak"].filter(Boolean).join(", ") : "";
+    d.sonuclar.push({ el: d.elNo, bitiren, puan, ...(nasil ? { nasil, kat } : {}) });
     d.sonEl = { el: d.elNo, bitiren, puan, okey: d.okey, gosterge: d.gosterge };
-    kayitEkle(d, bitiren >= 0 ? bitiren : null, bitiren >= 0 ? "eli bitirdi" : "ortada taş kalmadı, el bitti");
+    kayitEkle(d, bitiren >= 0 ? bitiren : null, bitiren >= 0 ? `eli bitirdi${nasil ? ` (${nasil}, ${kat} kat)` : ""}` : "ortada taş kalmadı, el bitti");
     if (d.elNo >= d.elSayisi) {
       const en = Math.min(...d.toplam), kim = d.toplam.map((x, i) => (x === en ? i : -1)).filter(i => i >= 0);
       d.bitti = { kazanan: kim.length === 1 ? kim[0] : null, neden: `${d.elSayisi} el sonunda en düşük puan: ${en}`, puan: d.toplam.slice() };
@@ -932,7 +950,7 @@
   }
 
   const KAGIT = { okey: OKEY, okey101: YUZBIR, batak: BATAK, pisti: PISTI, papaz: PAPAZ };
-  const yardimci = { RENK_AD, RENK_SIMGE, SAYI_AD, TAS_RENK, TAS_RENK_AD, RAF, RAF_SIRA, kR, kS, kartAdi, tasDeger, tasAdi, perKontrol, rafGruplari, coz, ciftleriBul, perlerdenRaf, rafKur, rafaDiz, okeyBitisi, isle, raftakiler, kartMi, tasMi };
+  const yardimci = { RENK_AD, RENK_SIMGE, SAYI_AD, TAS_RENK, TAS_RENK_AD, RAF, RAF_SIRA, RAF_101, kR, kS, kartAdi, tasDeger, tasAdi, perKontrol, rafGruplari, coz, ciftleriBul, perlerdenRaf, rafKur, rafaDiz, okeyBitisi, isle, raftakiler, kartMi, tasMi };
   const api = { KAGIT, ...yardimci };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.ZM_KAGIT = api;
