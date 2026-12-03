@@ -38,7 +38,10 @@
       "target": "nsis"
     },
     "mac": {
-      "target": "dmg"
+      "target": "dmg",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Zar Masası, sesli sohbette konuşabilmen için mikrofonunu kullanır."
+      }
     },
     "linux": {
       "target": "AppImage"

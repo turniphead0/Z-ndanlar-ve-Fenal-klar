@@ -27,6 +27,7 @@ const { kurYonetim } = require("./yonetim");
 const { kurDiscord } = require("./discord");
 const { kurDiscordKomut } = require("./discord-komut");
 const { kurYazma } = require("./yazma");
+const { kurSesli } = require("./sesli");
 
 const WEB = path.join(__dirname, "..", "web");
 const ASSET_TYPES = /^(image\/|audio\/|video\/|application\/pdf$)/;
@@ -43,7 +44,7 @@ const GUVENLIK = {
   "X-Frame-Options": "SAMEORIGIN",
   "Referrer-Policy": "same-origin",
   "Content-Security-Policy": "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
-  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+  "Permissions-Policy": "camera=(), microphone=(self), geolocation=(), payment=(), usb=()",
   "Cross-Origin-Resource-Policy": "same-site",
 };
 // Yüklenen dosyalar (SVG içinde betik olabilir) kendi başına açılınca hiçbir şey çalıştıramasın.
@@ -188,6 +189,8 @@ function createServer(opts = {}) {
     uygulama: opts.discordUygulama ?? process.env.ZM_DISCORD_UYGULAMA, acikAnahtar: opts.discordAcikAnahtar ?? process.env.ZM_DISCORD_ACIK_ANAHTAR,
     token: opts.discordToken ?? process.env.ZM_DISCORD_TOKEN, sorgu: opts.discordSorgu || require("./discord").fetchSorgu });
   if (discordKomut.acik && !opts.discordKayitYok) { const t = setTimeout(() => discordKomut.kaydet().catch(e => console.warn("[discord]", e.message)), 2000); if (t.unref) t.unref(); }
+  // Sesli sohbet: odalar, açık rıza ve tarayıcılar arası bağlantı mesajları; ses sunucudan geçmez (server/sesli.js).
+  const sesli = kurSesli({ store, conns, kurallar, opts: { turn: opts.turn, turnSirri: opts.turnSirri, stun: opts.stun } });
   botlar = kurBotlar({ store, conns, roller, kartMasa, kagit, sohbeteYaz: (gid, by, text) => sohbeteYaz(gid, by, text), yapayZeka, gecikme: opts.botGecikme });
 
   /* ---------------- HTTP ---------------- */
@@ -249,7 +252,7 @@ function createServer(opts = {}) {
   }
   const sunDosya = (req, res, f, type, cache) => sunKayit(req, res, dosyaKaydi(f), type, cache);
   // Sıra önemli: veri dosyaları önce, onları kullanan eklentiler sonra.
-  const EXT_SCRIPTS = ["doku", "veri-5e", "pencereler", "sihirbaz", "buyu", "gelisim", "gelisim-diger", "veri-pf2e", "pf2e", "pf2-sihirbaz", "motw", "hafif", "hafif2", "hazir-yaratik", "maceralar", "cozumleyici", "mobilya", "katlar", "isik", "saldiri", "tavan", "birinci-sahis", "uc-boyut", "tema", "oyunlar", "bildirim", "sohbet", "forum", "sosyal", "galeri", "botlar", "discord", "kurulum", "ogretici-veri", "ogretici", "mobil-mod"];
+  const EXT_SCRIPTS = ["doku", "veri-5e", "pencereler", "sihirbaz", "buyu", "gelisim", "gelisim-diger", "veri-pf2e", "pf2e", "pf2-sihirbaz", "motw", "hafif", "hafif2", "hazir-yaratik", "maceralar", "cozumleyici", "mobilya", "katlar", "isik", "saldiri", "tavan", "birinci-sahis", "uc-boyut", "tema", "oyunlar", "bildirim", "sohbet", "forum", "sosyal", "galeri", "botlar", "discord", "kurulum", "ogretici-veri", "ogretici", "mobil-mod", "sesli"];
   const EXT_TYPES = { ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml" };
   const MOBIL_TYPES = { ".webmanifest": "application/manifest+json; charset=utf-8", ".json": "application/manifest+json; charset=utf-8" };
   function send(res, code, body, type = "application/json; charset=utf-8", extra = {}) {
@@ -543,6 +546,7 @@ function createServer(opts = {}) {
             if (gizlilik.OPS.has(m.op)) return reply(gizlilik.op(c, m)); // gizlilik, engel, şikâyet, KVKK (server/gizlilik.js)
             if (yonetim.OPS.has(m.op)) return reply(yonetim.op(c, m)); // yönetim paneli (server/yonetim.js)
             if (hatalar.OPS.has(m.op)) return reply(hatalar.op(c, m)); // hata kaydı (server/hatalar.js)
+            if (sesli.OPS.has(m.op)) return reply(sesli.op(c, m)); // sesli sohbet (server/sesli.js)
             if (discord.OPS.has(m.op)) return reply(await discord.op(c, m)); // Discord webhook (server/discord.js)
             return fail("unknown_op", "Bilinmeyen işlem: " + m.op);
         }
@@ -554,6 +558,7 @@ function createServer(opts = {}) {
     });
     ws.on("close", () => {
       conns.delete(c);
+      sesli.kapandi(c);
       for (const ctl of c.ai.values()) ctl.abort();
       if (c.uid) broadcastPeers([], [{ peer: c.peer, by: c.uid }]);
     });

@@ -190,6 +190,8 @@ function kurGizlilik({ store, conns, roller, hesap, kurallar, dosyalar, bildirim
       oyunlar: dosyalar.oyunlari(uid),
       sikayetlerim: store.list("_sys/sikayet").map(d => d.data).filter(s => s && s.kimden === uid).map(s => ({ t: iso(s.t), kime: adOf(s.kime), neden: NEDENLER[s.neden] || s.neden, aciklama: s.aciklama, durum: s.durum })),
       yuklenenDosyalar: yuklenen.map(({ f, ...d }) => ({ ...d, t: iso(d.t) })),
+      // Sesli sohbet açık rızası (ses kaydedilmez; yalnızca onayın zamanı ve metnin sürümü saklanır).
+      sesliSohbetRizasi: (r => (r ? { onaylandi: iso(r.t), metinSurumu: r.surum } : null))(store.get("_sys/ses-riza/" + uid)),
       digerKayitlar: ham,
     };
     return { json, yuklenen, ad: json.hesap.kullanici || "oyuncu" };
@@ -321,7 +323,7 @@ function kurGizlilik({ store, conns, roller, hesap, kurallar, dosyalar, bildirim
     if (u.username) store.delete("_sys/hesap/" + anahtar(u.username));
     for (const d of store.list("_sys/eposta")) if (d.data && d.data.uid === uid) store.delete(d.path);
     for (const d of store.list("_sys/oturum")) if (d.data && d.data.uid === uid) store.delete(d.path);
-    store.delete("_sys/rol/" + uid); store.delete("_sys/kota/" + uid);
+    store.delete("_sys/rol/" + uid); store.delete("_sys/kota/" + uid); store.delete("_sys/ses-riza/" + uid);
     for (const d of store.list("_sys/sikayet")) if (d.data && d.data.kimden === uid) store.set(d.path, { ...d.data, kimden: null, kanit: null });
     // 8) Kimlik: kişisel veri içermeyen boş bir kayıt kalır (eski sohbetlerde ad "Silinmiş hesap" görünür).
     store.set("_sys/users/" + uid, { name: SILINMIS, color: SILINMIS_RENK, created: u.created || null, silindi: Date.now() });

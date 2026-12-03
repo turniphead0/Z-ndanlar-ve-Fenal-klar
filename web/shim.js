@@ -38,6 +38,9 @@
   const subs = new Map(); // sid -> {msg, apply(m)}
   let peers = [];
   const peerFns = new Set(), topicFns = new Map();
+  // Sunucunun kendiliğinden gönderdiği olaylar (ör. sesli sohbet: "ses", "sesSinyal") ve her bağlantıdan sonra
+  // çalışacak işler (yeniden bağlanınca sesli sohbete yeniden katılmak gibi): zmSunucu.olay / zmSunucu.baglaninca.
+  const olayFns = new Map(), baglanFns = new Set();
   let readyRes; const ready = new Promise(r => (readyRes = r));
   let banner = null;
 
@@ -65,6 +68,7 @@
           for (const s of subs.values()) ws.send(JSON.stringify(s.msg)); // yeniden bağlanınca abonelikleri tazele
           while (outbox.length) ws.send(JSON.stringify(outbox.shift()));
           emitPeers([], []);
+          for (const f of baglanFns) try { f(); } catch (e) { console.error(e); }
           if (onFirst) { const f = onFirst; onFirst = null; f(null); }
         },
         rej: e => {
@@ -84,6 +88,7 @@
       if (m.ev === "peers") { peers = m.peers; emitPeers(m.joined || [], m.left || []); return; }
       // Tek kişinin imleç güncellemesi (sunucu bütün listeyi yeniden göndermez).
       if (m.ev === "pres") { const p = peers.find(x => x.peer === m.peer); if (p) { p.presence = m.presence; emitPeers([], []); } return; }
+      if (m.ev && olayFns.has(m.ev)) { for (const f of olayFns.get(m.ev)) try { f(m); } catch (e) { console.error(e); } return; }
       if (m.ev === "msg") { const fs = topicFns.get(m.topic); if (fs) for (const f of fs) try { f({ data: m.data, peer: m.peer, by: m.by, isMe: false, topic: m.topic }); } catch (e) { console.error(e); } }
     };
     ws.onclose = ev => {
@@ -517,6 +522,9 @@
     hesapli: () => !!(ME && ME.kullanici),
     hesapModu: () => HESAP,
     isOwner: () => IS_OWNER,
+    peer: () => MY_PEER, // bu bağlantının kimliği (her yeniden bağlanışta değişir)
+    olay(ev, fn) { if (!olayFns.has(ev)) olayFns.set(ev, new Set()); olayFns.get(ev).add(fn); return () => olayFns.get(ev).delete(fn); },
+    baglaninca(fn) { baglanFns.add(fn); return () => baglanFns.delete(fn); },
     token: () => TOKEN, // hata kaydı hatanın kimde olduğunu görsün diye (web/ortak.js)
     db: () => db,
     upload: (file, o) => ready.then(() => assets.upload(file, o)),

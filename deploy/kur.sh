@@ -50,6 +50,15 @@ if ! [[ "$ALAN" =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ && "$ALAN" == *.* ]]; then e
 echo "$ALAN" > "$AYAR"
 touch "$HOME/zm.env"
 
+# Sesli sohbet aktarıcısı (TURN): doğrudan bağlanamayan oyuncuların sesi bu sunucudan geçer. Şifresi bir kez
+# üretilip ~/zm.env'e yazılır; Zar Masası her katılımda bununla süreli kullanıcı adı/şifre verir.
+# Kapatmak için: ZM_TURN_KUR=0 zm-guncelle   (ya da ~/zm.env'e kendi ZM_TURN=… satırını yaz)
+TURN_EK=()
+if [ "${ZM_TURN_KUR:-1}" != 0 ]; then
+  grep -q '^ZM_TURN_SECRET=.' "$HOME/zm.env" || echo "ZM_TURN_SECRET=$(openssl rand -hex 24)" >> "$HOME/zm.env"
+  grep -q '^ZM_TURN=' "$HOME/zm.env" || TURN_EK=(-e "ZM_TURN=turn:$ALAN:3478?transport=udp,turn:$ALAN:3478?transport=tcp")
+fi
+
 # Küçük sunucularda (Lightsail 512 MB - 1 GB) bellek dolunca her şey çok yavaşlar ya da süreç ölür.
 # Takas alanı (swap) yoksa bir kez 1 GB'lık bir takas dosyası açılır; derleme ve yoğun anlar rahatlar.
 if [ "$(awk '/MemTotal/ {print $2}' /proc/meminfo)" -lt 2000000 ] && [ "$(awk '/SwapTotal/ {print $2}' /proc/meminfo)" -eq 0 ] && [ ! -e /swapfile ]; then
@@ -64,16 +73,34 @@ sudo docker build -q -t zar-masasi "$KOK" >/dev/null
 echo "2/4 Ağ hazırlanıyor…"
 sudo docker network inspect zm-ag >/dev/null 2>&1 || sudo docker network create zm-ag >/dev/null
 echo "3/4 Sunucu ve Caddy yeniden başlatılıyor (veriler korunur)…"
-sudo docker rm -f zar-masasi caddy >/dev/null 2>&1 || true
+sudo docker rm -f zar-masasi caddy coturn >/dev/null 2>&1 || true
 # Node sunucusu artık dışarıya port açmaz; yalnızca Caddy ona ulaşır. ZM_VEKIL=1: gerçek ziyaretçi adresi
 # Caddy'nin eklediği X-Forwarded-For başlığından okunur (deneme sınırları için).
 sudo docker run -d --name zar-masasi --restart unless-stopped --network zm-ag --log-opt max-size=10m --log-opt max-file=3 \
-  -v zar-masasi-veri:/data --env-file "$HOME/zm.env" -e ZM_VEKIL=1 zar-masasi >/dev/null
+  -v zar-masasi-veri:/data --env-file "$HOME/zm.env" -e ZM_VEKIL=1 "${TURN_EK[@]}" zar-masasi >/dev/null
 sudo docker run -d --name caddy --restart unless-stopped --network zm-ag --log-opt max-size=10m --log-opt max-file=3 \
   -p 80:80 -p 443:443 -e ZM_ALAN_ADI="$ALAN" \
   -v "$KOK/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" -v caddy-veri:/data -v caddy-ayar:/config \
   caddy:2 >/dev/null
 sudo docker image prune -f >/dev/null 2>&1 || true # eski derlemeler diski doldurmasın
+
+# coturn: sesli sohbet aktarıcısı. Sunucunun ağını doğrudan kullanır (UDP port aralığı Docker'dan geçince yavaşlar).
+# Portlar: 3478 (UDP ve TCP) ve aktarım için 49160-49200 (UDP). Lightsail güvenlik duvarında açılmalı
+# (deploy/sesli-sohbet.md). Yerel ağlara ve sunucunun kendisine aktarım kapalı; kişi başı ve toplam sınır var.
+if [ "${ZM_TURN_KUR:-1}" != 0 ]; then
+  TURN_SIR="$(grep '^ZM_TURN_SECRET=' "$HOME/zm.env" | tail -1 | cut -d= -f2-)"
+  DIS_IP="$(curl -fsS --max-time 10 https://checkip.amazonaws.com | tr -d '[:space:]' || true)"
+  IC_IP="$(hostname -I | awk '{print $1}')"
+  DIS_EK=(); if [[ "$DIS_IP" =~ ^[0-9.]+$ && -n "$IC_IP" ]]; then DIS_EK=(--external-ip="$DIS_IP/$IC_IP"); fi
+  sudo docker run -d --name coturn --restart unless-stopped --network host --log-opt max-size=5m --log-opt max-file=2 coturn/coturn:4 \
+    -n --listening-port=3478 --min-port=49160 --max-port=49200 --fingerprint --use-auth-secret --static-auth-secret="$TURN_SIR" \
+    --realm="$ALAN" "${DIS_EK[@]}" --no-cli --no-tls --no-dtls --no-multicast-peers --no-software-attribute \
+    --denied-peer-ip=0.0.0.0-0.255.255.255 --denied-peer-ip=10.0.0.0-10.255.255.255 --denied-peer-ip=100.64.0.0-100.127.255.255 \
+    --denied-peer-ip=127.0.0.0-127.255.255.255 --denied-peer-ip=169.254.0.0-169.254.255.255 --denied-peer-ip=172.16.0.0-172.31.255.255 \
+    --denied-peer-ip=192.168.0.0-192.168.255.255 --user-quota=12 --total-quota=60 --max-bps=128000 --log-file=stdout --simple-log >/dev/null \
+    && echo "    Sesli sohbet aktarıcısı (coturn) çalışıyor. Lightsail'de açılacak portlar: deploy/sesli-sohbet.md" \
+    || echo "    Sesli sohbet aktarıcısı başlatılamadı; sesli sohbet yine çalışır ama bazı ağlarda bağlanamayabilir."
+fi
 
 # Otomatik yedek: her gece sunucu saatiyle 01:17'de (Türkiye saatiyle 04:17) deploy/yedek.sh çalışır. Yedekler
 # şifreli olarak ~/zm-yedekler/ klasörüne yazılır ve ~/zm-yedek.env'de ayarlandıysa sunucunun dışına kopyalanır.

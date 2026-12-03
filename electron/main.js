@@ -1,7 +1,7 @@
 // Masaüstü kabuğu: açılışta doğrudan Zar Masası sunucusuna (ya da en son bağlanılan sunucuya) bağlanır.
 // Kullanıcı isterse başlangıç ekranından (Masa > Başlangıç ekranı) başka sunucuya bağlanır ya da
 // masayı kendi bilgisayarında host eder; host seçilirse sunucu bu süreçte başlar.
-const { app, BrowserWindow, ipcMain, shell, Menu } = require("electron");
+const { app, BrowserWindow, ipcMain, shell, Menu, session, systemPreferences } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const os = require("os");
@@ -50,6 +50,19 @@ async function baglan(addr) {
   const origin = await bul(addr);
   const c = readCfg(); c.recent = [origin, ...(c.recent || []).filter(x => x !== origin)].slice(0, 6); c.son = "sunucu"; writeCfg(c);
   win.loadURL(withLang(origin + "/"));
+}
+
+// Sesli sohbet: masanın sayfası mikrofon isteyince izin verilir (kamera istenmez). macOS'te ilk seferde sistem de
+// sorar (Info.plist'teki NSMicrophoneUsageDescription metniyle). Diğer izinler (bildirim vb.) eskisi gibi açık kalır.
+function izinleriKur() {
+  const ses = session.defaultSession;
+  ses.setPermissionRequestHandler(async (_wc, izin, cevap, ayrinti) => {
+    if (izin !== "media") return cevap(true);
+    const turler = (ayrinti && ayrinti.mediaTypes) || [];
+    if (turler.includes("video")) return cevap(false);
+    if (process.platform === "darwin") { try { return cevap(await systemPreferences.askForMediaAccess("microphone")); } catch (e) { return cevap(false); } }
+    cevap(true);
+  });
 }
 
 function createWindow() {
@@ -108,6 +121,7 @@ function menu() {
 
 app.whenReady().then(() => {
   menu();
+  izinleriKur();
   createWindow();
 });
 app.on("window-all-closed", async () => { if (host) await host.srv.close().catch(() => {}); app.quit(); });
