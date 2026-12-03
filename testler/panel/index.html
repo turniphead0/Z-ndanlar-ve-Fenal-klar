@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zar Masası Test Paneli</title>
+<style>
+:root {
+  --zemin: #f6f4ef; --kart: #ffffff; --cizgi: #e4dfd4; --yazi: #22201c; --soluk: #6d675c;
+  --vurgu: #8a3b12; --vurgu-acik: #f4e6dc;
+  --gecti: #1f7a3f; --gecti-z: #e3f3e8; --kaldi: #b3261e; --kaldi-z: #fbe4e2;
+  --risk: #9a6200; --risk-z: #fbefd6; --atla: #5b6472; --atla-z: #eceef1;
+  --konsol: #1b1a17; --konsol-yazi: #e8e3d8;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --zemin: #171614; --kart: #211f1c; --cizgi: #36322c; --yazi: #ece7dd; --soluk: #a49d90;
+    --vurgu: #e39a6a; --vurgu-acik: #3a2a1f;
+    --gecti: #5cc781; --gecti-z: #1d3325; --kaldi: #ff8a80; --kaldi-z: #3d2220;
+    --risk: #f0b54a; --risk-z: #3a2f17; --atla: #a8b0bc; --atla-z: #2a2d32;
+    --konsol: #0f0e0d; --konsol-yazi: #e8e3d8;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--zemin); color: var(--yazi); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { background: var(--kart); border-bottom: 1px solid var(--cizgi); position: sticky; top: 0; z-index: 5; }
+.ust { max-width: 1240px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.ust h1 { font-size: 18px; margin: 0; white-space: nowrap; }
+.ust h1 span { color: var(--vurgu); }
+nav { display: flex; gap: 4px; flex-wrap: wrap; }
+nav a { padding: 6px 12px; border-radius: 8px; color: var(--soluk); text-decoration: none; font-weight: 500; }
+nav a.secili { background: var(--vurgu-acik); color: var(--vurgu); }
+#calisma-rozet { margin-left: auto; font-size: 13px; color: var(--soluk); display: flex; align-items: center; gap: 8px; }
+.nokta { width: 9px; height: 9px; border-radius: 50%; background: var(--gecti); display: inline-block; }
+.nokta.canli { background: var(--vurgu); animation: nabiz 1s infinite; }
+@keyframes nabiz { 50% { opacity: .3; } }
+main { max-width: 1240px; margin: 0 auto; padding: 18px 16px 60px; }
+h2 { font-size: 20px; margin: 4px 0 12px; }
+h3 { font-size: 16px; margin: 0 0 10px; }
+.kart { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+.izgara { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.izgara .kart { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.soluk { color: var(--soluk); }
+.kucuk { font-size: 13px; }
+button, select, input[type=text], input[type=url], input[type=search] {
+  font: inherit; border-radius: 8px; border: 1px solid var(--cizgi); background: var(--kart); color: var(--yazi); padding: 7px 12px;
+}
+button { cursor: pointer; font-weight: 500; white-space: nowrap; }
+button.ana { background: var(--vurgu); border-color: var(--vurgu); color: #fff; }
+@media (prefers-color-scheme: dark) { button.ana { color: #1b1209; } }
+button:disabled { opacity: .5; cursor: not-allowed; }
+button.oynat { padding: 3px 10px; font-size: 13px; }
+button.tehlike { color: var(--kaldi); }
+.satir { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.yay { flex: 1; }
+.cip { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.c-Geçti, .c-geçti { background: var(--gecti-z); color: var(--gecti); }
+.c-Kaldı, .c-kaldı { background: var(--kaldi-z); color: var(--kaldi); }
+.c-Bilinen.risk, .c-risk { background: var(--risk-z); color: var(--risk); }
+.c-Atlandı, .c-durduruldu, .c-yok { background: var(--atla-z); color: var(--atla); }
+.c-çalışıyor { background: var(--vurgu-acik); color: var(--vurgu); }
+.uat { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; background: var(--vurgu-acik); color: var(--vurgu); padding: 0 5px; border-radius: 4px; margin-right: 3px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--cizgi); vertical-align: top; }
+th { font-size: 12px; color: var(--soluk); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+td.sayi, th.sayi { text-align: right; font-variant-numeric: tabular-nums; }
+tr.dosya td { background: var(--zemin); font-weight: 600; }
+.tablo-kap { overflow-x: auto; }
+.izler { display: inline-flex; gap: 2px; }
+.izler i { width: 8px; height: 14px; border-radius: 2px; display: inline-block; background: var(--atla-z); }
+.izler i.g { background: var(--gecti); } .izler i.k { background: var(--kaldi); } .izler i.r { background: var(--risk); }
+pre.konsol { background: var(--konsol); color: var(--konsol-yazi); border-radius: 10px; padding: 12px; max-height: 420px; overflow: auto; font: 12.5px/1.45 ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-word; margin: 0; }
+.ilerleme { height: 8px; background: var(--atla-z); border-radius: 99px; overflow: hidden; display: flex; }
+.ilerleme b { display: block; height: 100%; }
+.kpi { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 16px; }
+.kpi div { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 12px; padding: 12px 14px; }
+.kpi b { display: block; font-size: 26px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.kpi span { font-size: 13px; color: var(--soluk); }
+.uyari { border-left: 4px solid var(--risk); background: var(--risk-z); padding: 10px 12px; border-radius: 8px; margin: 8px 0; }
+.hata-kutu { border-left: 4px solid var(--kaldi); background: var(--kaldi-z); padding: 10px 12px; border-radius: 8px; margin: 8px 0; white-space: pre-wrap; word-break: break-word; font-size: 13px; }
+.ekran { max-width: min(100%, 520px); border: 1px solid var(--cizgi); border-radius: 8px; margin-top: 8px; }
+.gecmis-satir { cursor: pointer; }
+.gecmis-satir:hover td { background: var(--vurgu-acik); }
+a { color: var(--vurgu); }
+label.secim { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+details summary { cursor: pointer; color: var(--soluk); }
+svg text { fill: var(--soluk); font-size: 11px; }
+.bos { padding: 28px; text-align: center; color: var(--soluk); }
+#bildirim { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--yazi); color: var(--zemin); padding: 10px 16px; border-radius: 10px; display: none; z-index: 20; max-width: 90vw; }
+.gizli { display: none !important; }
+@media (max-width: 640px) { .gizle-dar { display: none; } #calisma-rozet { margin-left: 0; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="ust">
+    <h1>Zar Masası <span>Test Paneli</span></h1>
+    <nav>
+      <a href="#calistir" data-sayfa="calistir">Çalıştır</a>
+      <a href="#testler" data-sayfa="testler">Testler</a>
+      <a href="#gecmis" data-sayfa="gecmis">Geçmiş</a>
+      <a href="#analiz" data-sayfa="analiz">Analiz</a>
+      <a href="#yardim" data-sayfa="yardim">Yardım</a>
+    </nav>
+    <div id="calisma-rozet"><span class="nokta"></span><span>Hazır</span></div>
+  </div>
+</header>
+<main id="ana"><div class="bos">Yükleniyor…</div></main>
+<div id="bildirim"></div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const kac = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const sure = sn => sn == null ? "–" : sn < 1 ? Math.round(sn * 1000) + " ms" : sn < 60 ? sn.toFixed(1) + " sn" : Math.floor(sn / 60) + " dk " + Math.round(sn % 60) + " sn";
+const tarih = s => s ? new Date(s).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "–";
+const yuzde = (a, b) => b ? Math.round(100 * a / b) : 0;
+const TUR_AD = { e2e: "Uçtan uca", guvenlik: "Sızma", birim: "Birim", yuk: "Yük", zap: "ZAP" };
+function bildir(m) { const b = $("#bildirim"); b.textContent = m; b.style.display = "block"; clearTimeout(bildir.t); bildir.t = setTimeout(() => b.style.display = "none", 4000); }
+
+// Kullanıcının hedef ayarları tarayıcıda hatırlanır (şifreler hariç).
+const ayar = (() => { try { return JSON.parse(localStorage.getItem("zm-panel") || "{}"); } catch (e) { return {}; } })();
+function ayarKaydet() { try { localStorage.setItem("zm-panel", JSON.stringify({ ...ayar, hesaplar: undefined })); } catch (e) {} }
+
+let D = null;             // /api/durum
+let canli = null;         // çalışan kayıt
+let cikti = "";           // canlı çıktı
+let kuyrukSayi = 0;
+const detayOnbellek = {};
+
+async function api(yol, govde) {
+  const r = await fetch(yol, govde ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(govde) } : {});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.hata || "İstek başarısız");
+  return j;
+}
+async function yenile() {
+  D = await api("/api/durum");
+  canli = D.calisan; kuyrukSayi = D.kuyruk || 0;
+  if (canli) cikti = canli.cikti || "";
+  rozet(); ciz();
+}
+
+/* ---------------- Canlı akış ---------------- */
+function akisBagla() {
+  const es = new EventSource("/api/akis");
+  es.onmessage = e => {
+    const o = JSON.parse(e.data);
+    if (o.tur === "basla") { canli = o.kayit; cikti = ""; rozet(); if (sayfa() === "calistir") ciz(); else bildir("Başladı: " + o.kayit.aciklama); }
+    else if (o.tur === "cikti") {
+      cikti += o.metin; if (cikti.length > 300000) cikti = cikti.slice(-200000);
+      if (canli) canli.ilerleme = o.ilerleme;
+      const k = $("#konsol"); if (k) { const altta = k.scrollTop + k.clientHeight >= k.scrollHeight - 30; k.textContent = cikti; if (altta) k.scrollTop = k.scrollHeight; }
+      ilerlemeCiz();
+    } else if (o.tur === "bitti") {
+      const k = o.kayit; canli = null; kuyrukSayi = o.kuyruk || 0;
+      bildir(`${k.aciklama}: ${k.durum}` + (k.ozet && k.ozet.toplam ? ` (${k.ozet.gecti}/${k.ozet.toplam} geçti)` : ""));
+      yenile().then(() => { if (sayfa() === "calistir" && !kuyrukSayi) sonGoster(k.id); });
+    }
+  };
+  es.onerror = () => { $("#calisma-rozet").innerHTML = '<span class="nokta" style="background:var(--kaldi)"></span><span>Panel sunucusuna bağlanılamıyor. Pencere kapandı mı?</span>'; };
+  es.onopen = () => rozet();
+}
+function rozet() {
+  const r = $("#calisma-rozet");
+  if (canli) r.innerHTML = `<span class="nokta canli"></span><span>Çalışıyor: ${kac(canli.aciklama)}${kuyrukSayi ? ` · sırada ${kuyrukSayi}` : ""}</span>`;
+  else r.innerHTML = '<span class="nokta"></span><span>Hazır</span>';
+}
+function ilerlemeCiz() {
+  const el = $("#ilerleme"); if (!el || !canli) return;
+  const i = canli.ilerleme || { gecti: 0, kaldi: 0, diger: 0 };
+  const beklenen = Math.max(1, canli.beklenen || 1), top = i.gecti + i.kaldi + i.diger;
+  el.innerHTML = `<div class="ilerleme"><b style="width:${100 * i.gecti / Math.max(beklenen, top)}%;background:var(--gecti)"></b><b style="width:${100 * i.kaldi / Math.max(beklenen, top)}%;background:var(--kaldi)"></b><b style="width:${100 * i.diger / Math.max(beklenen, top)}%;background:var(--risk)"></b></div>
+    <div class="kucuk soluk" style="margin-top:4px">${i.gecti} geçti · ${i.kaldi} kaldı · ${i.diger} atlandı/risk${canli.beklenen ? ` · toplam yaklaşık ${canli.beklenen}` : ""}</div>`;
+}
+
+/* ---------------- Yönlendirme ---------------- */
+const sayfa = () => (location.hash.slice(1).split("/")[0] || "calistir");
+window.addEventListener("hashchange", ciz);
+function ciz() {
+  if (!D) return;
+  const s = sayfa();
+  document.querySelectorAll("nav a").forEach(a => a.classList.toggle("secili", a.dataset.sayfa === s));
+  const f = { calistir: sCalistir, testler: sTestler, gecmis: sGecmis, analiz: sAnaliz, yardim: sYardim }[s] || sCalistir;
+  f();
+}
+
+/* ---------------- Çalıştırma isteği ---------------- */
+function hedef() {
+  if (ayar.hedefTuru !== "canli") return null;
+  return { url: (ayar.url || "").trim(), canliOnay: !!ayar.onay, hesaplar: ayar.hesaplar || "" };
+}
+async function baslat(istek, beklenen) {
+  const h = hedef();
+  if (h) {
+    if (!/^https?:\/\//.test(h.url)) return bildir("Canlı hedef için geçerli bir adres yaz (https://…).");
+    if (!h.canliOnay) { location.hash = "calistir"; return bildir("Canlı siteye test için önce onay kutusunu işaretle."); }
+    if (istek.tur === "zap" && istek.tam) return bildir("Etkin ZAP taraması canlı siteye yapılmaz. Yerel kopyayı seç.");
+    if (istek.tur === "yuk" && !/^(duman|yuk)$/.test(istek.profil)) return bildir("Canlı sitede yalnızca duman ve normal yük profilleri çalışır.");
+  }
+  try {
+    const govde = istek.kuyruk ? { ...istek, hedef: h, gorunur: !!ayar.gorunur } : { ...istek, hedef: h, gorunur: !!ayar.gorunur };
+    await api("/api/calistir", govde);
+    if (canli) canli.beklenen = beklenen;
+    setTimeout(() => { if (canli) { canli.beklenen = beklenen; ilerlemeCiz(); } }, 400);
+    beklenenSon = beklenen;
+    if (sayfa() !== "calistir") location.hash = "calistir";
+  } catch (e) { bildir(e.message); }
+}
+let beklenenSon = 0;
+const sayi = (tur, dosya) => D.katalog.filter(t => t.tur === tur && (!dosya || t.dosya === dosya)).length;
+
+/* ---------------- Sayfa: Çalıştır ---------------- */
+function sCalistir() {
+  if (canli && !canli.beklenen) canli.beklenen = beklenenSon || undefined;
+  const son = D.gecmis[0];
+  const kartlar = [
+    { tur: "e2e", ad: "Uçtan uca (Selenium)", acik: "Chrome açılır, kayıt, masa kurma, zar, sohbet, forum, tavla, yönetim paneli bir insan gibi denenir.", sure: "≈ 2–4 dk" },
+    { tur: "guvenlik", ad: "Sızma testleri", acik: "Başkasının verisine erişme, admin işlemleri, kaba kuvvet, XSS, bozuk ve dev mesajlar denenir.", sure: "≈ 1 dk" },
+    { tur: "birim", ad: "Birim ve sunucu testleri", acik: "Depodaki npm test: sunucu, oyunlar, hesaplar, çeviri, yedekler.", sure: "≈ 1–2 dk" },
+  ];
+  const h = ayar.hedefTuru === "canli";
+  $("#ana").innerHTML = `
+    ${D.hazir ? "" : `<div class="uyari"><b>Önce kurulum gerekli.</b> testler klasöründe <code>npm ci</code> ve depo kökünde <code>npm ci</code> çalışmamış görünüyor. <code>panel.cmd</code> bunu kendisi yapar; paneli onunla açman yeterli.</div>`}
+    <div class="kart">
+      <div class="satir"><h3 class="yay" style="margin:0">Nereyi test edelim?</h3></div>
+      <div class="satir" style="margin-top:10px; align-items:flex-start">
+        <label class="secim yay"><input type="radio" name="hedef" value="yerel" ${h ? "" : "checked"}><span><b>Bilgisayarımdaki geçici kopya</b> <span class="cip c-Geçti">önerilen</span><br><span class="kucuk soluk">Her çalıştırmada boş verilerle yeni bir sunucu açılır, iş bitince silinir. Canlı siteye hiç dokunulmaz.</span></span></label>
+        <label class="secim yay"><input type="radio" name="hedef" value="canli" ${h ? "checked" : ""}><span><b>Canlı site</b><br><span class="kucuk soluk">Yalnızca okuma ve düşük yük. Hesap silme gibi yıkıcı denemeler atlanır, stres ve etkin ZAP kapalıdır.</span></span></label>
+      </div>
+      <div id="canli-ayar" class="${h ? "" : "gizli"}" style="margin-top:12px; display:grid; gap:10px">
+        <div class="satir"><label style="min-width:130px">Adres</label><input id="url" type="url" class="yay" placeholder="https://zarmasasi.space" value="${kac(ayar.url || "https://zarmasasi.space")}"></div>
+        <div class="satir"><label style="min-width:130px">Test hesapları</label><input id="hesaplar" type="text" class="yay" placeholder="kullanici1:sifre1,kullanici2:sifre2" value="${kac(ayar.hesaplar || "")}"></div>
+        <div class="kucuk soluk">Canlıda yeni hesap açılmaz; bu iş için açtığın 2 test hesabını yaz. Şifreler panelde saklanmaz, panel kapanınca unutulur.</div>
+        <label class="secim"><input id="onay" type="checkbox" ${ayar.onay ? "checked" : ""}><span>Canlı sunucuda düşük yükle test yapılacağını anlıyorum.</span></label>
+      </div>
+      <label class="secim" style="margin-top:12px"><input id="gorunur" type="checkbox" ${ayar.gorunur ? "checked" : ""}><span>Selenium testlerinde Chrome penceresini göster <span class="kucuk soluk">(testi izlemek için; işaretsizse arka planda çalışır)</span></span></label>
+    </div>
+
+    <div class="kart" id="calisma-kart">
+      <div class="satir"><h3 class="yay" style="margin:0">${canli ? "Şu an çalışıyor: " + kac(canli.aciklama) : "Çalıştırma"}</h3>
+        ${canli ? `<button class="tehlike" id="durdur">Durdur</button>` : `<button class="ana" id="hepsi" ${D.hazir ? "" : "disabled"}>Hepsini sırayla çalıştır</button>`}</div>
+      ${canli ? `<div id="ilerleme" style="margin:12px 0"></div><pre class="konsol" id="konsol"></pre>`
+        : `<p class="kucuk soluk" style="margin:6px 0 0">“Hepsini sırayla çalıştır”: uçtan uca, sızma, birim ve kısa yük (duman) testleri art arda koşar, yaklaşık 6–8 dakika sürer.${son ? ` Son çalıştırma: <a href="#gecmis/${kac(son.id)}">${kac(son.aciklama)}</a> <span class="cip c-${kac(son.durum)}">${kac(son.durum)}</span>` : ""}</p>`}
+      <div id="son-sonuc"></div>
+    </div>
+
+    <div class="izgara">
+      ${kartlar.map(k => `<div class="kart"><div class="satir"><b class="yay">${k.ad}</b><span class="kucuk soluk">${k.sure}</span></div>
+        <div class="kucuk soluk yay">${k.acik}</div>
+        <div class="satir"><span class="kucuk soluk yay">${sayi(k.tur)} test</span><button class="ana oynat" data-calistir='${JSON.stringify({ tur: k.tur })}' data-beklenen="${sayi(k.tur)}" ${canli || !D.hazir ? "disabled" : ""}>▶ Çalıştır</button></div></div>`).join("")}
+      <div class="kart"><div class="satir"><b class="yay">Yük ve stres testi</b><span class="kucuk soluk">20 sn – 10 dk</span></div>
+        <div class="kucuk soluk yay">Sanal oyuncular aynı anda bağlanır, sohbet eder, zar atar. Gecikme, hata oranı ve sunucu belleği ölçülür.</div>
+        <div class="satir"><select id="profil" class="yay">
+          <option value="duman">Duman: 5 kişi, 20 sn</option><option value="yuk">Normal: 25 kişi, 2 dk</option>
+          <option value="stres">Stres: 200 kişiye kadar, 3 dk</option><option value="ani">Ani yük: 0→150 kişi</option><option value="uzun">Uzun: 20 kişi, 10 dk</option></select>
+          <button class="ana oynat" id="yuk-calistir" ${canli || !D.hazir ? "disabled" : ""}>▶</button></div></div>
+      <div class="kart"><div class="satir"><b class="yay">OWASP ZAP taraması</b><span class="kucuk soluk">2–15 dk</span></div>
+        <div class="kucuk soluk yay">Bilinen web açıklarını tarayan araç. Bilgisayarda <b>Docker Desktop</b> açık olmalı.</div>
+        <div class="satir"><select id="zap-tur" class="yay"><option value="pasif">Pasif (zararsız, okur)</option><option value="tam">Etkin (saldırı dener, yalnız yerel)</option></select>
+          <button class="ana oynat" id="zap-calistir" ${canli || !D.hazir ? "disabled" : ""}>▶</button></div></div>
+    </div>`;
+  if (canli) { const k = $("#konsol"); k.textContent = cikti; k.scrollTop = k.scrollHeight; ilerlemeCiz(); $("#durdur").onclick = () => api("/api/durdur", {}).then(() => bildir("Durduruluyor…")); }
+  else $("#hepsi").onclick = () => baslat({ kuyruk: [{ tur: "e2e" }, { tur: "guvenlik" }, { tur: "birim" }, { tur: "yuk", profil: "duman" }] }, sayi("e2e"));
+  document.querySelectorAll('input[name=hedef]').forEach(r => r.onchange = () => { ayar.hedefTuru = r.value; ayarKaydet(); $("#canli-ayar").classList.toggle("gizli", r.value !== "canli"); });
+  for (const id of ["url", "hesaplar"]) $("#" + id).oninput = e => { ayar[id] = e.target.value; ayarKaydet(); };
+  $("#onay").onchange = e => { ayar.onay = e.target.checked; ayarKaydet(); };
+  $("#gorunur").onchange = e => { ayar.gorunur = e.target.checked; ayarKaydet(); };
+  $("#profil").value = ayar.profil || "duman"; $("#profil").onchange = e => { ayar.profil = e.target.value; ayarKaydet(); };
+  $("#yuk-calistir").onclick = () => baslat({ tur: "yuk", profil: $("#profil").value });
+  $("#zap-calistir").onclick = () => baslat({ tur: "zap", tam: $("#zap-tur").value === "tam" });
+  oynatBagla();
+}
+async function sonGoster(id) {
+  const el = $("#son-sonuc"); if (!el) return;
+  const k = await detay(id);
+  el.innerHTML = `<div style="margin-top:12px">${ozetHtml(k)}</div><div class="satir" style="margin-top:8px"><a href="#gecmis/${kac(id)}">Ayrıntılı sonucu aç →</a></div>`;
+}
+function oynatBagla() {
+  document.querySelectorAll("[data-calistir]").forEach(b => b.onclick = () => baslat(JSON.parse(b.dataset.calistir), +b.dataset.beklenen || 1));
+}
+
+/* ---------------- Sayfa: Testler ---------------- */
+function sTestler() {
+  const ist = {}; for (const x of D.istatistik) ist[x.tur + "|" + x.ad] = x;
+  const f = ayar.filtre || { tur: "", durum: "", ara: "" };
+  const satirlar = D.katalog.map(t => ({ ...t, x: ist[t.tur + "|" + t.ad] }));
+  const uygun = satirlar.filter(t => (!f.tur || t.tur === f.tur) && (!f.durum || (t.x ? t.x.son : "yok") === f.durum || (f.durum === "kararsiz" && t.x && t.x.kararsiz))
+    && (!f.ara || (t.ad + " " + t.dosya).toLocaleLowerCase("tr").includes(f.ara.toLocaleLowerCase("tr"))));
+  const gruplar = {};
+  for (const t of uygun) (gruplar[t.tur + "|" + t.dosya] || (gruplar[t.tur + "|" + t.dosya] = [])).push(t);
+  const ss = s => s === "Geçti" ? "g" : s === "Kaldı" ? "k" : s === "Bilinen risk" ? "r" : "";
+  $("#ana").innerHTML = `
+    <div class="satir" style="margin-bottom:12px">
+      <h2 class="yay" style="margin:0">Testler <span class="soluk kucuk">${D.katalog.length} test · ${uygun.length} gösteriliyor</span></h2>
+      <input type="search" id="ara" placeholder="Ara: ad, UAT kodu, dosya" value="${kac(f.ara)}">
+      <select id="f-tur"><option value="">Bütün türler</option>${Object.entries(D.turler).map(([k, t]) => `<option value="${k}">${kac(t.ad)}</option>`).join("")}</select>
+      <select id="f-durum"><option value="">Her sonuç</option><option>Geçti</option><option>Kaldı</option><option>Bilinen risk</option><option>Atlandı</option><option value="kararsiz">Kararsız</option><option value="yok">Hiç çalışmadı</option></select>
+    </div>
+    <div class="kart tablo-kap" style="padding:6px 10px">
+    <table><thead><tr><th>Test</th><th class="gizle-dar">UAT</th><th>Son sonuç</th><th class="gizle-dar">Son 12 çalıştırma</th><th class="sayi gizle-dar">Ort. süre</th><th></th></tr></thead><tbody>
+    ${Object.entries(gruplar).map(([k, liste]) => {
+      const [tur, dosya] = k.split("|");
+      return `<tr class="dosya"><td colspan="5">${kac(TUR_AD[tur])} · ${kac(dosya)} <span class="soluk kucuk" style="font-weight:400">${kac(D.dosyaAciklama[dosya] || "")}</span></td>
+        <td><button class="oynat" data-calistir='${kac(JSON.stringify({ tur, dosya }))}' data-beklenen="${sayi(tur, dosya)}" ${canli ? "disabled" : ""}>▶ Dosya</button></td></tr>` +
+        liste.map(t => {
+          const x = t.x; const ad = t.ad.replace(/^\[[^\]]+\]\s*/, "");
+          return `<tr><td>${kac(ad)}${x && x.kararsiz ? ' <span class="cip c-risk" title="Bazen geçti, bazen kaldı">kararsız</span>' : ""}
+            ${x && x.son === "Kaldı" && x.sonMesaj ? `<div class="kucuk" style="color:var(--kaldi)">${kac(x.sonMesaj.split("\n")[0].slice(0, 180))}</div>` : ""}</td>
+            <td class="gizle-dar">${t.uat.map(u => `<span class="uat">${kac(u)}</span>`).join("")}</td>
+            <td>${x ? `<span class="cip c-${kac(x.son)}">${kac(x.son)}</span><div class="kucuk soluk">${tarih(x.sonTarih)}</div>` : '<span class="cip c-yok">çalışmadı</span>'}</td>
+            <td class="gizle-dar"><span class="izler">${x ? x.gecis.map(s => `<i class="${ss(s)}" title="${kac(s)}"></i>`).join("") : ""}</span>${x ? ` <span class="kucuk soluk">${x.gecti}/${x.n}</span>` : ""}</td>
+            <td class="sayi gizle-dar">${x ? sure(x.ortSure) : "–"}</td>
+            <td><button class="oynat" title="Yalnızca bu testi çalıştır" data-calistir='${kac(JSON.stringify({ tur: t.tur, dosya: t.dosya, ad: t.ad }))}' data-beklenen="1" ${canli ? "disabled" : ""}>▶</button></td></tr>`;
+        }).join("");
+    }).join("") || `<tr><td colspan="6" class="bos">Bu filtreye uyan test yok.</td></tr>`}
+    </tbody></table></div>`;
+  $("#f-tur").value = f.tur; $("#f-durum").value = f.durum;
+  const degis = () => { ayar.filtre = { tur: $("#f-tur").value, durum: $("#f-durum").value, ara: $("#ara").value }; ayarKaydet(); const pos = $("#ara").selectionStart; sTestler(); const a = $("#ara"); if (document.activeElement !== a && ayar.filtre.ara !== undefined && f.ara !== ayar.filtre.ara) { a.focus(); a.setSelectionRange(pos, pos); } };
+  $("#ara").oninput = degis; $("#f-tur").onchange = degis; $("#f-durum").onchange = degis;
+  oynatBagla();
+}
+
+/* ---------------- Sayfa: Geçmiş ---------------- */
+async function detay(id) {
+  if (!detayOnbellek[id]) detayOnbellek[id] = await api("/api/gecmis/" + encodeURIComponent(id));
+  return detayOnbellek[id];
+}
+function ozetHtml(k) {
+  if (k.tur === "yuk" && k.yuk) {
+    const y = k.yuk;
+    return `<div class="kpi" style="margin:0"><div><b>${y.basarili ? "GEÇTİ" : "KALDI"}</b><span>eşik: p95 ≤ ${y.esik.p95} ms, hata ≤ %${y.esik.hataYuzde}</span></div>
+      <div><b>${y.vu}</b><span>en çok sanal oyuncu</span></div><div><b>${y.p95} ms</b><span>p95 gecikme</span></div>
+      <div><b>%${y.hataOrani}</b><span>hata oranı</span></div><div><b>${y.islemSn}</b><span>işlem / sn</span></div><div><b>${y.sunucuEnCokBellekMb ?? "–"} MB</b><span>sunucu belleği (en çok)</span></div></div>`;
+  }
+  if (k.tur === "zap") {
+    const z = k.zap || [], say = r => z.filter(a => a.risk === r).length;
+    return z.length || k.zapRapor ? `<div class="kpi" style="margin:0"><div><b style="color:var(--kaldi)">${say("Yüksek")}</b><span>yüksek risk</span></div><div><b style="color:var(--risk)">${say("Orta")}</b><span>orta</span></div><div><b>${say("Düşük")}</b><span>düşük</span></div><div><b>${say("Bilgi")}</b><span>bilgi</span></div></div>`
+      : `<div class="hata-kutu">ZAP raporu oluşmadı. Docker Desktop açık mı? Çıktıya bak.</div>`;
+  }
+  const o = k.ozet || {};
+  if (!o.toplam) return `<div class="hata-kutu">Hiç test sonucu okunamadı (kod ${kac(k.kod)}). Ayrıntı için aşağıdaki çıktıya bak.</div>`;
+  return `<div class="kpi" style="margin:0"><div><b>%${yuzde(o.gecti, o.toplam - o.risk - o.atlandi)}</b><span>başarı (risk/atlanan hariç)</span></div>
+    <div><b style="color:var(--gecti)">${o.gecti}</b><span>geçti</span></div><div><b style="color:var(--kaldi)">${o.kaldi}</b><span>kaldı</span></div>
+    <div><b style="color:var(--risk)">${o.risk}</b><span>bilinen risk</span></div><div><b>${o.atlandi}</b><span>atlandı</span></div><div><b>${sure(k.sureSn)}</b><span>toplam süre</span></div></div>`;
+}
+function sGecmis() {
+  const id = location.hash.split("/")[1];
+  if (id) return sDetay(decodeURIComponent(id));
+  const g = D.gecmis;
+  $("#ana").innerHTML = `<h2>Geçmiş <span class="soluk kucuk">${g.length} çalıştırma</span></h2>
+    <div class="kart tablo-kap" style="padding:6px 10px">${g.length ? `<table><thead><tr><th>Ne zaman</th><th>Ne</th><th>Sonuç</th><th class="sayi">Geçti</th><th class="sayi gizle-dar">Kaldı</th><th class="sayi gizle-dar">Süre</th></tr></thead><tbody>
+    ${g.map(k => `<tr class="gecmis-satir" data-id="${kac(k.id)}"><td>${tarih(k.basla)}</td><td>${kac(k.aciklama)}</td><td><span class="cip c-${kac(k.durum)}">${kac(k.durum)}</span></td>
+      <td class="sayi">${k.yuk ? `p95 ${k.yuk.p95} ms` : k.zap ? `${k.zap.length} uyarı` : k.ozet ? `${k.ozet.gecti}/${k.ozet.toplam}` : "–"}</td>
+      <td class="sayi gizle-dar">${k.ozet && k.ozet.kaldi ? `<b style="color:var(--kaldi)">${k.ozet.kaldi}</b>` : "0"}</td><td class="sayi gizle-dar">${sure(k.sureSn)}</td></tr>`).join("")}</tbody></table>`
+      : `<div class="bos">Henüz çalıştırma yok. <a href="#calistir">Çalıştır</a> sayfasından başla.</div>`}</div>`;
+  document.querySelectorAll(".gecmis-satir").forEach(r => r.onclick = () => location.hash = "gecmis/" + encodeURIComponent(r.dataset.id));
+}
+async function sDetay(id) {
+  $("#ana").innerHTML = '<div class="bos">Yükleniyor…</div>';
+  let k; try { k = await detay(id); } catch (e) { $("#ana").innerHTML = `<div class="bos">Bu çalıştırma bulunamadı. <a href="#gecmis">Geçmişe dön</a></div>`; return; }
+  const s = k.sonuclar || [];
+  const kalan = s.filter(x => x.sonuc === "Kaldı"), risk = s.filter(x => x.sonuc === "Bilinen risk");
+  const sadeceKalan = ayar.sadeceKalan && kalan.length;
+  $("#ana").innerHTML = `
+    <div class="satir" style="margin-bottom:10px"><a href="#gecmis">← Geçmiş</a><span class="yay"></span>
+      <button id="tekrar" ${canli ? "disabled" : ""}>Aynısını tekrar çalıştır</button>${kalan.length ? `<button id="kalanlar" ${canli ? "disabled" : ""}>Yalnız kalanları tekrar dene</button>` : ""}<button class="tehlike" id="sil">Sil</button></div>
+    <h2>${kac(k.aciklama)} <span class="cip c-${kac(k.durum)}">${kac(k.durum)}</span></h2>
+    <p class="soluk kucuk" style="margin-top:-6px">${tarih(k.basla)} · ${sure(k.sureSn)}${k.istek && k.istek.hedef ? ` · hedef ${kac(k.istek.hedef.url)}` : " · bilgisayardaki geçici kopya"}</p>
+    <div class="kart">${ozetHtml(k)}</div>
+    ${kalan.length ? `<div class="kart"><h3 style="color:var(--kaldi)">Kalan testler (${kalan.length})</h3>${kalan.map(x => `<div style="margin-bottom:14px"><b>${kac(x.ad)}</b> <span class="kucuk soluk">${kac(x.dosya)}</span>
+      <div class="hata-kutu">${kac(x.mesaj || "Hata ayrıntısı yok")}</div>${(x.ekran || []).map(e => `<a href="/rapor/${kac(e)}" target="_blank"><img class="ekran" loading="lazy" src="/rapor/${kac(e)}" alt="Hata anındaki ekran"></a>`).join("")}</div>`).join("")}
+      <p class="kucuk soluk">Bir test kalırsa: önce “Yalnız kalanları tekrar dene”. Yine kalırsa ekran görüntüsüne bak; uygulamada gerçek bir hata olabilir, bu durumda mesajı bana gönder.</p></div>` : ""}
+    ${risk.length ? `<div class="kart"><h3 style="color:var(--risk)">Bilinen riskler (${risk.length})</h3><p class="kucuk soluk" style="margin-top:-4px">Testte bilerek “düzeltilmedi” diye işaretlenen açıklar. Düzeltildiklerinde testin işareti kaldırılır.</p>${risk.map(x => `<div style="margin-bottom:10px"><b>${kac(x.ad)}</b><div class="uyari kucuk">${kac(x.mesaj)}</div></div>`).join("")}</div>` : ""}
+    ${k.tur === "yuk" && k.yuk ? yukHtml(k) : ""}
+    ${k.tur === "zap" && k.zap ? zapHtml(k) : ""}
+    ${s.length ? `<div class="kart tablo-kap"><div class="satir"><h3 class="yay" style="margin:0">Bütün sonuçlar (${s.length})</h3>${kalan.length ? `<label class="secim kucuk"><input type="checkbox" id="sadece" ${sadeceKalan ? "checked" : ""}> yalnız kalanlar</label>` : ""}</div>
+      <table style="margin-top:8px"><thead><tr><th>Test</th><th class="gizle-dar">Dosya</th><th>Sonuç</th><th class="sayi">Süre</th></tr></thead><tbody>
+      ${s.filter(x => !sadeceKalan || x.sonuc === "Kaldı").map(x => `<tr><td>${kac(x.ad)}${x.sonuc === "Atlandı" && x.mesaj ? `<div class="kucuk soluk">${kac(x.mesaj)}</div>` : ""}</td><td class="gizle-dar kucuk soluk">${kac(x.dosya)}</td><td><span class="cip c-${kac(x.sonuc)}">${kac(x.sonuc)}</span></td><td class="sayi">${sure(x.sure)}</td></tr>`).join("")}</tbody></table></div>` : ""}
+    <div class="kart"><details ${s.length || k.yuk || k.zap ? "" : "open"}><summary>Ham çıktı (konsol)</summary><pre class="konsol" style="margin-top:10px">${kac(k.cikti || "")}</pre></details></div>`;
+  $("#tekrar").onclick = () => baslat({ ...k.istek, hedef: undefined, gorunur: undefined }, k.ozet ? k.ozet.toplam : 1);
+  if ($("#kalanlar")) $("#kalanlar").onclick = () => baslat({ kuyruk: kalan.map(x => ({ tur: k.tur, dosya: x.dosya, ad: x.ad })) }, 1);
+  if ($("#sadece")) $("#sadece").onchange = e => { ayar.sadeceKalan = e.target.checked; ayarKaydet(); sDetay(id); };
+  $("#sil").onclick = async () => { if (!confirm("Bu çalıştırmanın kaydı silinsin mi?")) return; await api("/api/sil", { id }); delete detayOnbellek[id]; location.hash = "gecmis"; yenile(); };
+}
+function cizgiGrafik(seri, alanlar, { yukseklik = 180, birim = "", ustSinir = null } = {}) {
+  // seri: [{x, ...}], alanlar: [{k, ad, renk}]
+  if (!seri || !seri.length) return "";
+  const G = 640, Y = yukseklik, sol = 44, alt = 22, ust = 10;
+  const xs = seri.map(p => p.x), xMin = Math.min(...xs), xMax = Math.max(...xs, xMin + 1);
+  const yMax = ustSinir || Math.max(1, ...seri.flatMap(p => alanlar.map(a => +p[a.k] || 0))) * 1.1;
+  const X = x => sol + (G - sol - 8) * (x - xMin) / (xMax - xMin), Yp = y => ust + (Y - ust - alt) * (1 - y / yMax);
+  const izg = [0, .25, .5, .75, 1].map(f => `<line x1="${sol}" x2="${G - 8}" y1="${Yp(yMax * f)}" y2="${Yp(yMax * f)}" stroke="var(--cizgi)"/><text x="${sol - 6}" y="${Yp(yMax * f) + 4}" text-anchor="end">${Math.round(yMax * f)}${birim}</text>`).join("");
+  const cizgiler = alanlar.map(a => `<polyline fill="none" stroke="${a.renk}" stroke-width="2" points="${seri.map(p => X(p.x) + "," + Yp(+p[a.k] || 0)).join(" ")}"/>` + seri.map(p => `<circle cx="${X(p.x)}" cy="${Yp(+p[a.k] || 0)}" r="2.5" fill="${a.renk}"><title>${kac(p.etiket || p.x)}: ${a.ad} ${p[a.k]}${birim}</title></circle>`).join("")).join("");
+  return `<svg viewBox="0 0 ${G} ${Y}" style="width:100%;height:auto" role="img">${izg}${cizgiler}</svg>
+    <div class="satir kucuk soluk">${alanlar.map(a => `<span><span class="nokta" style="background:${a.renk}"></span> ${a.ad}</span>`).join("")}</div>`;
+}
+function yukHtml(k) {
+  const y = k.yuk, seri = (k.yukSeri || []).map(p => ({ ...p, x: p.t, etiket: p.t + ". sn" }));
+  return `<div class="kart"><h3>Zaman içinde</h3>
+    ${cizgiGrafik(seri, [{ k: "p95", ad: "p95 gecikme (ms)", renk: "var(--vurgu)" }, { k: "vu", ad: "sanal oyuncu", renk: "var(--atla)" }])}
+    <div style="margin-top:14px">${cizgiGrafik(seri, [{ k: "rssMb", ad: "sunucu belleği (MB)", renk: "var(--gecti)" }, { k: "islemSn", ad: "işlem/sn", renk: "var(--risk)" }])}</div>
+    ${(y.uyarilar || []).map(u => `<div class="uyari kucuk">${kac(u)}</div>`).join("")}
+    ${k.yukRapor ? `<p><a href="/rapor/${kac(k.yukRapor)}" target="_blank">Tam yük raporunu aç (HTML) →</a></p>` : ""}</div>
+    <div class="kart tablo-kap"><h3>İşlem türlerine göre</h3><table><thead><tr><th>İşlem</th><th class="sayi">Adet</th><th class="sayi">Hata</th><th class="sayi">p50</th><th class="sayi">p95</th><th class="sayi">p99</th><th class="sayi">En çok</th></tr></thead><tbody>
+    ${(y.islemler || []).map(i => `<tr><td>${kac(i.ad)}</td><td class="sayi">${i.n}</td><td class="sayi">${i.hata ? `<b style="color:var(--kaldi)">${i.hata}</b>` : 0}</td><td class="sayi">${i.p50} ms</td><td class="sayi">${i.p95} ms</td><td class="sayi">${i.p99} ms</td><td class="sayi">${i.max} ms</td></tr>`).join("")}</tbody></table>
+    ${Object.keys(y.hatalar || {}).length ? `<h3 style="margin-top:14px">Hatalar</h3>${Object.entries(y.hatalar).map(([m, n]) => `<div class="hata-kutu">${n} × ${kac(m)}</div>`).join("")}` : ""}</div>`;
+}
+function zapHtml(k) {
+  const sira = { "Yüksek": 0, "Orta": 1, "Düşük": 2, "Bilgi": 3 }, z = [...k.zap].sort((a, b) => sira[a.risk] - sira[b.risk]);
+  const renk = { "Yüksek": "c-Kaldı", "Orta": "c-risk", "Düşük": "c-yok", "Bilgi": "c-yok" };
+  return `<div class="kart tablo-kap"><h3>ZAP uyarıları</h3><table><thead><tr><th>Risk</th><th>Uyarı</th><th class="sayi">Yer</th><th class="gizle-dar">Önerilen çözüm</th></tr></thead><tbody>
+    ${z.map(a => `<tr><td><span class="cip ${renk[a.risk]}">${kac(a.risk)}</span></td><td>${kac(a.ad)}</td><td class="sayi">${a.sayi}</td><td class="gizle-dar kucuk soluk">${kac(a.cozum)}</td></tr>`).join("")}</tbody></table>
+    ${k.zapRapor ? `<p><a href="/rapor/${kac(k.zapRapor)}" target="_blank">ZAP'ın kendi raporunu aç →</a></p>` : ""}</div>`;
+}
+
+/* ---------------- Sayfa: Analiz ---------------- */
+function sAnaliz() {
+  const ist = D.istatistik, katSay = D.katalog.length;
+  const katAnahtar = new Set(D.katalog.map(t => t.tur + "|" + t.ad));
+  const guncel = ist.filter(x => katAnahtar.has(x.tur + "|" + x.ad));
+  const son = s => guncel.filter(x => x.son === s);
+  const kalan = son("Kaldı"), risk = son("Bilinen risk"), kararsiz = guncel.filter(x => x.kararsiz);
+  const gecenSon = son("Geçti").length, olculen = guncel.filter(x => x.son !== "Atlandı" && x.son !== "Bilinen risk").length;
+  const testCalis = D.gecmis.filter(k => k.ozet && k.ozet.toplam && ["e2e", "guvenlik", "birim"].includes(k.tur)).slice().reverse();
+  const yukCalis = D.gecmis.filter(k => k.yuk).slice().reverse();
+  const yavas = guncel.filter(x => x.ortSure != null).sort((a, b) => b.ortSure - a.ortSure).slice(0, 8);
+  // Dosyaya göre son durum
+  const dosyalar = {};
+  for (const t of D.katalog) { const d = dosyalar[t.tur + "|" + t.dosya] || (dosyalar[t.tur + "|" + t.dosya] = { tur: t.tur, dosya: t.dosya, top: 0, g: 0, k: 0, r: 0, y: 0 }); d.top++; const x = ist.find(i => i.tur === t.tur && i.ad === t.ad); if (!x) d.y++; else if (x.son === "Geçti") d.g++; else if (x.son === "Kaldı") d.k++; else d.r++; }
+  // UAT kapsaması
+  const uat = new Set(D.katalog.flatMap(t => t.uat));
+  const uatGrup = {}; for (const u of uat) { const g = u.split("-")[0]; uatGrup[g] = (uatGrup[g] || 0) + 1; }
+  const satir = x => `<tr><td>${kac(x.ad)}<div class="kucuk soluk">${kac(TUR_AD[x.tur])} · ${kac(x.dosya)}</div></td>`;
+  $("#ana").innerHTML = `<h2>Analiz</h2>
+    ${ist.length ? "" : `<div class="uyari">Henüz analiz edilecek çalıştırma yok. <a href="#calistir">Çalıştır</a> sayfasından “Hepsini sırayla çalıştır”a bas; bittiğinde burası dolar.</div>`}
+    <div class="kpi">
+      <div><b>${katSay}</b><span>toplam test</span></div>
+      <div><b>%${yuzde(gecenSon, olculen)}</b><span>son çalıştırmalarda başarı</span></div>
+      <div><b style="color:var(--kaldi)">${kalan.length}</b><span>şu an kalan</span></div>
+      <div><b style="color:var(--risk)">${risk.length}</b><span>bilinen risk</span></div>
+      <div><b>${kararsiz.length}</b><span>kararsız (bazen geçip bazen kalan)</span></div>
+      <div><b>${katSay - guncel.length}</b><span>hiç çalışmamış</span></div>
+      <div><b>${uat.size}</b><span>UAT senaryosu otomatikte</span></div>
+    </div>
+    <div class="izgara" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))">
+      <div class="kart"><h3>Başarı oranı, çalıştırma çalıştırma</h3>
+        ${testCalis.length > 1 ? cizgiGrafik(testCalis.map((k, i) => ({ x: i + 1, etiket: tarih(k.basla) + " " + TUR_AD[k.tur], e2e: k.tur === "e2e" ? yuzde(k.ozet.gecti, k.ozet.toplam - k.ozet.risk - k.ozet.atlandi) : null, oran: yuzde(k.ozet.gecti, k.ozet.toplam - k.ozet.risk - k.ozet.atlandi) })), [{ k: "oran", ad: "başarı %", renk: "var(--gecti)" }], { birim: "%", ustSinir: 100 })
+          : `<div class="bos kucuk">Grafik için en az iki çalıştırma gerekir.</div>`}
+        <div class="kucuk soluk">Her nokta bir çalıştırma (uçtan uca, sızma ya da birim). Noktanın üstüne gelince ayrıntı çıkar.</div></div>
+      <div class="kart"><h3>Yük testleri: gecikme ve bellek</h3>
+        ${yukCalis.length === 1 ? `<div class="kucuk">Tek yük testi var (${kac(yukCalis[0].yuk.profil)}): ${yukCalis[0].yuk.vu} oyuncu, p95 ${yukCalis[0].yuk.p95} ms, hata %${yukCalis[0].yuk.hataOrani}, bellek ${yukCalis[0].yuk.sunucuEnCokBellekMb} MB. Karşılaştırma grafiği ikinci yük testinden sonra çıkar.</div>` : yukCalis.length ? cizgiGrafik(yukCalis.map((k, i) => ({ x: i + 1, etiket: tarih(k.basla) + " " + k.yuk.profil, p95: k.yuk.p95, bellek: k.yuk.sunucuEnCokBellekMb, vu: k.yuk.vu })), [{ k: "p95", ad: "p95 ms", renk: "var(--vurgu)" }, { k: "bellek", ad: "bellek MB", renk: "var(--gecti)" }, { k: "vu", ad: "oyuncu", renk: "var(--atla)" }])
+          : `<div class="bos kucuk">Henüz yük testi yok.</div>`}</div>
+    </div>
+    ${kalan.length ? `<div class="kart tablo-kap"><h3 style="color:var(--kaldi)">Şu an kalan testler</h3><table><tbody>${kalan.map(x => `${satir(x)}<td class="kucuk" style="color:var(--kaldi)">${kac((x.sonMesaj || "").split("\n")[0].slice(0, 200))}</td><td><a href="#gecmis/${kac(x.sonCalistirma)}">ayrıntı</a></td></tr>`).join("")}</tbody></table></div>` : ""}
+    ${kararsiz.length ? `<div class="kart tablo-kap"><h3>Kararsız testler</h3><p class="kucuk soluk" style="margin-top:-4px">Aynı kodla bazen geçip bazen kalıyorlar. Çoğu zaman zamanlama sorunudur; sık kalıyorsa bana söyle.</p><table><tbody>${kararsiz.map(x => `${satir(x)}<td class="sayi">${x.gecti} geçti / ${x.kaldi} kaldı</td></tr>`).join("")}</tbody></table></div>` : ""}
+    ${risk.length ? `<div class="kart tablo-kap"><h3 style="color:var(--risk)">Bilinen riskler (henüz düzeltilmedi)</h3><table><tbody>${risk.map(x => `${satir(x)}<td class="kucuk">${kac((x.sonMesaj || "").split(" · Kanıt")[0])}</td></tr>`).join("")}</tbody></table></div>` : ""}
+    <div class="izgara" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))">
+      <div class="kart tablo-kap"><h3>Dosyalara göre son durum</h3><table><thead><tr><th>Dosya</th><th>Durum</th><th class="sayi">Geçti</th></tr></thead><tbody>
+        ${dosyaSatirlari(dosyalar).map(d => `<tr><td>${kac(d.dosya)}<div class="kucuk soluk">${kac(TUR_AD[d.tur])}</div></td><td style="min-width:120px"><div class="ilerleme"><b style="width:${100 * d.g / d.top}%;background:var(--gecti)"></b><b style="width:${100 * d.k / d.top}%;background:var(--kaldi)"></b><b style="width:${100 * d.r / d.top}%;background:var(--risk)"></b></div></td><td class="sayi">${d.g}/${d.top}</td></tr>`).join("")}</tbody></table></div>
+      <div class="kart tablo-kap"><h3>En yavaş testler</h3>${yavas.length ? `<table><tbody>${yavas.map(x => `${satir(x)}<td class="sayi">${sure(x.ortSure)}</td></tr>`).join("")}</tbody></table>` : `<div class="bos kucuk">Veri yok.</div>`}
+        <h3 style="margin-top:16px">UAT kapsaması</h3><div class="satir">${Object.entries(uatGrup).sort().map(([g, n]) => `<span class="uat">${kac(g)}</span><span class="kucuk soluk">${n}</span>`).join(" ")}</div>
+        <div class="kucuk soluk" style="margin-top:6px">UAT dokümanındaki senaryolardan otomatik teste bağlananlar (test adındaki köşeli parantez).</div></div>
+    </div>`;
+}
+
+// Birim testleri 25 dosya; tabloda tek satıra toplanır (biri kalırsa o dosya ayrıca gösterilir).
+function dosyaSatirlari(dosyalar) {
+  const d = Object.values(dosyalar), birim = d.filter(x => x.tur === "birim");
+  const toplam = { tur: "birim", dosya: `Birim testleri (${birim.length} dosya)`, top: 0, g: 0, k: 0, r: 0, y: 0 };
+  for (const x of birim) for (const k of ["top", "g", "k", "r", "y"]) toplam[k] += x[k];
+  return [...d.filter(x => x.tur !== "birim"), ...(birim.length ? [toplam] : []), ...birim.filter(x => x.k)];
+}
+/* ---------------- Sayfa: Yardım ---------------- */
+function sYardim() {
+  $("#ana").innerHTML = `<div class="kart" style="max-width:820px"><h2>Nasıl kullanılır?</h2>
+    <ol>
+      <li><b>Çalıştır</b> sayfasında “Hepsini sırayla çalıştır”a bas. Uçtan uca, sızma, birim ve kısa yük testleri art arda koşar (6–8 dakika). Siyah kutuda canlı çıktıyı görürsün.</li>
+      <li>Bitince sonuç kartı çıkar. <b>Geçmiş</b> sayfasında her çalıştırmanın ayrıntısı var: kalan testin hata mesajı, hata anındaki ekran görüntüsü, ham çıktı.</li>
+      <li><b>Testler</b> sayfası her testi tek tek gösterir. ▶ ile yalnız o testi ya da dosyayı çalıştırabilirsin. Renkli çubuklar son 12 çalıştırmanın sonucudur.</li>
+      <li><b>Analiz</b> sayfası genel tabloyu gösterir: başarı oranı, şu an kalanlar, kararsız testler, en yavaşlar, yük testlerinde gecikme ve bellek.</li>
+    </ol>
+    <h3>Sonuç türleri</h3>
+    <p><span class="cip c-Geçti">Geçti</span> beklendiği gibi çalıştı. <span class="cip c-Kaldı">Kaldı</span> bir şey bozuk ya da test zamanında bitmedi. <span class="cip c-risk">Bilinen risk</span> bildiğimiz ve henüz düzeltmediğimiz bir açık (test bunu kanıtlıyor). <span class="cip c-yok">Atlandı</span> bu ortamda çalışmaması gereken test (ör. canlıda yıkıcı denemeler).</p>
+    <h3>Canlı site hakkında</h3>
+    <p>Varsayılan olarak testler <b>bilgisayarındaki geçici bir kopyaya</b> yapılır, canlı siteye dokunulmaz. Canlıyı seçersen yalnızca düşük yük ve zararsız denemeler çalışır; stres testi ve etkin ZAP taraması kapalıdır. Canlı için iki test hesabı gerekir.</p>
+    <h3>Bir test kaldıysa</h3>
+    <p>Önce “Yalnız kalanları tekrar dene”. Tekrar kalırsa ekran görüntüsüne bak. Uygulamada gerçek hata görürsen ayrıntı sayfasındaki hata kutusunu kopyalayıp bana gönder.</p>
+    <h3>Kayıtlar nerede?</h3>
+    <p class="kucuk">Her çalıştırma <code>testler/raporlar/gecmis/</code> klasörüne kaydedilir. Panel kapanıp açılsa da geçmiş durur. Bir kaydı ayrıntı sayfasındaki “Sil” ile silebilirsin.</p>
+    <p class="kucuk soluk">Panel yalnızca bu bilgisayardan açılır (127.0.0.1). Kapatmak için panelin siyah komut penceresini kapat.</p></div>`;
+}
+
+yenile().then(akisBagla).catch(e => { $("#ana").innerHTML = `<div class="bos">Panel sunucusuna ulaşılamadı: ${kac(e.message)}</div>`; });
+</script>
+</body>
+</html>

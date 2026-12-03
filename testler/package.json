@@ -15,7 +15,8 @@
     "yuk:ani": "node yuk/yuk.js --profil ani",
     "yuk:uzun": "node yuk/yuk.js --profil uzun",
     "zap": "node guvenlik/zap.js",
-    "hepsi": "npm run e2e && npm run guvenlik && npm run yuk:duman"
+    "hepsi": "npm run e2e && npm run guvenlik && npm run yuk:duman",
+    "panel": "node panel/sunucu.js"
   },
   "devDependencies": {
     "selenium-webdriver": "^4.54.0",
