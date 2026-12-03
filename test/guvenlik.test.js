@@ -114,3 +114,30 @@ test("güvenlik başlıkları ve yüklenen dosyalar betik çalıştıramaz", asy
   const yok = await fetch(`http://127.0.0.1:${port}/yok`); assert.equal(yok.status, 404);
   a.ws.close(); await bitir();
 });
+
+test("16 MB'tan büyük WebSocket çerçevesi sunucuyu düşürmez, yalnızca o bağlantı kapanır", async () => {
+  const { port, bitir } = await kur();
+  // Yalnızca çerçeve başlığı yeter: 64 bitlik uzunluk alanında 17 MB yazan maskeli bir ikili çerçeve.
+  const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`); await new Promise(r => ws.once("open", r));
+  const kapandi = new Promise(r => ws.once("close", k => r(k)));
+  const baslik = Buffer.alloc(14); baslik[0] = 0x82; baslik[1] = 0x80 | 127; baslik.writeBigUInt64BE(BigInt(17 * 1024 * 1024), 2);
+  ws._socket.write(baslik);
+  assert.equal(await kapandi, 1009);
+  const info = await fetch(`http://127.0.0.1:${port}/api/info`);
+  assert.equal(info.status, 200);
+  await bitir();
+});
+
+test("bozuk istek adresi (GET //) sunucuyu düşürmez, 400 döner", async () => {
+  const net = require("net");
+  const { port, bitir } = await kur();
+  for (const yol of ["//", "//[", "/\\\\", "//a:99999"]) {
+    const ilk = await new Promise((res, rej) => {
+      const s = net.connect(port, "127.0.0.1", () => s.write(`GET ${yol} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n`));
+      let v = ""; s.on("data", d => { v += d; }); s.on("close", () => res(v.split("\r\n")[0])); s.on("error", rej);
+    });
+    assert.match(ilk, /^HTTP\/1\.1 400/, `${yol} → ${ilk}`);
+  }
+  assert.equal((await fetch(`http://127.0.0.1:${port}/api/info`)).status, 200);
+  await bitir();
+});
