@@ -10,6 +10,17 @@ Bu klasörde üç tür otomatik test var:
 
 Hiçbir şey ayarlamazsan testler **depodaki sunucuyu geçici bir veri klasörüyle bu bilgisayarda başlatır**, işi bitince kapatır ve klasörü siler. Gerçek veriye ve canlı sunucuya dokunulmaz.
 
+## En kolayı: test paneli
+
+Komut yazmak istemiyorsan `testler` klasöründeki **`panel.cmd`** dosyasına çift tıkla (macOS/Linux: `./panel.sh`, ya da `npm run panel`). İlk açılışta paketleri kendisi kurar, sonra tarayıcıda `http://127.0.0.1:7480/` adresinde paneli açar.
+
+- **Çalıştır:** "Hepsini sırayla çalıştır" ya da tek tek uçtan uca, sızma, birim, yük ve ZAP. Canlı çıktı ve ilerleme çubuğu görünür, istersen durdurursun. Hedef varsayılan olarak bilgisayardaki geçici kopyadır; canlı siteyi seçince yalnızca düşük yük ve zararsız denemeler çalışır.
+- **Testler:** bütün testlerin listesi, UAT kodları, son sonucu, son 12 çalıştırmanın renkli izi ve ortalama süresi. ▶ ile tek bir testi ya da dosyayı çalıştırırsın (uçtan uca senaryolar zincir olduğu için önceki adımlar da koşar).
+- **Geçmiş:** her çalıştırmanın ayrıntısı: kalan testin hata mesajı, hata anındaki ekran görüntüsü, yük grafikleri, ZAP uyarıları, ham çıktı. "Yalnız kalanları tekrar dene" düğmesi var.
+- **Analiz:** başarı oranı eğilimi, şu an kalanlar, kararsız testler, en yavaşlar, dosyalara göre durum, yük testlerinde gecikme ve bellek, UAT kapsaması.
+
+Kayıtlar `testler/raporlar/gecmis/` klasöründe durur. Panel yalnızca bu bilgisayardan açılır (127.0.0.1); başka port için `ZM_PANEL_PORT`.
+
 ## Kurulum (bir kez)
 
 1. [Node.js 22](https://nodejs.org/) ve Google Chrome kurulu olsun.
