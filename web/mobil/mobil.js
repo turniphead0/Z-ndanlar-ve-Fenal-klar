@@ -454,7 +454,8 @@
         <div class="dugmeler" style="margin:0"><span class="rozetk">${esc(SISTEM[g.system] || "5e")}</span>${r === "dm" ? `<span class="rozetk altin">Yönetici</span>` : r === "player" ? `<span class="rozetk">Oyuncu</span>` : r === "pending" ? `<span class="rozetk altin">İstek gönderildi</span>` : ""}</div>
         ${g.desc ? `<p>${esc(g.desc)}</p>` : ""}<p>${dms.map(id => esc(prof(id).ad)).join(", ") || "—"} · ${oy} oyuncu · ${g.open === false ? "Onaylı katılım" : "Açık katılım"}</p>
         <div class="dugmeler">${r === "dm" || r === "player" ? `<a class="btn pri" href="/?mobil=1#${esc(g.id)}">Masayı aç</a>` : r === "pending" ? `<button class="btn" data-a="mgeri" data-g="${esc(g.id)}">İsteği geri çek</button>` : g.open !== false ? `<button class="btn" data-a="mkatil" data-g="${esc(g.id)}">Katıl</button>` : `<button class="btn" data-a="mistek" data-g="${esc(g.id)}">Katılma isteği gönder</button>`}</div></li>`; };
-    ekran(`<p class="ipucu" style="margin-top:0">Masayı açınca karakter kağıtların, notlar, savaş sırası, zar tepsisi ve masa sohbeti gelir. Harita ve yeni masa kurmak bilgisayardaki uygulamada.</p>
+    ekran(`<a class="satir oyunlink" href="/oyunlar"><span class="av" aria-hidden="true" style="background:var(--accent)">♟</span><span class="ic"><b>Masa oyunları</b><small>Tavla, satranç, okey, 101, batak, pişti, papaz kaçtı ve kart oyunları</small></span></a>
+      <p class="ipucu">Masayı açınca karakter kağıtların, notlar, savaş sırası, zar tepsisi ve masa sohbeti gelir. Harita ve yeni masa kurmak bilgisayardaki uygulamada.</p>
       ${benim.length ? `<h2 class="bolum">Masaların</h2><ul class="liste">${benim.map(kart).join("")}</ul>` : ""}
       ${diger.length ? `<h2 class="bolum">Diğer masalar</h2><ul class="liste">${diger.map(kart).join("")}</ul>` : ""}
       ${!all.length ? `<div class="bos"><h2>Henüz masa yok</h2><p>Bilgisayardaki uygulamadan bir masa kurulunca burada görünür.</p></div>` : ""}`);
