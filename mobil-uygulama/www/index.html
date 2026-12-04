@@ -52,7 +52,7 @@ label{display:grid;gap:4px}.lbl{font-size:13px;font-weight:700;color:var(--muted
   }
   f.addEventListener("submit", ev => { ev.preventDefault(); const o = duzelt(a.value); if (!o.length) { e.textContent = "Adres anlaşılamadı"; e.hidden = false; return; } baglan(o); });
   const kayitli = get(), degistir = /[?&]degistir=1/.test(location.search);
-  a.value = kayitli.replace(/^https?:\/\//, "");
+  a.value = kayitli.replace(/^https?:\/\//, "") || "zarmasasi.space";
   if (kayitli && !degistir) baglan([kayitli]);
 })();
 </script>
