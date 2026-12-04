@@ -383,8 +383,36 @@
     document.addEventListener("keydown", e => { if (e.key === "Escape" && kart && !kart.hidden) kartKapat(); });
   }
 
+  /* ================= Telefona uygulama olarak ekleme (PWA) ================= */
+  // Service worker yalnızca bağlantı yokken "Bağlantı yok" sayfasını gösterir; uygulama kodunu önbelleğe almaz
+  // (web/pwa/sw.js). Masaüstü (Electron) ve Android (Capacitor) uygulamalarında kurulmaz: onlar zaten uygulama.
+  const pwa = (function () {
+    const ua = navigator.userAgent || "";
+    const kabuk = /Electron|ZarMasasiApp/.test(ua);
+    // iPadOS 13+ kendini Mac gibi tanıtır: dokunmatik Mac yoktur, dokunmatikse iPad'dir.
+    const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    const android = /Android/.test(ua);
+    const ekli = () => { try { return navigator.standalone === true || matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches; } catch (e) { return false; } };
+    let istem = null; // Android/Chrome'un "Uygulamayı yükle" penceresi (beforeinstallprompt)
+    const dinleyiciler = new Set(), haber = () => dinleyiciler.forEach(f => { try { f(); } catch (e) {} });
+    window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); istem = e; haber(); });
+    window.addEventListener("appinstalled", () => { istem = null; haber(); });
+    if (!kabuk && "serviceWorker" in navigator && window.isSecureContext) {
+      const kaydet = () => navigator.serviceWorker.register("/sw.js").catch(() => {});
+      if (document.readyState === "complete") kaydet(); else window.addEventListener("load", kaydet);
+    }
+    return {
+      ios, android, kabuk, ekli,
+      // Ana ekrana eklenebilir mi (zaten eklenmemiş, uygulama kabuğunda değil)?
+      eklenebilir: () => !kabuk && !ekli() && (ios || android || !!istem),
+      dogrudan: () => !!istem, // tek dokunuşla yüklenebiliyor (Android Chrome)
+      async yukle() { if (!istem) return false; const e = istem; istem = null; e.prompt(); let r = null; try { r = await e.userChoice; } catch (x) {} haber(); return !!(r && r.outcome === "accepted"); },
+      degisince(f) { dinleyiciler.add(f); return () => dinleyiciler.delete(f); },
+    };
+  })();
+
   /* ================= Kurulum ================= */
-  window.zmOrtak = { mesajAc, aramaAc, aramaKapat, ayarla, tema, yazi, gorunumBolumu, menuYenile };
+  window.zmOrtak = { mesajAc, aramaAc, aramaKapat, ayarla, tema, yazi, gorunumBolumu, menuYenile, pwa };
   function kur() {
     menuKur();
     const Z = window.zmSunucu;

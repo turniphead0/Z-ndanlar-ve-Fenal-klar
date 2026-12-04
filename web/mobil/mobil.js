@@ -87,7 +87,7 @@
   const SEKMELER = GOMULU ? ["mesajlar", "arkadaslar"] : ["forum", "mesajlar", "arkadaslar", "masalar", "zar"];
   const ANA = GOMULU ? "mesajlar" : "forum";
   function rota() { const h = decodeURIComponent(location.hash.slice(1)); const [ad, ...rest] = h.split("/"); return { ad: ad || ANA, arg: rest.join("/") }; }
-  const ALT = { "forum-konu": "forum", "forum-yeni": "forum", mesaj: "mesajlar", grup: "mesajlar", "grup-yeni": "mesajlar", "grup-bilgi": "mesajlar", kisi: null, profil: null, dosyalar: null };
+  const ALT = { "forum-konu": "forum", "forum-yeni": "forum", mesaj: "mesajlar", grup: "mesajlar", "grup-yeni": "mesajlar", "grup-bilgi": "mesajlar", kisi: null, profil: null, dosyalar: null, ekle: "masalar" };
   let sonRota = "";
   function git(force) {
     const r = rota(), key = r.ad + "/" + r.arg;
@@ -123,7 +123,7 @@
   EKRAN.forum = (arg, ilk) => {
     baslik("Forum");
     if (ilk) {
-      ekran(`<div class="ara"><input class="f" type="search" id="fq" placeholder="Forumda ara" value="${esc(ui.forumQ)}" aria-label="Forumda ara"></div>
+      ekran(`${pwaKarti()}<div class="ara"><input class="f" type="search" id="fq" placeholder="Forumda ara" value="${esc(ui.forumQ)}" aria-label="Forumda ara"></div>
         <div class="cipler" id="fkat"></div>
         <a class="btn pri tam" href="#forum-yeni">+ Yeni konu aç</a>
         <ul class="liste" id="fliste" style="margin-top:12px"></ul>`);
@@ -442,6 +442,48 @@
     yedekGonder(new Blob(window.ZM_ZIP.olustur(parcalar), { type: "application/zip" }));
   }
 
+  // ---- Telefona uygulama olarak ekleme (iPhone: Safari > Paylaş > Ana Ekrana Ekle; Android: Chrome) ----
+  const PWA = (window.zmOrtak && window.zmOrtak.pwa) || null;
+  const PAYLAS = `<svg class="pwa-ik" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-label="Paylaş simgesi"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg>`;
+  const EKLE_IK = `<svg class="pwa-ik" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>`;
+  const pwaGoster = () => !!PWA && !GOMULU && !UYGULAMA && PWA.eklenebilir();
+  // Forum ve Masalar ekranının üstünde küçük bir kart: "Zar Masası'nı ana ekrana ekle". Kapatılınca bu cihazda gizli kalır.
+  function pwaKarti() {
+    if (!pwaGoster() || LS.get("zm-m-pwa-gizle", false)) return "";
+    return `<div class="kart pwa-kart" id="pwaKart"><span class="av" aria-hidden="true" style="background:var(--accent)"><img src="/apple-touch-icon.png" alt="" width="40" height="40"></span>
+      <div class="ic"><b>Zar Masası'nı ana ekrana ekle</b><small>${PWA.ios ? "Uygulama gibi tam ekran açılır. App Store gerekmez, ücretsiz." : "Uygulama gibi tam ekran açılır, ücretsiz."}</small>
+      <div class="dugmeler">${PWA.dogrudan() ? `<button class="btn pri sm" data-a="pwayukle">Ana ekrana ekle</button>` : `<a class="btn pri sm" href="#ekle">Nasıl eklenir?</a>`}<button class="btn sm" data-a="pwagizle">Şimdi değil</button></div></div></div>`;
+  }
+  EKRAN.ekle = () => {
+    baslik("Ana ekrana ekle");
+    if (!PWA || UYGULAMA) return ekran(`<div class="bos"><h2>Zaten uygulamadasın</h2><p>Zar Masası'nı Android uygulamasıyla kullanıyorsun.</p></div>`);
+    if (PWA.ekli()) return ekran(`<div class="bos"><h2>Ana ekranında</h2><p>Zar Masası'nı ana ekrandaki simgesinden açtın. Her şey hazır.</p></div>`);
+    const ios = `<h2 class="bolum">iPhone ve iPad</h2>
+      <ol class="pwa-adim">
+        <li>Bu sayfayı Safari'de aç (zarmasasi.space).</li>
+        <li><span>Alttaki Paylaş düğmesine dokun.</span> ${PAYLAS}<small>Görünmüyorsa önce sağ alttaki ••• düğmesine dokun. iPad'de Paylaş sağ üsttedir.</small></li>
+        <li><span>Listeyi aşağı kaydırıp “Ana Ekrana Ekle”ye dokun.</span> ${EKLE_IK}</li>
+        <li>“Web Uygulaması olarak aç” seçeneği varsa açık bırak, sağ üstteki “Ekle”ye dokun.</li>
+        <li>Ana ekrandaki Zar Masası simgesiyle aç ve bir kez giriş yap.</li>
+      </ol>
+      <p class="ipucu">iOS 16.4 ve sonrasında Chrome ve diğer tarayıcıların Paylaş menüsünde de Ana Ekrana Ekle var. Ana ekrandaki uygulama Safari'den ayrı oturum tutar, bu yüzden ilk açılışta yeniden giriş yapman gerekir.</p>`;
+    const android = `<h2 class="bolum">Android</h2>
+      ${PWA.dogrudan() ? `<button class="btn pri tam" data-a="pwayukle">Ana ekrana ekle</button>` : `<ol class="pwa-adim">
+        <li>Bu sayfayı Chrome'da aç.</li>
+        <li>Sağ üstteki ⋮ menüsüne dokun.</li>
+        <li>“Ana ekrana ekle” ya da “Uygulamayı yükle”yi seç.</li>
+      </ol>`}
+      <p class="ipucu">İstersen Android uygulamasını (APK) da kurabilirsin. İkisi de aynı hesabı ve masaları kullanır.</p>`;
+    ekran(`<div class="kart pwa-ust"><img src="/apple-touch-icon.png" alt="" width="56" height="56"><p>Zar Masası'nı telefonuna ekleyince ana ekranda simgesi olur ve tarayıcı çubukları olmadan, tam ekran bir uygulama gibi açılır. Mağaza ya da ücret gerekmez, güncellemeler kendiliğinden gelir.</p></div>
+      ${PWA.android && !PWA.ios ? android + ios : ios + android}
+      <h2 class="bolum">Ana ekrandan açınca</h2>
+      <ul class="pwa-not">
+        <li>Sesli sohbet çalışır. İlk kez katılınca iPhone mikrofon izni sorar, “İzin Ver”e dokun.</li>
+        <li>Masalar, mesajlar, forum ve masa oyunları tarayıcıdaki gibi canlı güncellenir.</li>
+        <li>Bağlantı koparsa "Bağlantı yok" sayfası çıkar, internet gelince kendiliğinden yenilenir.</li>
+      </ul>`);
+  };
+
   // ---- Masalar ----
   const rolu = g => !g || !ME ? "none" : g.dms && g.dms[ME.id] ? "dm" : g.players && g.players[ME.id] ? "player" : g.pending && g.pending[ME.id] ? "pending" : "none";
   EKRAN.masalar = () => {
@@ -454,11 +496,12 @@
         <div class="dugmeler" style="margin:0"><span class="rozetk">${esc(SISTEM[g.system] || "5e")}</span>${r === "dm" ? `<span class="rozetk altin">Yönetici</span>` : r === "player" ? `<span class="rozetk">Oyuncu</span>` : r === "pending" ? `<span class="rozetk altin">İstek gönderildi</span>` : ""}</div>
         ${g.desc ? `<p>${esc(g.desc)}</p>` : ""}<p>${dms.map(id => esc(prof(id).ad)).join(", ") || "—"} · ${oy} oyuncu · ${g.open === false ? "Onaylı katılım" : "Açık katılım"}</p>
         <div class="dugmeler">${r === "dm" || r === "player" ? `<a class="btn pri" href="/?mobil=1#${esc(g.id)}">Masayı aç</a>` : r === "pending" ? `<button class="btn" data-a="mgeri" data-g="${esc(g.id)}">İsteği geri çek</button>` : g.open !== false ? `<button class="btn" data-a="mkatil" data-g="${esc(g.id)}">Katıl</button>` : `<button class="btn" data-a="mistek" data-g="${esc(g.id)}">Katılma isteği gönder</button>`}</div></li>`; };
-    ekran(`<a class="satir oyunlink" href="/oyunlar"><span class="av" aria-hidden="true" style="background:var(--accent)">♟</span><span class="ic"><b>Masa oyunları</b><small>Tavla, satranç, okey, 101, batak, pişti, papaz kaçtı ve kart oyunları</small></span></a>
+    ekran(`${pwaKarti()}<a class="satir oyunlink" href="/oyunlar"><span class="av" aria-hidden="true" style="background:var(--accent)">♟</span><span class="ic"><b>Masa oyunları</b><small>Tavla, satranç, okey, 101, batak, pişti, papaz kaçtı ve kart oyunları</small></span></a>
       <p class="ipucu">Masayı açınca karakter kağıtların, notlar, savaş sırası, zar tepsisi ve masa sohbeti gelir. Harita ve yeni masa kurmak bilgisayardaki uygulamada.</p>
       ${benim.length ? `<h2 class="bolum">Masaların</h2><ul class="liste">${benim.map(kart).join("")}</ul>` : ""}
       ${diger.length ? `<h2 class="bolum">Diğer masalar</h2><ul class="liste">${diger.map(kart).join("")}</ul>` : ""}
-      ${!all.length ? `<div class="bos"><h2>Henüz masa yok</h2><p>Bilgisayardaki uygulamadan bir masa kurulunca burada görünür.</p></div>` : ""}`);
+      ${!all.length ? `<div class="bos"><h2>Henüz masa yok</h2><p>Bilgisayardaki uygulamadan bir masa kurulunca burada görünür.</p></div>` : ""}
+      ${pwaGoster() ? `<a class="satir pwa-satir" href="#ekle"><span class="av" aria-hidden="true" style="background:var(--accent)">${EKLE_IK}</span><span class="ic"><b>Telefona uygulama olarak ekle</b><small>${PWA.ios ? "iPhone: Safari › Paylaş › Ana Ekrana Ekle" : "Ana ekranda simgesi olur, tam ekran açılır"}</small></span></a>` : ""}`);
   };
   async function masaYaz(gid, patch) { await DB.doc("games/" + gid).update({ ...patch, updated: Date.now() }); }
 
@@ -522,6 +565,8 @@
     const a = b.dataset.a, k = b.dataset.k;
     try {
       switch (a) {
+        case "pwagizle": { LS.set("zm-m-pwa-gizle", true); const k = $("#pwaKart"); if (k) k.remove(); return; }
+        case "pwayukle": { const ok = await PWA.yukle(); if (ok) { const k = $("#pwaKart"); if (k) k.remove(); tost("Zar Masası ana ekrana eklendi"); } return; }
         case "fkat": ui.forumKat = b.dataset.k; EKRAN.forum("", false); return;
         case "fsil": return onayli(b, async () => { await cagir("forumDelete", { topic: b.dataset.t }); location.replace("#forum"); });
         case "fysil": return onayli(b, () => cagir("forumDelete", { topic: b.dataset.t, post: b.dataset.p }));

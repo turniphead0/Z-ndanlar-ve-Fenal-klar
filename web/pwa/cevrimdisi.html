@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1F6F6B">
+<title>Bağlantı yok · Zar Masası</title>
+<style>
+:root{color-scheme:light dark;--bg:#E7EBE7;--surface:#F7F9F6;--ink:#1B2226;--muted:#5A666A;--accent:#1F6F6B;--line:#C8D0CB}
+@media (prefers-color-scheme:dark){:root{--bg:#111518;--surface:#1A2024;--ink:#E7ECEA;--muted:#9AA7AB;--accent:#4FB3AA;--line:#2C353A}}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;display:grid;place-items:center;
+  padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(16px,env(safe-area-inset-left,0px));box-sizing:border-box}
+main{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:28px 22px;max-width:380px;width:100%;text-align:center;box-sizing:border-box}
+img{width:64px;height:64px;border-radius:14px}
+h1{font-size:21px;margin:14px 0 6px}
+p{color:var(--muted);margin:0 0 18px}
+button{font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;min-height:44px;padding:10px 20px;width:100%}
+</style>
+</head>
+<body>
+<main>
+  <img src="/apple-touch-icon.png" alt="">
+  <h1 id="b">Bağlantı yok</h1>
+  <p id="a">Zar Masası'na ulaşılamadı. İnternet bağlantını kontrol edip yeniden dene.</p>
+  <button id="d" type="button">Yeniden dene</button>
+</main>
+<script>
+(function () {
+  var en = false; try { en = localStorage.getItem("zm-lang") === "en"; } catch (e) {}
+  if (en) { document.documentElement.lang = "en"; document.title = "No connection · Zar Masası";
+    document.getElementById("b").textContent = "No connection";
+    document.getElementById("a").textContent = "Couldn't reach Zar Masası. Check your internet connection and try again.";
+    document.getElementById("d").textContent = "Try again"; }
+  document.getElementById("d").onclick = function () { location.reload(); };
+  window.addEventListener("online", function () { location.reload(); });
+})();
+</script>
+</body>
+</html>

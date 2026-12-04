@@ -343,6 +343,13 @@ function createServer(opts = {}) {
         if (!fs.existsSync(f)) return send(res, 404, { code: "not_found" });
         return sunDosya(req, res, f, EXT_TYPES[path.extname(f)]);
       }
+      // Telefona "uygulama" olarak ekleme (PWA): bildirim dosyası, service worker ve iPhone ana ekran simgesi.
+      // Service worker kökten sunulur ki bütün siteyi kapsasın; önbelleğe alınmaz (no-cache), güncelleme hemen yayılır.
+      if (req.method === "GET" && p === "/manifest.webmanifest") return sunDosya(req, res, path.join(WEB, "pwa", "manifest.webmanifest"), "application/manifest+json; charset=utf-8");
+      if (req.method === "GET" && p === "/sw.js") return sunDosya(req, res, path.join(WEB, "pwa", "sw.js"), "text/javascript; charset=utf-8", "no-cache");
+      if (req.method === "GET" && (p === "/apple-touch-icon.png" || p === "/apple-touch-icon-precomposed.png")) return sunDosya(req, res, path.join(WEB, "pwa", "apple-touch-icon.png"), "image/png", "public, max-age=86400");
+      if (req.method === "GET" && (p === "/pwa/cevrimdisi.html" || p === "/pwa/ikon-maskable-512.png")) return sunDosya(req, res, path.join(WEB, p), p.endsWith(".png") ? "image/png" : "text/html; charset=utf-8");
+      if (req.method === "GET" && p === "/mobil/manifest.webmanifest") { res.writeHead(301, { Location: "/manifest.webmanifest", "Cache-Control": "public, max-age=86400" }); return res.end(); }
       // Mobil uygulama (telefon tarayıcısı ya da Android uygulaması): /mobil
       if (req.method === "GET" && (p === "/mobil" || p === "/mobil/")) return sunDosya(req, res, path.join(WEB, "mobil", "index.html"), "text/html; charset=utf-8");
       if (req.method === "GET" && /^\/mobil\/[a-z0-9-]+\.(js|css|json|svg|png|webmanifest)$/.test(p)) {
