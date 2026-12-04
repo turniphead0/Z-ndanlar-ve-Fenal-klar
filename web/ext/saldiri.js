@@ -1,7 +1,7 @@
 /* Masaüstü eklentileri (15): hedefli saldırı.
    Savaş başladıysa saldırı düğmeleri (Vur, PF2e saldırı düğmeleri) önce hedef sorar. Seçilen hedefin ZS'sine göre
    isabet kendiliğinden belirlenir; isabette hasar zarı atılır, hedefin direnç, zayıflık ve bağışıklığı uygulanır ve
-   hasar hedefin canından düşülür. D&D 5e ve Pathfinder 2e için çalışır. Hasar türleri Türkçe ya da İngilizce
+   hasar hedefin canından düşülür. 5e Fantastik ve ORC Fantastik için çalışır. Hasar türleri Türkçe ya da İngilizce
    yazılabilir; "fiziksel" ezici, delici ve kesiciyi, "tümü" her türü kapsar. */
 (function () {
   "use strict";

@@ -1,7 +1,7 @@
 {
   "name": "zar-masasi",
   "version": "0.7.4",
-  "description": "Zar Masası: ücretsiz, açık kaynak sanal masa (VTT) — masaüstü uygulaması ve sunucusu",
+  "description": "Zar Masası: Free Tabletop Platform. Ücretsiz, açık kaynak sanal oyun masası; masaüstü uygulaması ve sunucusu",
   "main": "electron/main.js",
   "zarMasasi": {
     "sunucu": "https://51-21-224-126.sslip.io"

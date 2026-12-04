@@ -1,4 +1,4 @@
-/* Masaüstü eklentileri (3): D&D 5e büyü kitabı.
+/* Masaüstü eklentileri (3): 5e Fantastik büyü kitabı.
    Karakter kağıdına büyü sayfası ekler: büyüler seviyeye göre listelenir, hangi yuvayla yapılacağı seçilir,
    tek tıkla yuva harcanır, saldırı/hasar/iyileştirme zarları atılır, konsantrasyon izlenir.
    Kendi büyünü (homebrew) yazabilir ya da SRD listesinden ekleyebilirsin. */

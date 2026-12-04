@@ -14,7 +14,7 @@
 :root[data-sys] .rail .brand:hover{background:var(--rail-on,var(--accent-soft))}
 :root[data-sys] body{background:var(--paper,var(--bg)) fixed}
 
-/* ================= D&D 5e: ejder parşömeni ================= */
+/* ================= 5e Fantastik: ejder parşömeni ================= */
 :root[data-sys="dnd5e"]{
   --bg:#E9DFC9; --surface:#FBF6EA; --surface-2:#F3EAD6; --ink:#2A1D14; --muted:#6E5A49; --line:#D6C6A6;
   --accent:#9B1C1C; --accent-ink:#FFF7EC; --accent-soft:#F3D9CF; --gold:#8A6212; --gold-soft:#F0E0B8;

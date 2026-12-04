@@ -14,7 +14,7 @@ const pages = [
 `SINAV ADASI
 Gizemli bir adaya sürüklenen bir grup maceracı, bilmedikleri bir sınavla yüzleşir.
 
-Tek oturumluk, 5. edisyon kurallarıyla uyumlu bir macera
+Tek oturumluk, 5e Fantastik kurallarıyla uyumlu bir macera
 Yazan: Kreig Durham · Türkçe çeviri: Zar Masası
 Özgün sürüm: https://kreigd.itch.io/island-of-trials (CC BY 4.0)
 
@@ -198,7 +198,7 @@ Değişiklikler: Metin Türkçeye çevrildi ve uygulamanın senaryo bölümüne 
 
 Yaratık değerleri ve kural terimleri Wizards of the Coast'un 5e Sistem Referans Belgesi'nden (SRD 5.1) gelir; SRD 5.1, Creative Commons Atıf 4.0 lisansıyla yayımlanmıştır. Özgün macera bu malzemeyi Open Game License 1.0a kapsamında kullanır.
 
-Dungeons & Dragons ve D&D, Wizards of the Coast'un ticari markalarıdır. Bu çeviri Wizards of the Coast ile bağlantılı değildir.`
+Bu çeviri Wizards of the Coast ile bağlantılı değildir.`
 ];
 
 /* ---------------- Senaryo yapısı ---------------- */
