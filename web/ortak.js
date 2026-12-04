@@ -100,7 +100,7 @@
   const SAYFA = location.pathname === "/" || location.pathname === "/index.html" ? "uygulama"
     : location.pathname.startsWith("/oyunlar") ? "oyunlar" : location.pathname.startsWith("/forum") ? "forum"
     : location.pathname.startsWith("/profil") ? "profil" : location.pathname.startsWith("/mobil") ? "mobil"
-    : location.pathname.startsWith("/yonetim") ? "yonetim" : "diger";
+    : location.pathname.startsWith("/yonetim") ? "yonetim" : location.pathname.startsWith("/takvim") ? "takvim" : "diger";
   if (SAYFA === "uygulama") root.classList.add("zo-uygulama"); else if (SAYFA === "mobil") root.classList.add("zo-mobil");
   // Ayrı pencere (?pop=…), mesajlar penceresinin içi (?gomulu=1) ve mobil uygulama kendi düzenini kullanır.
   const MENULU = !q.has("pop") && !q.has("gomulu") && SAYFA !== "mobil" && SAYFA !== "diger";
@@ -154,7 +154,7 @@
       <span data-zm-bildirim-yer></span>
       <div class="zo-ben"><button type="button" class="zo-benbtn" data-zo-ben aria-haspopup="menu" aria-expanded="false" title="Profil ve ayarlar"${a === "profil" ? ' aria-current="page"' : ""}>${av(me.color, me.foto, ad)}<span class="zo-ad"${hesapli ? " data-noi18n" : ""}>${esc(hesapli ? ad : "Profil")}</span></button>
         <div class="zo-acilir" role="menu" hidden>
-          ${hesapli ? `<a role="menuitem" href="/profil">👤 Profilim</a><button type="button" role="menuitem" class="zo-oge" data-zo-rota="arkadaslar">🤝 Arkadaşlar</button><a role="menuitem" href="/mobil#dosyalar">📁 Yüklediklerim</a><a role="menuitem" href="/profil#ayarlar">⚙ Hesap ayarları</a>${me.rol === "admin" || (Z && Z.isOwner()) ? `<a role="menuitem" href="/yonetim">🛡 Yönetim paneli</a>` : ""}`
+          ${hesapli ? `<a role="menuitem" href="/profil">👤 Profilim</a><a role="menuitem" href="/profil#takvim">📅 Takvimim</a><button type="button" role="menuitem" class="zo-oge" data-zo-rota="arkadaslar">🤝 Arkadaşlar</button><a role="menuitem" href="/mobil#dosyalar">📁 Yüklediklerim</a><a role="menuitem" href="/profil#ayarlar">⚙ Hesap ayarları</a>${me.rol === "admin" || (Z && Z.isOwner()) ? `<a role="menuitem" href="/yonetim">🛡 Yönetim paneli</a>` : ""}`
             : `<button type="button" role="menuitem" class="zo-oge" data-zo-giris>🔑 Giriş yap ya da hesap oluştur</button>`}
           <hr><div class="zo-gor"><span class="zo-lbl">Tema</span>${segHtml("tema")}<span class="zo-lbl">Yazı boyutu</span>${segHtml("yazi")}<span class="zo-lbl" data-noi18n>Dil · Language</span>${dilHtml()}</div>
           ${hesapli ? `<hr><button type="button" role="menuitem" class="zo-oge zo-kotu" data-zo-cikis>Çıkış yap</button>` : ""}

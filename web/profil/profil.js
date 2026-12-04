@@ -64,12 +64,13 @@
       ["konular", "Forum konuları", f ? f.sayi.konu : null],
       ["yanitlar", "Forum yanıtları", f ? f.sayi.yanit : null],
     ];
+    if (st.ben && window.zmProfilTakvim) l.push(["takvim", "Takvim", null]); // web/takvim/profil-takvim.js
     if (st.ben) l.push(["ayarlar", "Ayarlar", null]);
     return `<div class="sekmeler" role="tablist" aria-label="Profil bölümleri">${l.map(([k, ad, n]) => `<a role="tab" href="#${k}" id="sek-${k}" aria-controls="panel" aria-selected="${st.sekme === k}" tabindex="${st.sekme === k ? 0 : -1}">${ad}${say(n)}</a>`).join("")}</div>`;
   }
   function sekmeOku() {
     const h = location.hash.slice(1);
-    st.sekme = ["oyunlar", "konular", "yanitlar"].includes(h) || (h === "ayarlar" && st.ben) ? h : "oyunlar";
+    st.sekme = ["oyunlar", "konular", "yanitlar"].includes(h) || ((h === "ayarlar" || (h === "takvim" && window.zmProfilTakvim)) && st.ben) ? h : "oyunlar";
   }
   window.addEventListener("hashchange", () => { sekmeOku(); ciz(); });
 
@@ -135,7 +136,7 @@
     const frp = v.frp.map(g => `<li class="okart"><span class="osimge frp" aria-hidden="true">🎲</span>
         <div class="oic"><a class="obaslik" href="${frpAdresi(g.id)}" data-noi18n>${esc(g.ad)}</a>
           <small>${esc(g.sistemAd || "")} · ${g.oyuncu} oyuncu · ${g.acik ? "Açık katılım" : "Onaylı katılım"}${g.masada ? ` · <b class="onl">şu an masada ${g.masada} kişi</b>` : ""} · ${zaman(g.updated)}</small></div>
-        <span class="rozet${g.rol === "dm" ? " altin" : ""}">${g.rol === "dm" ? "Yönetici (DM)" : "Oyuncu"}</span></li>`).join("");
+        ${ben ? `<a class="btn sm" href="/takvim?oyun=${encodeURIComponent(g.id)}" title="Oturumlar ve uygun saatler">📅 Takvim</a>` : ""}<span class="rozet${g.rol === "dm" ? " altin" : ""}">${g.rol === "dm" ? "Yönetici (DM)" : "Oyuncu"}</span></li>`).join("");
     const bolum = (ad, n, html, bosMetin) => `<h2 class="bolum">${ad} <small>(${n})</small></h2>${html ? `<ul class="oliste">${html}</ul>` : `<p class="ipucu">${bosMetin}</p>`}`;
     return `<div class="cipler">${cip("hepsi", "Hepsi", v.masa.length + v.frp.length)}${cip("masa", "Masa oyunları", v.masa.length)}${cip("frp", "FRP'ler", v.frp.length)}${ben && sende ? `<span class="rozet vurgu">${sende} oyunda sıra sende</span>` : ""}</div>
       ${suz !== "frp" ? bolum("Masa oyunları", v.masa.length, masa, ben ? `Henüz bir masa oyununda değilsin. <a href="/oyunlar">Masa oyunları</a> sayfasından bir oda açabilir ya da açık bir odaya katılabilirsin.` : "Şu an bir masa oyununda değil.") : ""}
@@ -211,11 +212,11 @@
     document.title = (st.ben ? "Profilim" : ad) + " · Zar Masası";
     // Yazı yazılan bir alan varsa (Ayarlar) yalnızca üst kısmı yenile, yazılanlar silinmesin.
     const a = document.activeElement;
-    if (st.sekme === "ayarlar" && a && ana.contains(a) && /INPUT|TEXTAREA/.test(a.tagName) && $("#panel")) {
+    if ((st.sekme === "ayarlar" || st.sekme === "takvim") && a && ana.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && $("#panel")) {
       $(".kapak").outerHTML = kapak(); $(".sekmeler").outerHTML = sekmeler(); return;
     }
     if (st.p.gizli) { ana.innerHTML = kapak() + `<section class="panel" id="panel">${GZ.gizliPanel(st.p)}</section>`; return; }
-    const panel = st.sekme === "konular" ? konularPanel() : st.sekme === "yanitlar" ? yanitlarPanel() : st.sekme === "ayarlar" ? ayarlarPanel() : oyunlarPanel();
+    const panel = st.sekme === "konular" ? konularPanel() : st.sekme === "yanitlar" ? yanitlarPanel() : st.sekme === "ayarlar" ? ayarlarPanel() : st.sekme === "takvim" ? window.zmProfilTakvim.html() : oyunlarPanel();
     ana.innerHTML = kapak() + (window.zmRozetler ? window.zmRozetler.html(st.rozet, st.ben) : "") + sekmeler() + `<section class="panel" id="panel" role="tabpanel" aria-labelledby="sek-${st.sekme}">${panel}</section>`;
     if (st.sekme === "ayarlar") ayarlarBagla();
   }
@@ -282,6 +283,7 @@
     ciz();
   }
   const ctx = { st, tost, onayli, profilTazele };
+  if (window.zmProfilTakvim) window.zmProfilTakvim.kur({ ciz: () => { if (st.sekme === "takvim") ciz(); }, tost });
   async function arkadasYenile() { try { const p = await Z.call("kisi", { kisi: st.uid }); st.p.arkadas = p.arkadas; } catch (e) {} ciz(); }
 
   $("#ana").addEventListener("click", async e => {
