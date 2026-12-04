@@ -1,0 +1,27 @@
+{
+  "id": "/",
+  "name": "Zar Masası",
+  "short_name": "Zar Masası",
+  "description": "Zar Masası: Free Tabletop Platform. Forum, mesajlar, arkadaşlar, masalar, karakter kağıtları, zar ve masa oyunları",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#111518",
+  "theme_color": "#1F6F6B",
+  "lang": "tr",
+  "dir": "ltr",
+  "categories": ["games", "entertainment", "social"],
+  "icons": [
+    { "src": "/mobil/ikon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/mobil/ikon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/mobil/ikon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/pwa/ikon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ],
+  "shortcuts": [
+    { "name": "Masalar", "url": "/mobil#masalar" },
+    { "name": "Mesajlar", "url": "/mobil#mesajlar" },
+    { "name": "Masa oyunları", "url": "/oyunlar" }
+  ]
+}
