@@ -7785,5 +7785,17 @@
  "çalışıyor": "working",
  "test çalışmadı:": "test didn't run:",
  "Tavla, satranç, okey, 101, batak, pişti, papaz kaçtı ve kart oyunları": "Backgammon, chess, okey, 101, batak, pişti, old maid and card games",
- "Free Tabletop Platform": null
+ "Free Tabletop Platform": null,
+ "Sesli ara": "Voice call",
+ "Hazır olunca \"Sesli sohbete katıl\" de.": "When you're ready, press \"Join voice chat\".",
+ "Aranıyor… Karşı taraf katılınca konuşmaya başlayabilirsiniz.": "Calling… You can talk once they join.",
+ "Gruptakilere haber verildi. Katılanlar burada görünecek.": "The group has been notified. People who join will appear here.",
+ "{0} seni sesli arıyor": "{0} is calling you",
+ "{0} grubunda sesli sohbet başladı": "Voice chat started in {0}",
+ "Özel mesaj · sesli arama": "Direct message · voice call",
+ "Başlatan:": "Started by:",
+ "Katılırsan şu anki sesli sohbetten çıkarsın.": "Joining will take you out of your current voice chat.",
+ "Gelen sesli arama": "Incoming voice call",
+ "Şimdi değil": "Not now",
+ "{0} aramayı reddetti.": "{0} declined the call."
 }

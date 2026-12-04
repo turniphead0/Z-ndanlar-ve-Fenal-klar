@@ -37,6 +37,7 @@ a{color:var(--accent)}
 .benbtn{display:block;border-radius:50%;text-decoration:none}
 #ekran{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px max(14px, env(safe-area-inset-right,0px)) 24px max(14px, env(safe-area-inset-left,0px));outline:none}
 #ekran.sohbetekran{display:flex;flex-direction:column;padding-bottom:0}
+.sohbetekran #mkisi{padding-right:150px} /* sağ üstteki "Sesli ara" düğmesine yer (web/ext/sesli.js) */
 .alt{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--surface);border-top:1px solid var(--line);padding:4px max(4px, env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(4px, env(safe-area-inset-left,0px))}
 .alt.az{grid-template-columns:repeat(3,minmax(0,1fr))}
 .alt a{position:relative;display:grid;justify-items:center;gap:2px;padding:6px 2px;color:var(--muted);text-decoration:none;font-size:11.5px;font-weight:600;border-radius:8px}

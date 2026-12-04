@@ -1,5 +1,11 @@
-/* Sesli sohbet: FRP masalarında, masa oyunlarında (tahta, kart, okey…) ve forum başlıklarında.
-   Sayfa kendi bağlamını bulur (hangi masa ya da başlık açık) ve sol altta bir "Sesli sohbet" düğmesi gösterir.
+/* Sesli sohbet: FRP masalarında, masa oyunlarında (tahta, kart, okey…), forum başlıklarında, özel mesajlarda ve
+   sohbet gruplarında. Sayfa kendi bağlamını bulur (hangi masa, başlık ya da konuşma açık) ve sol altta bir
+   "Sesli sohbet" düğmesi gösterir (mesaj ekranında sağ üstte "Sesli ara").
+
+   Gelen arama: özel mesajda ya da grupta biri sesli sohbet başlatınca ötekilerin açık sayfalarında üstte bir kart
+   çıkar (kısa bir zil sesiyle): Katıl / Reddet. Kart, telefon bildirimi değildir; sayfa açıkken görünür.
+   Masaüstündeki mesaj paneli (/mobil?gomulu=1, bir çerçeve) sesi kendisi açmaz: "Sesli ara" düğmesi üstteki
+   sayfanın sesli sohbetini kullanır (window.top.zmSesli.ara).
 
    Akış: 1) bilgilendirme ve açık rıza (bir kez; sunucuda saklanır, geri çekilebilir)
          2) mikrofon izni (önce neden istendiği anlatılır, sonra tarayıcı sorar)
@@ -10,7 +16,8 @@
 (function () {
   "use strict";
   if (window.ZM_POP || window.__zmSesli) return; // ayrı pencerelerde yok; sayfada bir kez
-  try { if (window.top !== window) return; } catch (e) { return; } // gömülü çerçevelerde (mesajlar paneli) yok
+  let GOMULU; // mesajlar paneli gibi gömülü çerçevede: yalnızca düğme, ses üstteki sayfada
+  try { GOMULU = window.top !== window; if (GOMULU && !window.top.document) return; } catch (e) { return; }
   window.__zmSesli = true;
   if (!window.RTCPeerConnection || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
 
@@ -22,7 +29,7 @@
 
   const st = {
     Z: null, baglam: null, izlenen: null, izUyeler: [], acik: false, adim: "", hata: "",
-    riza: false, turn: false, oda: null, odaAd: "", ice: [], uyeler: [], sessiz: true,
+    riza: false, turn: false, oda: null, odaAd: "", ice: [], uyeler: [], sessiz: true, hedef: null, bilgi: "", cagrilar: new Map(),
     yerel: null, esler: new Map(), ctx: null, olcer: null, konusan: new Set(), cihazlar: [], cikislar: [], ayarAcik: false, katiliyor: false,
   };
 
@@ -32,6 +39,12 @@
     if ((m = /^\/forum\/(t[0-9a-z]{1,40})\/?$/.exec(p))) return { oda: "forum:" + m[1] };
     if (p.startsWith("/mobil") && (m = /^#forum-konu\/(t[0-9a-z]{1,40})/.exec(h))) return { oda: "forum:" + m[1] };
     if (p.startsWith("/oyunlar") && (m = /^#(b[a-z0-9]{6,24})$/.exec(h))) return { oda: "masa:" + m[1] };
+    // Mobil görünüm (ve masaüstündeki mesaj paneli): özel mesaj ve grup sohbeti.
+    if (p.startsWith("/mobil")) {
+      const ben = st.Z && st.Z.me && st.Z.me();
+      if ((m = /^#mesaj\/(u-[0-9a-f]{8,40})$/.exec(h)) && ben && ben.id && ben.id !== m[1]) return { oda: dmOda(ben.id, m[1]), sohbet: "dm" };
+      if ((m = /^#grup\/(gr-[0-9a-f]{12})$/.exec(h))) return { oda: "grup:" + m[1], sohbet: "grup" };
+    }
     if (p === "/" || p === "/index.html") {
       try {
         // FRP masası (web/app.html): açık oyun ve bu kişi o oyunun üyesi.
@@ -41,6 +54,8 @@
     }
     return null;
   }
+
+  const dmOda = (a, b) => "dm:" + [a, b].sort().join("_");
 
   /* ---------------- Görünüm ---------------- */
   const CSS = `
@@ -84,9 +99,27 @@
 .zs-kontrol{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .zs-kontrol .zs-mik{flex:1}
 .zs-mik.acik{background:var(--good,#2E7D32)!important;border-color:var(--good,#2E7D32)!important;color:#fff!important}
-@media (max-width:600px){.zs-hap{left:10px;bottom:calc(10px + var(--zs-alt,env(safe-area-inset-bottom,0px)));padding:7px 12px}.zs-panel{left:8px;right:8px;width:auto;bottom:calc(58px + var(--zs-alt,env(safe-area-inset-bottom,0px)))}}
+.zs-hap.zs-ust{left:auto;right:16px;bottom:auto;top:var(--zs-ust,70px)}
+.zs-panel.zs-ust{left:auto;right:16px;bottom:auto;top:calc(var(--zs-ust,70px) + 48px);max-height:calc(100vh - var(--zs-ust,70px) - 64px)}
+.zs-hap.onde{z-index:95}.zs-panel.onde{z-index:96}
+.zs-bilgi{background:var(--accent-soft,#D3E6E2);border-radius:8px;padding:6px 10px}
+.zs-cagrilar{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));z-index:120;display:grid;gap:8px;width:min(420px,calc(100vw - 20px))}
+.zs-cagri{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;background:var(--surface,#F7F9F6);color:var(--ink,#1B2226);border:1px solid var(--line,#C8D0CB);border-left:4px solid var(--good,#2E7D32);
+  border-radius:12px;padding:10px 12px;box-shadow:0 14px 36px rgba(0,0,0,.3);font-size:14px;line-height:1.35;animation:zsGel .25s ease-out}
+.zs-cagri .zs-zil{grid-row:span 2;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--good,#2E7D32);color:#fff;animation:zsZil 1.2s ease-in-out infinite}
+.zs-cagri b{display:block}.zs-cagri small{color:var(--muted,#5A666A)}
+.zs-cagri .zs-dug{grid-column:2;margin-top:4px}
+.zs-cagri button{border:1px solid var(--line,#C8D0CB);background:var(--surface-2,#EEF2EE);color:inherit;border-radius:8px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;min-height:40px}
+.zs-cagri button.kabul{background:var(--good,#2E7D32);border-color:var(--good,#2E7D32);color:#fff}
+.zs-cagri button.ret{color:var(--bad,#B3261E)}
+@keyframes zsGel{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+@keyframes zsZil{0%,100%{transform:rotate(0)}10%,30%{transform:rotate(-14deg)}20%,40%{transform:rotate(14deg)}50%{transform:rotate(0)}}
+@media (prefers-reduced-motion:reduce){.zs-cagri,.zs-cagri .zs-zil{animation:none}}
+@media (max-width:600px){.zs-hap{left:10px;bottom:calc(10px + var(--zs-alt,env(safe-area-inset-bottom,0px)));padding:7px 12px}.zs-panel{left:8px;right:8px;width:auto;bottom:calc(58px + var(--zs-alt,env(safe-area-inset-bottom,0px)))}
+  .zs-hap.zs-ust{left:auto;right:10px;bottom:auto}.zs-panel.zs-ust{left:8px;right:8px;bottom:auto;top:calc(var(--zs-ust,70px) + 46px)}}
 `;
   const IKON_MIK = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>`;
+  const IKON_TEL = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>`;
   const IKON_KAPALI = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 2l20 20M9 9v2a3 3 0 0 0 5.1 2.1M15 9.3V5a3 3 0 0 0-5.9-.7M19 10a7 7 0 0 1-1.1 3.8M5 10a7 7 0 0 0 10.6 6M12 17v5M8 22h8"/></svg>`;
   let hap = null, panel = null;
 
@@ -94,15 +127,30 @@
     const s = document.createElement("style"); s.textContent = CSS; document.head.appendChild(s);
     hap = document.createElement("button"); hap.type = "button"; hap.className = "zs-hap"; hap.hidden = true;
     hap.setAttribute("aria-haspopup", "dialog");
-    hap.addEventListener("click", () => { st.acik = !st.acik; if (st.acik && !st.oda) adimBelirle(); ciz(); });
+    hap.addEventListener("click", () => {
+      if (GOMULU) { const u = ust(); if (u && st.baglam) u.ara(st.baglam.oda); return; }
+      // Mesaj ekranında "Sesli ara" doğrudan arar (rıza ya da mikrofon izni yoksa önce o adımlar).
+      if (!st.oda && !st.acik && st.baglam && st.baglam.sohbet) return ara(st.baglam.oda);
+      st.acik = !st.acik; if (st.acik && !st.oda) { st.hedef = null; adimBelirle(); } ciz();
+    });
     panel = document.createElement("div"); panel.className = "zs-panel"; panel.hidden = true; panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", T("Sesli sohbet"));
     panel.addEventListener("click", tikla); panel.addEventListener("change", degisti); panel.addEventListener("input", degisti);
     document.body.append(hap, panel);
     document.addEventListener("keydown", e => { if (e.key === "Escape" && st.acik) { st.acik = false; ciz(); } });
   }
 
+  // Mesaj ekranında (sohbet kutusu altta) düğme sağ üstte durur; açık bir mesaj paneli varsa onun önüne çıkar.
+  function yerlesim() {
+    const sohbet = !!(st.baglam && st.baglam.sohbet);
+    if (sohbet) { const h = document.querySelector("header.ust"); const alt = h ? Math.round(h.getBoundingClientRect().bottom) : 56; document.documentElement.style.setProperty("--zs-ust", alt + 10 + "px"); }
+    const onde = !GOMULU && !!document.querySelector(".zm-spano:not([hidden])");
+    hap.classList.toggle("zs-ust", sohbet); panel.classList.toggle("zs-ust", sohbet);
+    hap.classList.toggle("onde", onde); panel.classList.toggle("onde", onde);
+  }
   function hapCiz() {
-    const gorunur = !!(st.baglam || st.oda);
+    if (GOMULU) return gomuluCiz();
+    // Gelen aramadan katılırken (bağlamı olmayan sayfada da) panel açık kalır.
+    const gorunur = !!(st.baglam || st.oda || (st.acik && st.hedef));
     hap.hidden = !gorunur; if (!gorunur) { st.acik = false; panel.hidden = true; return; }
     if (st.oda) {
       hap.className = "zs-hap icinde";
@@ -110,9 +158,23 @@
     } else {
       const n = st.izUyeler.length;
       hap.className = "zs-hap";
-      hap.innerHTML = `${IKON_MIK}<span>${esc(T("Sesli sohbet"))}</span>${n ? `<span class="zs-say" data-noi18n>${n}</span>` : ""}`;
+      const sohbet = st.baglam && st.baglam.sohbet, dm = sohbet === "dm";
+      hap.innerHTML = `${sohbet ? IKON_TEL : IKON_MIK}<span>${esc(T(n && sohbet ? "Sesli sohbete katıl" : dm ? "Sesli ara" : "Sesli sohbet"))}</span>${n ? `<span class="zs-say" data-noi18n>${n}</span>` : ""}`;
     }
     hap.title = T("Sesli sohbet");
+    yerlesim();
+  }
+  // Gömülü çerçevede düğme, üstteki sayfanın sesli sohbet durumunu gösterir.
+  const ust = () => { try { return window.top.zmSesli && window.top.zmSesli.ara ? window.top.zmSesli : null; } catch (e) { return null; } };
+  function gomuluCiz() {
+    const u = ust(), d = u ? u.durum() : null;
+    hap.hidden = !(st.baglam && u);
+    if (hap.hidden) return;
+    const icinde = d.oda === st.baglam.oda;
+    hap.className = "zs-hap zs-ust" + (icinde ? " icinde" : "");
+    const h = document.querySelector("header.ust"); document.documentElement.style.setProperty("--zs-ust", (h ? Math.round(h.getBoundingClientRect().bottom) : 56) + 10 + "px");
+    hap.innerHTML = icinde ? `${d.sessiz ? IKON_KAPALI : IKON_MIK}<span>${esc(T("Sesli sohbette"))}</span><span class="zs-say" data-noi18n>${d.uyeler}</span>`
+      : `${IKON_TEL}<span>${esc(T(st.baglam.sohbet === "dm" ? "Sesli ara" : "Sesli sohbet"))}</span>`;
   }
 
   // Panelde hangi adım: rıza yoksa rıza, izin yoksa izin, sonra giriş seçimi.
@@ -166,7 +228,8 @@
     const sec = (liste, secili, bos) => liste.map(d => `<option value="${esc(d.deviceId)}"${d.deviceId === secili ? " selected" : ""} data-noi18n>${esc(d.label || bos)}</option>`).join("");
     const cikisDestek = "setSinkId" in HTMLMediaElement.prototype && st.cikislar.length;
     const farkli = st.oda && st.baglam && st.baglam.oda !== st.oda;
-    return `<label for="zsGiris">${esc(T("Ses girişi (mikrofon)"))}</label>
+    const hedefNot = st.hedef && st.hedef !== (st.baglam && st.baglam.oda) && !st.oda ? `<p class="zs-bilgi">${esc(T("Hazır olunca \"Sesli sohbete katıl\" de."))}</p>` : "";
+    return `${hedefNot}<label for="zsGiris">${esc(T("Ses girişi (mikrofon)"))}</label>
 <select id="zsGiris">${st.cihazlar.length ? sec(st.cihazlar, ayar.giris || (st.cihazlar[0] || {}).deviceId, T("Mikrofon")) : `<option value="">${esc(T("Varsayılan mikrofon"))}</option>`}</select>
 <div class="zs-olcer" aria-hidden="true"><i></i>${ayar.kapi ? `<b style="left:${ayar.kapiEsik}%"></b>` : ""}</div>
 <p class="zs-not">${esc(T("Konuşunca çubuk dolmalı. Dolmuyorsa başka bir giriş seç."))}</p>
@@ -192,7 +255,9 @@ ${st.turn ? `<label class="zs-kutu"><input type="checkbox" id="zsGizli"${ayar.gi
     };
     const farkli = st.baglam && st.baglam.oda !== st.oda;
     const sorunlu = [...st.esler.values()].some(kopuk);
-    return `<p><b data-noi18n>${esc(st.odaAd)}</b> <span class="zs-not">· ${st.uyeler.length}/8</span></p>
+    const arama = /^(dm|grup):/.test(st.oda || ""), yalniz = arama && st.uyeler.length <= 1;
+    const bilgi = st.bilgi ? `<p class="zs-bilgi" role="status">${esc(st.bilgi)}</p>` : yalniz ? `<p class="zs-bilgi" role="status">${esc(T(st.oda.startsWith("dm:") ? "Aranıyor… Karşı taraf katılınca konuşmaya başlayabilirsiniz." : "Gruptakilere haber verildi. Katılanlar burada görünecek."))}</p>` : "";
+    return `<p>${arama ? IKON_TEL + " " : ""}<b data-noi18n>${esc(st.odaAd)}</b> <span class="zs-not">· ${st.uyeler.length}/8</span></p>${bilgi}
 <ul class="zs-uyeler">${st.uyeler.map(satir).join("")}</ul>
 ${sorunlu ? `<p class="zs-not">${esc(T("Bazı kişilerle ses bağlantısı kurulamadı. Ağ sesli bağlantıyı engelliyor olabilir."))} <a href="/baglanti" target="_blank" rel="noopener">${esc(T("Bağlantı testini aç"))}</a></p>` : ""}
 ${farkli ? `<p class="zs-not">${esc(T("Bu sayfanın kendi sesli odası var."))} <button class="zs-link" data-a="gec">${esc(T("Bu sayfanın odasına geç"))}</button></p>` : ""}
@@ -210,7 +275,7 @@ ${farkli ? `<p class="zs-not">${esc(T("Bu sayfanın kendi sesli odası var."))} 
       else if (a === "riza") { await st.Z.call("sesRiza", { kabul: true }); st.riza = true; await adimBelirle(); }
       else if (a === "rizaGeri") { if (!confirm(T("Sesli sohbet rızanı geri çekmek istiyor musun? Sesli sohbetten çıkarsın."))) return; await ayril(); await st.Z.call("sesRiza", { kabul: false }); st.riza = false; mikrofonKapat(); st.adim = "riza"; st.ayarAcik = false; }
       else if (a === "izin") { await mikrofonAc(); await cihazlariAl(); st.adim = "giris"; }
-      else if (a === "katil") await katil(st.baglam && st.baglam.oda);
+      else if (a === "katil") await katil(st.hedef || (st.baglam && st.baglam.oda));
       else if (a === "gec") { st.ayarAcik = false; await katil(st.baglam && st.baglam.oda); }
       else if (a === "ayril") { await ayril(); st.acik = false; }
       else if (a === "mik") await mikDegis(!st.sessiz);
@@ -323,13 +388,14 @@ ${farkli ? `<p class="zs-not">${esc(T("Bu sayfanın kendi sesli odası var."))} 
       await mikrofonAc();
       if (st.oda && st.oda !== oda) await ayril();
       const r = await st.Z.call("sesKatil", { oda, sessiz: true });
-      st.oda = r.oda; st.odaAd = r.ad; st.ice = r.ice || []; st.turn = !!r.turn; st.sessiz = true; st.ayarAcik = false;
+      st.oda = r.oda; st.odaAd = r.ad; st.ice = r.ice || []; st.turn = !!r.turn; st.sessiz = true; st.ayarAcik = false; st.hedef = null; st.bilgi = "";
+      cagriKapat(r.oda);
       if (st.gonderIz) st.gonderIz.enabled = false;
       if (sonListe && sonListe.oda === st.oda) uyelerGeldi(sonListe);
     } finally { st.katiliyor = false; }
   }
   async function ayril() {
-    const oda = st.oda; st.oda = null; st.uyeler = []; st.konusan.clear();
+    const oda = st.oda; st.oda = null; st.uyeler = []; st.konusan.clear(); st.bilgi = "";
     for (const p of [...st.esler.keys()]) esKapat(p);
     mikrofonKapat(); analizSil("ben");
     if (oda) await st.Z.call("sesAyril", {}).catch(() => {});
@@ -402,6 +468,7 @@ ${farkli ? `<p class="zs-not">${esc(T("Bu sayfanın kendi sesli odası var."))} 
     sonListe = m;
     if (m.oda !== st.oda) return;
     st.uyeler = m.uyeler || [];
+    if (st.uyeler.length > 1) st.bilgi = "";
     const ben = st.Z.peer(), var_ = new Set(st.uyeler.map(u => u.peer));
     for (const p of [...st.esler.keys()]) if (!var_.has(p)) esKapat(p);
     for (const u of st.uyeler) if (u.peer !== ben) esKur(u.peer);
@@ -427,14 +494,97 @@ ${farkli ? `<p class="zs-not">${esc(T("Bu sayfanın kendi sesli odası var."))} 
     hapCiz();
   }
 
+  /* ---------------- Dışarıdan: arama başlat / katıl ---------------- */
+  // Bir odaya katılmak için paneli açar: rıza ve mikrofon izni hazırsa hemen katılır, değilse adımları gösterir.
+  async function ara(oda) {
+    if (!oda || !hap) return;
+    st.hata = ""; st.hedef = oda; st.ayarAcik = false; cagriKapat(oda);
+    if (st.oda === oda) { st.acik = true; return ciz(); }
+    st.acik = true;
+    if (!st.riza) { st.adim = "riza"; return ciz(); }
+    let izin = "prompt";
+    try { izin = (await navigator.permissions.query({ name: "microphone" })).state; } catch (e) {}
+    if (izin === "granted" || st.yerel) {
+      try { await katil(oda); } catch (x) { st.hata = hataMetni(x); st.adim = "giris"; await cihazlariAl(); }
+    } else st.adim = "izin";
+    ciz();
+  }
+
+  /* ---------------- Gelen arama kartı ---------------- */
+  let kutu = null, zil = null;
+  function cagriGeldi(m, sessizGel) {
+    if (!m || !m.oda || st.oda === m.oda) return;
+    st.cagrilar.set(m.oda, { ...m, geldi: Date.now() });
+    cagriCiz();
+    if (!sessizGel) zilCal();
+    try { window.dispatchEvent(new CustomEvent("zm-ses-cagri", { detail: { oda: m.oda, tur: m.tur, ad: m.ad, kimden: m.kimden, kimdenAd: m.kimdenAd } })); } catch (e) {}
+    // Uzun süre yanıtlanmayan kart kendiliğinden kapanır (arama sürüyorsa sohbet ekranındaki düğmeden katılınır).
+    setTimeout(() => { const c = st.cagrilar.get(m.oda); if (c && Date.now() - c.geldi >= 59000) cagriKapat(m.oda); }, 60000);
+  }
+  function cagriKapat(oda) {
+    if (!st.cagrilar.delete(oda)) return;
+    cagriCiz();
+  }
+  function cagriCiz() {
+    if (!kutu) { kutu = document.createElement("div"); kutu.className = "zs-cagrilar"; kutu.setAttribute("aria-live", "assertive"); kutu.addEventListener("click", cagriTikla); document.body.appendChild(kutu); }
+    if (!st.cagrilar.size) { kutu.hidden = true; kutu.innerHTML = ""; zilDur(); return; }
+    kutu.hidden = false;
+    kutu.innerHTML = [...st.cagrilar.values()].map(c => {
+      const [on, son] = (T(c.tur === "dm" ? "{0} seni sesli arıyor" : "{0} grubunda sesli sohbet başladı") + "").split("{0}");
+      const baslik = `<b>${esc(on || "")}<span data-noi18n>${esc(c.tur === "dm" ? c.kimdenAd : c.ad)}</span>${esc(son || "")}</b>`;
+      const alt = c.tur === "dm" ? T("Özel mesaj · sesli arama") : `${esc(T("Başlatan:"))} <span data-noi18n>${esc(c.kimdenAd)}</span>`;
+      const not = st.oda ? `<br><small>${esc(T("Katılırsan şu anki sesli sohbetten çıkarsın."))}</small>` : "";
+      return `<div class="zs-cagri" role="alertdialog" aria-label="${esc(T("Gelen sesli arama"))}"><span class="zs-zil">${IKON_TEL}</span>${baslik}<small>${alt}${not}</small>
+<div class="zs-dug"><button type="button" class="kabul" data-c="katil" data-oda="${esc(c.oda)}">${esc(T("Katıl"))}</button><button type="button" class="ret" data-c="ret" data-oda="${esc(c.oda)}">${esc(T(c.tur === "dm" ? "Reddet" : "Şimdi değil"))}</button></div></div>`;
+    }).join("");
+  }
+  function cagriTikla(e) {
+    const b = e.target.closest("[data-c]"); if (!b) return;
+    const oda = b.dataset.oda; zilDur();
+    if (b.dataset.c === "katil") ara(oda);
+    else { cagriKapat(oda); st.Z.call("sesReddet", { oda }).catch(() => {}); }
+  }
+  // Kısa, yumuşak bir zil: iki ton, iki saniyede bir, en çok 30 saniye. Telefon titreşimi destekliyorsa titrer.
+  function zilCal() {
+    zilDur();
+    const bas = Date.now();
+    const cal = () => {
+      if (!st.cagrilar.size || Date.now() - bas > 30000) return zilDur();
+      try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
+      const ctx = ctxAl(); if (!ctx || ctx.state !== "running") return;
+      try {
+        const t = ctx.currentTime, g = ctx.createGain(); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.0001, t);
+        [[660, 0], [880, 0.22]].forEach(([f, d]) => { const o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = f; o.connect(g); o.start(t + d); o.stop(t + d + 0.2); });
+        g.gain.exponentialRampToValueAtTime(0.12, t + 0.03); g.gain.setValueAtTime(0.12, t + 0.38); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+      } catch (e) {}
+    };
+    cal(); zil = setInterval(cal, 2000);
+  }
+  function zilDur() { if (zil) { clearInterval(zil); zil = null; } }
+
   /* ---------------- Başlat ---------------- */
   async function basla() {
     const Z = window.zmSunucu; if (!Z || !Z.olay) return;
     st.Z = Z;
     await Z.ready;
-    try { const b = await Z.call("sesBilgi", {}); st.riza = !!b.riza; st.turn = !!b.turn; } catch (e) { return; } // eski sunucu: sesli sohbet yok
+    if (GOMULU) {
+      // Gömülü çerçeve: yalnızca sohbet ekranındaki düğme; ses, rıza ve aramalar üstteki sayfada.
+      if (!document.body) await new Promise(r => document.addEventListener("DOMContentLoaded", r, { once: true }));
+      kurGorunum();
+      const k = () => { st.baglam = baglamBul(); if (st.baglam && !st.baglam.sohbet) st.baglam = null; hapCiz(); };
+      k(); setInterval(k, 1000); window.addEventListener("hashchange", k);
+      return;
+    }
+    let ilkCagrilar = [];
+    try { const b = await Z.call("sesBilgi", {}); st.riza = !!b.riza; st.turn = !!b.turn; ilkCagrilar = b.cagrilar || []; } catch (e) { return; } // eski sunucu: sesli sohbet yok
     if (!document.body) await new Promise(r => document.addEventListener("DOMContentLoaded", r, { once: true }));
     kurGorunum();
+    // Sayfa açılmadan önce başlamış aramalar: kart sessizce görünür (zil yalnızca yeni başlayan aramada).
+    for (const c of ilkCagrilar) cagriGeldi(c, Date.now() - (c.t || 0) > 15000);
+    Z.olay("sesCagri", m => cagriGeldi(m));
+    Z.olay("sesCagriBitti", m => cagriKapat(m.oda));
+    Z.olay("sesReddedildi", m => { if (m.oda === st.oda) { st.bilgi = T("{0} aramayı reddetti.").replace("{0}", m.ad || ""); st.acik = true; ciz(); } });
     Z.olay("ses", uyelerGeldi);
     Z.olay("sesSinyal", sinyalGeldi);
     Z.olay("sesOda", m => { if (m.oda === st.izlenen) { st.izUyeler = m.uyeler || []; hapCiz(); } });
@@ -443,6 +593,8 @@ ${farkli ? `<p class="zs-not">${esc(T("Bu sayfanın kendi sesli odası var."))} 
     Z.baglaninca(() => {
       const oda = st.oda;
       st.izlenen = null; setTimeout(izle, 0);
+      // Bağlantı koparken biten aramalar kalmasın: listeyi sunucudan tazele.
+      Z.call("sesBilgi", {}).then(b => { const var_ = new Set((b.cagrilar || []).map(c => c.oda)); for (const o of [...st.cagrilar.keys()]) if (!var_.has(o)) cagriKapat(o); }).catch(() => {});
       if (!oda) return;
       for (const p of [...st.esler.keys()]) esKapat(p);
       st.oda = null; const sessiz = st.sessiz;
@@ -480,6 +632,6 @@ ${farkli ? `<p class="zs-not">${esc(T("Bu sayfanın kendi sesli odası var."))} 
   basla();
   // Sorun ararken (ve testlerde): oda, bağlantı durumları ve anlık ses düzeyleri.
   const olc = k => { const o = olcumler.get(k); return o ? Math.round(duzey(o) * 1000) / 1000 : null; };
-  window.zmSesli = { durum: () => ({ oda: st.oda, uyeler: st.uyeler.length, sessiz: st.sessiz, kapiAcik: st.kapi ? st.kapi.acik : null, ben: olc("ben"),
+  window.zmSesli = { ara: oda => ara(oda), durum: () => ({ oda: st.oda, uyeler: st.uyeler.length, sessiz: st.sessiz, kapiAcik: st.kapi ? st.kapi.acik : null, ben: olc("ben"),
     esler: [...st.esler].map(([p, e]) => ({ peer: p, durum: e.durum, duzey: olc(p), ses: !!(e.ses && e.ses.srcObject) })) }) };
 })();
