@@ -37,7 +37,7 @@ const DM_ODA = /^(u-[0-9a-f]{8,})_(u-[0-9a-f]{8,})$/, GRUP_ID = /^gr-[0-9a-f]{12
 const ARAMA = /^(dm|grup):/;
 const hata = (code, message) => Object.assign(new Error(message), { code });
 
-function kurSesli({ store, conns, kurallar, opts = {} }) {
+function kurSesli({ store, conns, kurallar, bildirim, opts = {} }) {
   const OPS = new Set(["sesBilgi", "sesRiza", "sesKatil", "sesAyril", "sesDurum", "sesSinyal", "sesIzle", "sesIce", "sesReddet"]);
   const odalar = new Map(); // oda -> Set<bağlantı>
   const izleyenler = new Map(); // oda -> Set<bağlantı> (odaya girmeden kimlerin konuştuğunu görenler)
@@ -128,6 +128,13 @@ function kurSesli({ store, conns, kurallar, opts = {} }) {
     cagrilar.set(oda, { kimden: c.uid, t: Date.now() });
     const alicilar = new Set(aranacaklar(oda, c.uid));
     for (const o of conns) if (o.uid && alicilar.has(o.uid) && !odadaMi(oda, o.uid)) { const oz = cagriOzet(oda, o.uid); if (oz) o.send({ ev: "sesCagri", ...oz }); }
+    // Telefon/tarayıcı bildirimi (server/bildirim.js; açık sayfası olana push gitmez, orada zil kartı çalar).
+    const bil = typeof bildirim === "function" ? bildirim() : bildirim;
+    if (bil && typeof bil.cagri === "function") {
+      const tur = oda.slice(0, oda.indexOf(":")), id = oda.slice(oda.indexOf(":") + 1);
+      const g = tur === "grup" ? store.get("_sys/grup/" + id) : null;
+      for (const u of alicilar) try { bil.cagri(u, { kimden: c.uid, tur, id: tur === "dm" ? c.uid : id, ad: g ? g.ad : undefined }); } catch (e) {}
+    }
   }
   function cagriBitir(oda) {
     const k = cagrilar.get(oda); if (!k) return;

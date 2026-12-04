@@ -212,3 +212,13 @@ test("sesli sohbet: grup odasına yalnızca üyeler girer, herkes gelen aramayı
     if (srv.sesli && srv.sesli.durum) assert.ok(srv.sesli.durum().every(x => !x.oda.includes(g.id)));
   } finally { await bitir(); }
 });
+
+test("sesli sohbet: gelen aramada bildirim modülüne (varsa) her alıcı için haber verilir", async () => {
+  const { kurSesli } = require("../server/sesli");
+  const veri = new Map([["_sys/ses-riza/u-aaaaaaaa", { surum: 1 }], ["_sys/grup/gr-000000000001", { ad: "Masa", uyeler: { "u-aaaaaaaa": 1, "u-bbbbbbbb": 1 } }]]);
+  const store = { get: k => veri.get(k), set: (k, v) => veri.set(k, v), delete: k => veri.delete(k) };
+  const giden = [];
+  const s = kurSesli({ store, conns: new Set(), kurallar: { engelVar: () => false }, bildirim: () => ({ cagri: (kime, b) => giden.push([kime, b]) }) });
+  s.op({ uid: "u-aaaaaaaa", peer: "p1", send() {} }, { op: "sesKatil", oda: "grup:gr-000000000001" });
+  assert.deepEqual(giden, [["u-bbbbbbbb", { kimden: "u-aaaaaaaa", tur: "grup", id: "gr-000000000001", ad: "Masa" }]]);
+});
