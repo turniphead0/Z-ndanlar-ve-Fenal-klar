@@ -44,14 +44,15 @@
 
   /* ---------------- Görünüm ---------------- */
   const CSS = `
-.zs-hap{position:fixed;left:16px;bottom:calc(16px + var(--zs-alt,0px));z-index:34;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line,#C8D0CB);background:var(--surface,#F7F9F6);color:var(--ink,#1B2226);
+.zs-hap{position:fixed;left:16px;bottom:calc(16px + max(var(--zs-alt,0px), env(safe-area-inset-bottom,0px)));z-index:34;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line,#C8D0CB);background:var(--surface,#F7F9F6);color:var(--ink,#1B2226);
   border-radius:999px;padding:8px 14px;font:600 14px/1.2 inherit;font-family:inherit;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.18)}
 .zs-hap:hover{border-color:var(--accent,#1F6F6B)}
 .zs-hap.icinde{background:var(--accent,#1F6F6B);color:var(--accent-ink,#fff);border-color:var(--accent,#1F6F6B)}
 .zs-hap .zs-say{background:var(--accent-soft,#D3E6E2);color:var(--ink,#1B2226);border-radius:999px;padding:1px 7px;font-size:12px}
 .zs-hap.icinde .zs-say{background:rgba(255,255,255,.25);color:inherit}
+.zs-hap[hidden],.zs-panel[hidden]{display:none!important}
 .zs-hap svg{flex:none}
-.zs-panel{position:fixed;left:16px;bottom:calc(64px + var(--zs-alt,0px));z-index:57;width:min(360px,calc(100vw - 32px));max-height:min(560px,calc(100vh - 90px));overflow:auto;background:var(--surface,#F7F9F6);color:var(--ink,#1B2226);
+.zs-panel{position:fixed;left:16px;bottom:calc(64px + max(var(--zs-alt,0px), env(safe-area-inset-bottom,0px)));z-index:57;width:min(360px,calc(100vw - 32px));max-height:min(560px,calc(100vh - 80px - max(var(--zs-alt,0px), env(safe-area-inset-bottom,0px)) - env(safe-area-inset-top,0px)));overflow:auto;background:var(--surface,#F7F9F6);color:var(--ink,#1B2226);
   border:1px solid var(--line,#C8D0CB);border-top:3px solid var(--accent,#1F6F6B);border-radius:10px;box-shadow:0 18px 44px rgba(0,0,0,.28);padding:12px 14px;font-size:14px;line-height:1.45}
 .zs-panel h3{margin:0 0 8px;font-size:16px;display:flex;align-items:center;gap:8px}
 .zs-panel h3 .zs-x{margin-left:auto;background:none;border:0;color:inherit;font-size:20px;line-height:1;cursor:pointer;padding:2px 6px}
@@ -84,7 +85,7 @@
 .zs-kontrol{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .zs-kontrol .zs-mik{flex:1}
 .zs-mik.acik{background:var(--good,#2E7D32)!important;border-color:var(--good,#2E7D32)!important;color:#fff!important}
-@media (max-width:600px){.zs-hap{left:10px;bottom:calc(10px + var(--zs-alt,env(safe-area-inset-bottom,0px)));padding:7px 12px}.zs-panel{left:8px;right:8px;width:auto;bottom:calc(58px + var(--zs-alt,env(safe-area-inset-bottom,0px)))}}
+@media (max-width:600px){.zs-hap{left:10px;bottom:calc(10px + max(var(--zs-alt,0px), env(safe-area-inset-bottom,0px)));padding:7px 12px}.zs-panel{left:8px;right:8px;width:auto;bottom:calc(58px + max(var(--zs-alt,0px), env(safe-area-inset-bottom,0px)))}}
 `;
   const IKON_MIK = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>`;
   const IKON_KAPALI = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 2l20 20M9 9v2a3 3 0 0 0 5.1 2.1M15 9.3V5a3 3 0 0 0-5.9-.7M19 10a7 7 0 0 1-1.1 3.8M5 10a7 7 0 0 0 10.6 6M12 17v5M8 22h8"/></svg>`;
@@ -453,7 +454,9 @@ ${farkli ? `<p class="zs-not">${esc(T("Bu sayfanın kendi sesli odası var."))} 
       if (!hap || hap.hidden) return;
       let h = 0;
       try {
-        for (const el of document.elementsFromPoint(4, innerHeight - 4)) {
+        // Oyun masasının telefondaki alt sekme şeridi (sayfa akışında; yüksekliğini app.html --zm-serit olarak yazar).
+        h = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--zm-serit")) || 0;
+        if (!h) for (const el of document.elementsFromPoint(4, innerHeight - 4)) {
           if (el === hap || el === panel || hap.contains(el) || panel.contains(el)) continue;
           for (let x = el; x && x !== document.body; x = x.parentElement) {
             const cs = getComputedStyle(x);
