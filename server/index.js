@@ -28,6 +28,7 @@ const { kurDiscord } = require("./discord");
 const { kurDiscordKomut } = require("./discord-komut");
 const { kurYazma } = require("./yazma");
 const { kurSesli } = require("./sesli");
+const { kurTakvim } = require("./takvim");
 
 const WEB = path.join(__dirname, "..", "web");
 const ASSET_TYPES = /^(image\/|audio\/|video\/|application\/pdf$)/;
@@ -64,7 +65,7 @@ function canAccess(uid, p) {
 // Masa oyunu belgeleri (boards/*), sohbet mesajları (chat/*, data/users/<kişi>/chat/*), forum (forum/*),
 // arkadaşlıklar ve özel mesajlar (data/users/<kişi>/{arkadas,konusma,dm}/*) yalnızca sunucu tarafından yazılır:
 // tahtada kurallara uygun hamleler, sohbette, forumda ve mesajlarda gönderen damgalı iletiler.
-const SUNUCU_YAZAR = new Set(["chat", "arkadas", "konusma", "dm", "grup", "kartmasa", "kagit", "bildirim", "engel"]);
+const SUNUCU_YAZAR = new Set(["chat", "arkadas", "konusma", "dm", "grup", "kartmasa", "kagit", "bildirim", "engel", "uygunluk", "etkinlik"]);
 // İstemci yalnızca masalara (games/…) ve kendi gizli alanına (data/users/<kendisi>/…) yazar; başka yollar
 // (boards, chat, forum, kartoyun, _sys ve uygulamanın kullanmadığı her şey) yalnızca sunucuya açık.
 // Masa üyeliği, boyut ve alan sınırları ayrıca server/yazma.js içinde denetlenir.
@@ -160,6 +161,8 @@ function createServer(opts = {}) {
   bildirim = kurBildirim({ store, conns, dosyalar, kurallar });
   // Profil sayfası: kişinin forumda yazdıkları (server/profil.js).
   const profil = kurProfil({ store, kurallar });
+  // Takvim: kampanya oturumları, uygun saatler, kişisel etkinlikler ve hatırlatmalar (server/takvim.js).
+  const takvim = kurTakvim({ store, bildirim, aralik: opts.takvimAralik != null ? opts.takvimAralik : 60000 });
   // Profil rozetleri ("İlk galibiyet", "10 oturum yönetti") ve genel arama (Ctrl+K).
   const rozetler = kurRozetler({ store, conns, dosyalar, forumu: profil.forumu, kurallar });
   const arama = kurArama({ store, conns, hesap, masaOzeti: dosyalar.masaOzeti, kurallar });
@@ -252,7 +255,7 @@ function createServer(opts = {}) {
   }
   const sunDosya = (req, res, f, type, cache) => sunKayit(req, res, dosyaKaydi(f), type, cache);
   // Sıra önemli: veri dosyaları önce, onları kullanan eklentiler sonra.
-  const EXT_SCRIPTS = ["doku", "veri-5e", "pencereler", "sihirbaz", "buyu", "gelisim", "gelisim-diger", "veri-pf2e", "pf2e", "pf2-sihirbaz", "motw", "hafif", "hafif2", "hazir-yaratik", "maceralar", "cozumleyici", "mobilya", "katlar", "isik", "saldiri", "tavan", "birinci-sahis", "uc-boyut", "tema", "oyunlar", "bildirim", "sohbet", "forum", "sosyal", "galeri", "botlar", "discord", "kurulum", "ogretici-veri", "ogretici", "mobil-mod", "sesli"];
+  const EXT_SCRIPTS = ["doku", "veri-5e", "pencereler", "sihirbaz", "buyu", "gelisim", "gelisim-diger", "veri-pf2e", "pf2e", "pf2-sihirbaz", "motw", "hafif", "hafif2", "hazir-yaratik", "maceralar", "cozumleyici", "mobilya", "katlar", "isik", "saldiri", "tavan", "birinci-sahis", "uc-boyut", "tema", "oyunlar", "bildirim", "sohbet", "forum", "sosyal", "galeri", "botlar", "discord", "kurulum", "ogretici-veri", "ogretici", "mobil-mod", "sesli", "takvim"];
   const EXT_TYPES = { ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml" };
   const MOBIL_TYPES = { ".webmanifest": "application/manifest+json; charset=utf-8", ".json": "application/manifest+json; charset=utf-8" };
   function send(res, code, body, type = "application/json; charset=utf-8", extra = {}) {
@@ -337,6 +340,13 @@ function createServer(opts = {}) {
       }
       if (hatalar.http(req, res, p, send)) return;
       // Profil sayfası: /profil (kendi profilin), /profil?kisi=<kimlik> ya da /profil?ad=<kullanıcı adı>
+      // Kampanya takvimi: /takvim?oyun=<oyun> (uygun saatler, ortak görünüm, oturumlar)
+      if (req.method === "GET" && (p === "/takvim" || p === "/takvim/")) return sunDosya(req, res, path.join(WEB, "takvim", "index.html"), "text/html; charset=utf-8");
+      if (req.method === "GET" && /^\/takvim\/[a-z0-9-]+\.(js|css)$/.test(p)) {
+        const f = path.join(WEB, p);
+        if (!fs.existsSync(f)) return send(res, 404, { code: "not_found" });
+        return sunDosya(req, res, f, EXT_TYPES[path.extname(f)]);
+      }
       if (req.method === "GET" && (p === "/profil" || p === "/profil/")) return sunDosya(req, res, path.join(WEB, "profil", "index.html"), "text/html; charset=utf-8");
       if (req.method === "GET" && /^\/profil\/[a-z0-9-]+\.(js|css)$/.test(p)) {
         const f = path.join(WEB, p);
@@ -549,6 +559,7 @@ function createServer(opts = {}) {
             if (yonetim.OPS.has(m.op)) return reply(yonetim.op(c, m)); // yönetim paneli (server/yonetim.js)
             if (hatalar.OPS.has(m.op)) return reply(hatalar.op(c, m)); // hata kaydı (server/hatalar.js)
             if (sesli.OPS.has(m.op)) return reply(sesli.op(c, m)); // sesli sohbet (server/sesli.js)
+            if (takvim.OPS.has(m.op)) return reply(takvim.op(c, m)); // takvim: oturumlar, uygun saatler, etkinlikler (server/takvim.js)
             if (discord.OPS.has(m.op)) return reply(await discord.op(c, m)); // Discord webhook (server/discord.js)
             return fail("unknown_op", "Bilinmeyen işlem: " + m.op);
         }
@@ -742,9 +753,9 @@ function createServer(opts = {}) {
   }
 
   return {
-    server, store, ownerKey, hatalar,
+    server, store, ownerKey, hatalar, takvim,
     listen(port = 7373, host = "0.0.0.0") { return new Promise((res, rej) => { server.once("error", rej); server.listen(port, host, () => res(server.address().port)); }); },
-    async close() { clearInterval(yoklama); discord.kapat(); hesap.kapat(); botlar.kapat(); bildirim.kapat(); hatalar.flush(); for (const c of conns) c.ws.terminate(); wss.close(); await new Promise(r => server.close(r)); store.flush(); },
+    async close() { clearInterval(yoklama); discord.kapat(); hesap.kapat(); botlar.kapat(); bildirim.kapat(); takvim.kapat(); hatalar.flush(); for (const c of conns) c.ws.terminate(); wss.close(); await new Promise(r => server.close(r)); store.flush(); },
   };
 }
 

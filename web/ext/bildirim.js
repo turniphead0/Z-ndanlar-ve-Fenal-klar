@@ -15,7 +15,7 @@
 
   const st = { liste: new Map(), yuklendi: false, acik: false, sekme: "liste", kisiler: null, secili: new Set(), hedef: "", yazi: "", ara: "", ayar: null, gonderiyor: false };
   const IKON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>`;
-  const TUR_IKON = { sira: "🎲", bitti: "🏁", otur: "🪑", davet: "📨", mesaj: "💬", "arkadas-istek": "🤝", "arkadas-kabul": "🤝", "katilma-istek": "🚪", "katilim-onay": "✅", katildi: "🚪" };
+  const TUR_IKON = { sira: "🎲", bitti: "🏁", otur: "🪑", davet: "📨", mesaj: "💬", "arkadas-istek": "🤝", "arkadas-kabul": "🤝", "katilma-istek": "🚪", "katilim-onay": "✅", katildi: "🚪", "oturum-planlandi": "📅", "oturum-degisti": "📅", "oturum-iptal": "📅", "oturum-hatirlat": "⏰", "etkinlik-hatirlat": "⏰" };
 
   /* ---------------- Görünüm ---------------- */
   const stil = document.createElement("style");
@@ -165,7 +165,8 @@
     } else if (h.tur === "kisi") {
       if (window.zmProfilAc) window.zmProfilAc(h.id); // ayrı profil sayfası (web/profil)
       else location.href = "/profil?kisi=" + encodeURIComponent(h.id);
-    }
+    } else if (h.tur === "takvim") location.href = "/takvim?oyun=" + encodeURIComponent(h.id); // kampanya takvimi (web/takvim)
+    else if (h.tur === "etkinlik") location.href = "/profil#takvim";
   }
   function ac(sekme) { st.acik = true; if (sekme) st.sekme = sekme; if (st.sekme === "gonder") st.kisiler = null; panoCiz(); yerlestir(); }
   function kapat() { st.acik = false; panoCiz(); yerlestir(); }

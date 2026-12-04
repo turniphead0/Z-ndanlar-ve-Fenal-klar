@@ -26,8 +26,11 @@ const TURLER = {
   mesaj: "Kişilerden notlar",
   arkadas: "Arkadaşlık istekleri",
   katilim: "FRP masası katılım istekleri ve onayları",
+  oturum: "FRP oturumları: planlandı, değişti, iptal, hatırlatma",
+  etkinlik: "Kendi takvim etkinliklerimin hatırlatmaları",
 };
-const TUR_GRUBU = { "arkadas-istek": "arkadas", "arkadas-kabul": "arkadas", "katilma-istek": "katilim", "katilim-onay": "katilim", "katildi": "katilim" };
+const TUR_GRUBU = { "arkadas-istek": "arkadas", "arkadas-kabul": "arkadas", "katilma-istek": "katilim", "katilim-onay": "katilim", "katildi": "katilim",
+  "oturum-planlandi": "oturum", "oturum-degisti": "oturum", "oturum-iptal": "oturum", "oturum-hatirlat": "oturum", "etkinlik-hatirlat": "etkinlik" };
 const metin = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").replace(/\r\n?/g, "\n").trim().slice(0, n);
 const insan = id => typeof id === "string" && !id.startsWith("bot-");
 
