@@ -49,6 +49,12 @@ ALAN="${ALAN#http://}"; ALAN="${ALAN#https://}"; ALAN="${ALAN%%/*}"; ALAN="${ALA
 if ! [[ "$ALAN" =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ && "$ALAN" == *.* ]]; then echo "Alan adı anlaşılamadı: $ALAN"; exit 1; fi
 echo "$ALAN" > "$AYAR"
 touch "$HOME/zm.env"
+# Ürün adı her yerde "Zar Masası": eski "Zındanlar ve Fenalıklar" masa adı (ZM_NAME) varsa kaldırılır,
+# sunucu varsayılan adı (Zar Masası) kullanır. Kendi seçtiğin başka bir ad olduğu gibi kalır.
+if grep -qiE '^ZM_NAME=.*(ndanlar|fenal)' "$HOME/zm.env"; then
+  sed -i -E '/^ZM_NAME=.*([Nn][Dd][Aa][Nn][Ll][Aa][Rr]|[Ff][Ee][Nn][Aa][Ll])/d' "$HOME/zm.env"
+  echo "Masa adı 'Zar Masası' yapıldı (eski ZM_NAME satırı ~/zm.env'den kaldırıldı)."
+fi
 
 # Sesli sohbet aktarıcısı (TURN): doğrudan bağlanamayan oyuncuların sesi bu sunucudan geçer. Şifresi bir kez
 # üretilip ~/zm.env'e yazılır; Zar Masası her katılımda bununla süreli kullanıcı adı/şifre verir.

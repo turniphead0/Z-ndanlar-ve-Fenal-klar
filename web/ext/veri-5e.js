@@ -1,4 +1,4 @@
-/* Masaüstü eklentileri: D&D 5e verisi (SRD 5.1, CC-BY-4.0). Irklar, sınıflar, geçmişler,
+/* Masaüstü eklentileri: 5e Fantastik verisi (SRD 5.1, CC-BY-4.0). Irklar, sınıflar, geçmişler,
    büyü yuvası tabloları, seviye özellikleri ve büyü listesi. Sihirbaz, büyü kitabı ve gelişim bunu kullanır. */
 (function () {
   "use strict";

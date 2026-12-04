@@ -1,7 +1,7 @@
 {
   "name": "Zar Masası",
   "short_name": "Zar Masası",
-  "description": "Forum, mesajlar, arkadaşlar, karakter kağıtları ve zar",
+  "description": "Zar Masası: Free Tabletop Platform. Forum, mesajlar, arkadaşlar, karakter kağıtları ve zar",
   "start_url": "/mobil",
   "scope": "/",
   "display": "standalone",

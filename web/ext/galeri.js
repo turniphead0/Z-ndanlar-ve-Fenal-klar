@@ -1,7 +1,7 @@
 /* Masaüstü eklentileri: hazır harita arka planları ve jeton resimleri (web/gorsel, tools/gorsel/uret.js üretir).
    Harita panelinde "Hazır arka plan", seçili jetonda "Hazır jeton" düğmesi ve haritalar başlığında
    "+ Hazır haritadan" düğmesi ekler. Seçici oyunun sistemine uygun olanları önce gösterir
-   (D&D, Pathfinder, Call of Cthulhu, Alien, Vaesen, Forbidden Lands, Monster of the Week). */
+   (5e Fantastik, ORC Fantastik, d100 Kozmik Korku, d6 Zar Havuzu, Canavar Avı ve diğerleri). */
 (function () {
   "use strict";
   if (!window.ZM_GORSEL || !window.ZM_GORSEL_SEC) return;

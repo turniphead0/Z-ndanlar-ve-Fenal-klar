@@ -211,7 +211,7 @@
         yeni: `<b>${kacir(maske)}</b> adresine bu e-postayla açılmış bir hesap varsa kod gönderildi. Kodu ve yeni şifreni yaz.`,
       }[mod];
       const dugme = { giris: "Giriş yap", kayit: eposta ? "Devam et" : "Hesabı oluştur", kod: "Doğrula ve hesabı aç", unuttum: "Kod gönder", yeni: "Şifreyi yenile" }[mod];
-      ov.innerHTML = `<form class="joincard" autocomplete="on"><h2 data-noi18n></h2>
+      ov.innerHTML = `<form class="joincard" autocomplete="on"><h2 data-noi18n></h2><p class="zm-slogan" data-noi18n style="margin:-8px 0 2px;font-size:12px;letter-spacing:.04em;opacity:.7">Free Tabletop Platform</p>
         ${sekme ? `<div class="zm-gsek" role="tablist"><button type="button" role="tab" data-gmod="giris" aria-selected="${mod === "giris"}">Giriş yap</button><button type="button" role="tab" data-gmod="kayit" aria-selected="${mod === "kayit"}">Hesap oluştur</button></div>` : `<h3 style="margin:0;font-size:17px">${mod === "kod" ? "E-postanı doğrula" : "Şifremi unuttum"}</h3>`}
         <p>${aciklama}</p>
         ${mod === "giris" || mod === "kayit" ? `<label><span class="lbl">${mod === "giris" && eposta ? "Kullanıcı adı ya da e-posta" : "Kullanıcı adı"}</span><input class="f" name="kullanici" maxlength="${mod === "giris" ? 254 : 20}" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>` : ""}

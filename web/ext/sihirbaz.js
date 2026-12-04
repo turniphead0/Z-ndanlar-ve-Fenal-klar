@@ -1,4 +1,4 @@
-/* Masaüstü eklentileri (2): D&D 5e karakter yaratma sihirbazı ve karakter kağıdı rehberi.
+/* Masaüstü eklentileri (2): 5e Fantastik karakter yaratma sihirbazı ve karakter kağıdı rehberi.
    Oyuncuyu adım adım yönlendirir, her adımda o bölümün oyunda ne işe yaradığını anlatır. */
 (function () {
   "use strict";
@@ -215,7 +215,7 @@
   function roll4d6() { const r = () => { const d = [1, 2, 3, 4].map(() => 1 + Math.floor(Math.random() * 6)).sort((a, b) => a - b); return d[1] + d[2] + d[3]; }; return Array.from({ length: 6 }, r).sort((a, b) => b - a); }
 
   document.addEventListener("click", e => {
-    // "+ Yeni karakter" D&D 5e masasında sihirbazı açar.
+    // "+ Yeni karakter" 5e Fantastik masasında sihirbazı açar.
     const nb = e.target.closest('[data-act="newchar"]');
     if (nb && !W && sysKey() === "dnd5e" && !S.ro) { e.stopImmediatePropagation(); open(); return; }
     const b = e.target.closest("[data-zw]"); if (!b || !W && b.dataset.zw !== "tour") return;

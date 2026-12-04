@@ -1,4 +1,4 @@
-/* Masaüstü eklentileri (4): D&D 5e karakter gelişimi.
+/* Masaüstü eklentileri (4): 5e Fantastik karakter gelişimi.
    Kağıda deneyim (XP) çubuğu ve "Seviye atla" düğmesi ekler. Seviye atlama sihirbazı can puanını,
    yetenek artışını, yeni özellikleri, alt sınıfı, büyü yuvalarını ve yeni büyüleri adım adım günceller. */
 (function () {
