@@ -4,7 +4,14 @@
 // Veri:
 //   data/users/<kişi>/bildirim/<id>   { id, t, tur, baslik, metin, hedef: { tur, id } | null, kimden, okundu }
 //                                     yalnızca sunucu yazar (index.js SUNUCU_YAZAR), kişi okur ve abone olur
-//   data/users/<kişi>/ayar/bildirim   { kapali: { <tur>: true } }  kişinin kendi tercihleri (kendisi yazar)
+//   data/users/<kişi>/ayar/bildirim   { kapali: { <tur>: true }, acik: { <tur>: true } }  kişinin kendi tercihleri
+//                                     (kendisi yazar; acik yalnızca VARSAYILAN_KAPALI türler için)
+//
+// Her bildirim, kişinin anlık bildirime izin verdiği cihazlarına da gider (server/anlik.js, Web Push).
+// Özel mesaj ve grup mesajları kutuya yazılmaz (kendi okunmamış sayaçları var), yalnızca anlık bildirim olur.
+//
+// Başka modüller için: gonder(kisi, { tur, baslik, metin, hedef, kimden }, id?) — tür kapalıysa ya da
+// engellenmişse null döner; açıksa kutuya yazar ve anlık bildirim gönderir.
 //
 // Aynı masa için "sıra sende" ve "oyun bitti" bildirimleri tek belgedir (sira-<masa>, bitti-<masa>): yenisi
 // eskisinin üstüne yazılır, böylece uzun bir oyunda kutu dolmaz.
@@ -26,20 +33,28 @@ const TURLER = {
   mesaj: "Kişilerden notlar",
   arkadas: "Arkadaşlık istekleri",
   katilim: "FRP masası katılım istekleri ve onayları",
+  oturum: "FRP oturumları: planlandı, değişti, iptal, hatırlatma",
+  etkinlik: "Kendi takvim etkinliklerimin hatırlatmaları",
+  dm: "Özel mesajlar ve grup sohbetleri",
 };
-const TUR_GRUBU = { "arkadas-istek": "arkadas", "arkadas-kabul": "arkadas", "katilma-istek": "katilim", "katilim-onay": "katilim", "katildi": "katilim" };
+const TUR_GRUBU = { "arkadas-istek": "arkadas", "arkadas-kabul": "arkadas", "katilma-istek": "katilim", "katilim-onay": "katilim", "katildi": "katilim",
+  "oturum-planlandi": "oturum", "oturum-degisti": "oturum", "oturum-iptal": "oturum", "oturum-hatirlat": "oturum", "etkinlik-hatirlat": "etkinlik" };
+// Kişi açmadıkça gelmeyen türler (ayar belgesinde acik: { <tur>: true }). Şimdilik yok: takvim etkinliklerinde
+// "isteğe bağlı" olan, her etkinlikteki hatırlatma seçimidir (varsayılan "yok"), tür değil.
+const VARSAYILAN_KAPALI = new Set();
 const metin = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").replace(/\r\n?/g, "\n").trim().slice(0, n);
 const insan = id => typeof id === "string" && !id.startsWith("bot-");
 
-function kurBildirim({ store, conns, dosyalar, kurallar = null }) {
+function kurBildirim({ store, conns, dosyalar, kurallar = null, anlik = null }) {
   const OPS = new Set(["bildirimOkundu", "bildirimSil", "bildirimGonder", "bildirimKisiler"]);
   const adOf = uid => { const u = store.get("_sys/users/" + uid); return (u && (u.username || u.name)) || "Biri"; };
   const col = uid => `data/users/${uid}/bildirim`;
 
   function kapaliMi(uid, tur) {
-    const a = store.get(`data/users/${uid}/ayar/bildirim`);
-    const k = a && a.kapali; if (!k || typeof k !== "object") return false;
-    return !!k[TUR_GRUBU[tur] || tur];
+    const a = store.get(`data/users/${uid}/ayar/bildirim`) || {}, g = TUR_GRUBU[tur] || tur;
+    if (VARSAYILAN_KAPALI.has(g)) return !(a.acik && typeof a.acik === "object" && a.acik[g]);
+    const k = a.kapali; if (!k || typeof k !== "object") return false;
+    return !!k[g];
   }
   // Bildirim yaz. id verilirse aynı belgenin üstüne yazar (tekrar eden durumlar için).
   function gonder(uid, b, id) {
@@ -54,6 +69,7 @@ function kurBildirim({ store, conns, dosyalar, kurallar = null }) {
       const all = store.list(col(uid)).sort((x, y) => (x.data.t || 0) - (y.data.t || 0));
       for (const d of all.slice(0, all.length - SAKLA)) store.delete(d.path);
     }
+    if (anlik) anlik.kisiye(uid, { ...doc, etiket: id });
     return doc;
   }
   const sil = (uid, id) => store.delete(col(uid) + "/" + id);
@@ -125,8 +141,39 @@ function kurBildirim({ store, conns, dosyalar, kurallar = null }) {
     }
   }
 
+  /* ---------------- Özel mesaj ve grup mesajı: yalnızca anlık bildirim ---------------- */
+  // server/hesap.js her yeni mesajda alıcının data/users/<kişi>/konusma/<kişi|grup> belgesini günceller
+  // (okunmamış sayısı artar). Sayı artınca alıcının cihazlarına bildirim gider.
+  const okunmamislar = new Map();
+  function konusmaDegisti(type, p, uid, kid, k) {
+    if (type === "removed" || !k) { okunmamislar.delete(p); return; }
+    const n = k.okunmamis || 0, once = okunmamislar.has(p) ? okunmamislar.get(p) : n - 1;
+    okunmamislar.set(p, n);
+    if (!anlik || k.benden || n <= once || Date.now() - (k.t || 0) > 10000) return;
+    if (!insan(uid) || kapaliMi(uid, "dm")) return;
+    const grup = !!k.grup, son = String(k.son || "");
+    anlik.kisiye(uid, {
+      tur: "dm", baslik: grup ? String(k.ad || "Grup") : adOf(kid), metin: n > 1 ? `${son}  (+${n - 1})` : son,
+      hedef: { tur: grup ? "grup" : "dm", id: kid }, etiket: "dm-" + kid,
+    });
+  }
+
+  // Gelen sesli arama (özel mesaj ya da grup): server/sesli.js çağırır. "dm" türüyle aynı ayara bağlıdır.
+  // cagri(kime, { kimden, tur: "dm" | "grup", id: <kişi ya da grup kimliği>, ad: <grup adı> })
+  function cagri(uid, { kimden, tur, id, ad } = {}) {
+    if (!anlik || !insan(uid) || !KISI_ID.test(uid) || uid === kimden || kapaliMi(uid, "dm")) return 0;
+    if (kimden && kurallar && kurallar.engelVar(uid, kimden)) return 0;
+    const grup = tur === "grup", kid = String(id || kimden || "");
+    return anlik.kisiye(uid, {
+      tur: "dm", baslik: grup ? `${ad || "Grup"}: sesli sohbet` : `${adOf(kimden)} seni arıyor`,
+      metin: grup ? `${adOf(kimden)} sesli sohbet başlattı. Katılmak için dokun.` : "Sesli arama. Açmak için dokun.",
+      hedef: { tur: grup ? "grup" : "dm", id: kid }, etiket: "cagri-" + kid,
+    });
+  }
+
   store.listeners.add((type, p, data) => {
     const s = p.split("/");
+    if (s.length === 5 && s[0] === "data" && s[3] === "konusma") return konusmaDegisti(type, p, s[2], s[4], data);
     if (s.length !== 2 || !data) return;
     if (s[0] === "boards") masaDegisti(type, s[1], data);
     else if (s[0] === "games") frpDegisti(type, s[1], data);
@@ -172,7 +219,7 @@ function kurBildirim({ store, conns, dosyalar, kurallar = null }) {
         return {
           kisiler: [...k.entries()].map(([id, x]) => ({ id, ad: adOf(id), neden: x.neden })).sort((a, b) => a.ad.localeCompare(b.ad, "tr")),
           oyunlar: [...frp.map(g => ({ tur: "oyun", id: g.id, ad: g.ad, alt: g.sistemAd })), ...masa.filter(b => b.durum !== "bitti").map(b => ({ tur: "tahta", id: b.id, ad: b.ad || b.oyunAd, alt: b.ad ? b.oyunAd : (b.tur === "kart" ? "Kart masası" : "Tahta") }))],
-          turler: TURLER,
+          turler: TURLER, varsayilanKapali: [...VARSAYILAN_KAPALI],
         };
       }
       case "bildirimGonder": {
@@ -212,7 +259,7 @@ function kurBildirim({ store, conns, dosyalar, kurallar = null }) {
   }
   const supurge = setInterval(() => { const now = Date.now(); for (const [k, a] of hizlar) if (!a.some(t => now - t < 60000)) hizlar.delete(k); }, 300000); supurge.unref();
 
-  return { OPS, op, gonder, arkadas, TURLER, kapat: () => clearInterval(supurge) };
+  return { OPS, op, gonder, arkadas, cagri, TURLER, kapat: () => clearInterval(supurge) };
 }
 
-module.exports = { kurBildirim, TURLER };
+module.exports = { kurBildirim, TURLER, VARSAYILAN_KAPALI };

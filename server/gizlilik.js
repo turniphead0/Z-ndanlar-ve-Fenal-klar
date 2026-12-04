@@ -323,6 +323,7 @@ function kurGizlilik({ store, conns, roller, hesap, kurallar, dosyalar, bildirim
     if (u.username) store.delete("_sys/hesap/" + anahtar(u.username));
     for (const d of store.list("_sys/eposta")) if (d.data && d.data.uid === uid) store.delete(d.path);
     for (const d of store.list("_sys/oturum")) if (d.data && d.data.uid === uid) store.delete(d.path);
+    for (const d of store.list("_sys/anlik")) if (d.data && d.data.uid === uid) store.delete(d.path); // anlık bildirim cihazları
     store.delete("_sys/rol/" + uid); store.delete("_sys/kota/" + uid); store.delete("_sys/ses-riza/" + uid);
     for (const d of store.list("_sys/sikayet")) if (d.data && d.data.kimden === uid) store.set(d.path, { ...d.data, kimden: null, kanit: null });
     // 8) Kimlik: kişisel veri içermeyen boş bir kayıt kalır (eski sohbetlerde ad "Silinmiş hesap" görünür).
