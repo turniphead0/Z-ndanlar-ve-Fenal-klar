@@ -239,6 +239,8 @@ input[type=color].f{padding:1px;height:32px}
   .maplay{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:720px){
+  /* Alttaki sekme şeridi sistem gezinme çubuğunun altına kadar uzar ve boşluğu kendisi bırakır; sayfanın alt boşluğu iki kez sayılmasın. */
+  :root:has(.app > .rail){padding-bottom:0}
   .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
   /* Telefonda alttaki şerit sığmazsa sayfa yana taşmasın: şerit kendi içinde kayar. */
   .rail{grid-row:2;flex-direction:row;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;min-width:0;border-right:0;border-top:1px solid var(--line);padding-block:4px calc(4px + env(safe-area-inset-bottom,0px));padding-left:max(8px, env(safe-area-inset-left,0px));padding-right:max(8px, env(safe-area-inset-right,0px))}
@@ -249,7 +251,8 @@ input[type=color].f{padding:1px;height:32px}
   .cols{grid-template-columns:minmax(0,1fr)}
   .notes{grid-template-columns:minmax(0,1fr)}
   .nlist{max-height:220px}
-  .trayfab{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+  /* Zar tepsisi düğmesi alttaki sekme şeridinin üstünde dursun; --zm-serit şeridin ekranın altından yüksekliği (aşağıdaki betik ölçer). */
+  .trayfab{bottom:calc(var(--zm-serit, calc(76px + env(safe-area-inset-bottom,0px))) + 10px)}
   .atk{grid-template-columns:minmax(0,1fr) 56px auto}
   .atk .dmgf{grid-column:1 / 3}
   .coins{grid-template-columns:repeat(3,1fr)}
@@ -2652,4 +2655,21 @@ init();
 
 </script>
 
+<script>
+/* Telefonda masanın alt sekme şeridi ekranın altından ne kadar yer kaplıyor: yüzen düğmeler (Zar tepsisi, Sohbet, Sesli sohbet)
+   şeridin üstünde dursun diye --zm-serit olarak yazılır. Şerit altta değilse (geniş ekran) değişken kaldırılır. */
+(function(){
+  let son = null;
+  const olc = () => {
+    const r = document.querySelector(".app > .rail");
+    let h = 0;
+    if (r && r.offsetParent) { const b = r.getBoundingClientRect(); if (b.height && b.top > innerHeight / 2) h = Math.ceil(innerHeight - b.top); }
+    if (h === son) return; son = h;
+    if (h) document.documentElement.style.setProperty("--zm-serit", h + "px"); else document.documentElement.style.removeProperty("--zm-serit");
+  };
+  addEventListener("resize", olc); addEventListener("orientationchange", olc);
+  if (window.visualViewport) visualViewport.addEventListener("resize", olc);
+  setInterval(olc, 700); olc();
+})();
+</script>
 </body></html>

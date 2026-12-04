@@ -409,7 +409,7 @@
 .zc-ic{min-width:34px;justify-content:center}
 .zc-ic[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
 @media (max-width:1000px){ #zmChat{--zc-right:calc(16px + env(safe-area-inset-right,0px));--zc-bottom:calc(70px + env(safe-area-inset-bottom,0px))} }
-@media (max-width:720px){ #zmChat{--zc-right:8px;--zc-bottom:calc(132px + env(safe-area-inset-bottom,0px))} .zc-panel{left:8px;width:auto;height:min(70vh,calc(100vh - 160px))} }
+@media (max-width:720px){ #zmChat{--zc-right:8px;--zc-bottom:calc(var(--zm-serit, calc(76px + env(safe-area-inset-bottom,0px))) + 62px)} .zc-panel{left:8px;width:auto;height:min(70vh,calc(100vh - var(--zc-bottom) - 16px - env(safe-area-inset-top,0px)))} }
 
 /* ---------- Ana ekran: arama, süzgeçler ve forum ---------- */
 .zf-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}
