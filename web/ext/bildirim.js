@@ -2,7 +2,14 @@
    Üç sayfada da aynı dosya çalışır: ana uygulama (oyun listesi başlığı ve oyunun sol rayı), masa oyunları
    (/oyunlar) ve mobil uygulama (/mobil). Sayfada [data-zm-bildirim-yer] olan her yere bir zil konur.
    Bildirimler data/users/<ben>/bildirim altındadır; yalnızca sunucu yazar (server/bildirim.js), burada
-   canlı izlenir. Tarayıcı izin verirse sekme arka plandayken masaüstü bildirimi de gösterilir. */
+   canlı izlenir.
+
+   Cihaz bildirimleri (kişi izin verirse):
+   - Tarayıcı ve ana ekrana eklenen uygulama (PWA, iPhone'da iOS 16.4+): Web Push. Site kapalıyken de gelir;
+     service worker (web/pwa/sw.js) gösterir, sunucu server/anlik.js ile gönderir.
+   - Masaüstü uygulaması (Electron): uygulama açıkken (arka planda) işletim sisteminin bildirimi.
+   - Android uygulaması: uygulama açıkken ya da arka plandayken telefonun bildirimi (Capacitor LocalNotifications).
+   Özel mesaj ve grup mesajları kutuya yazılmaz; onlar yalnızca cihaz bildirimi olur. */
 (function () {
   "use strict";
   if (window.ZM_BILDIRIM) return;
@@ -51,7 +58,10 @@
   .zb-ayar label{display:flex;gap:8px;align-items:center;padding:4px 0}
   .zb-not{font-size:12px;color:var(--muted,#666);margin:0}
   .zb-tost{position:fixed;z-index:9001;top:14px;right:14px;max-width:min(360px,calc(100vw - 28px));background:var(--surface,#fff);color:var(--ink,#222);border:1px solid var(--accent,#2f8f86);border-left-width:5px;border-radius:10px;padding:10px 12px;box-shadow:0 12px 32px rgba(0,0,0,.25);cursor:pointer;font:14px/1.35 var(--f-body,system-ui)}
-  .zb-tost b{display:block}`;
+  .zb-tost b{display:block}
+  .zb-soru{position:fixed;z-index:9001;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom, 0px) + var(--zm-serit, 0px));width:min(440px,calc(100vw - 24px));box-sizing:border-box;display:flex;gap:10px;align-items:flex-start;background:var(--surface,#fff);color:var(--ink,#222);border:1px solid var(--accent,#2f8f86);border-radius:14px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.28);font:14px/1.4 var(--f-body,system-ui)}
+  .zb-soru .zb-i{font-size:22px}
+  .zb-soru p{margin:4px 0 8px;color:var(--muted,#666);font-size:13px}`;
   document.head.appendChild(stil);
 
   const okunmamis = () => [...st.liste.values()].filter(n => !n.okundu).length;
@@ -133,12 +143,11 @@
 
   function ayarHtml() {
     if (!st.ayar) { ayarYukle(); return `<p class="zb-bos">Yükleniyor…</p>`; }
-    const turler = (st.kisiler && st.kisiler.turler) || st.turler || {};
-    const masaustu = "Notification" in window;
-    return `<div class="zb-form zb-ayar"><p class="zb-not">Hangi bildirimleri almak istiyorsun?</p>
-      ${Object.entries(turler).map(([k, ad]) => `<label><input type="checkbox" data-zb-tur="${esc(k)}"${st.ayar.kapali[k] ? "" : " checked"}> ${esc(ad)}</label>`).join("")}
-      ${masaustu ? `<p class="zb-not" style="margin-top:8px">Bu cihazda</p><label><input type="checkbox" data-zb-masaustu${LS.get("zm-bildirim-masaustu") === "1" && Notification.permission === "granted" ? " checked" : ""}> Sekme arka plandayken masaüstü bildirimi göster</label>
-        ${Notification.permission === "denied" ? `<p class="zb-not">Tarayıcı bu site için bildirimleri engellemiş; adres çubuğundaki site ayarlarından açabilirsin.</p>` : ""}` : ""}</div>`;
+    const turler = (st.kisiler && st.kisiler.turler) || st.turler || {}, vk = new Set((st.kisiler && st.kisiler.varsayilanKapali) || []);
+    const acikMi = k => vk.has(k) ? !!st.ayar.acik[k] : !st.ayar.kapali[k];
+    return `<div class="zb-form zb-ayar"><p class="zb-not">Hangi bildirimleri almak istiyorsun? (bütün cihazların için)</p>
+      ${Object.entries(turler).map(([k, ad]) => `<label><input type="checkbox" data-zb-tur="${esc(k)}"${vk.has(k) ? " data-zb-vk" : ""}${acikMi(k) ? " checked" : ""}> ${esc(ad)}</label>`).join("")}
+      ${cihazHtml()}</div>`;
   }
 
   async function kisileriYukle() {
@@ -149,10 +158,163 @@
   async function ayarYukle() {
     if (ayarYukle.bekliyor) return; ayarYukle.bekliyor = true;
     if (!st.turler) { try { st.kisiler = await Z.call("bildirimKisiler", {}); st.turler = st.kisiler.turler; } catch (e) {} }
-    try { const s = await Z.db().doc(`data/users/${Z.me().id}/ayar/bildirim`).get(); const d = s.exists ? s.data() : {}; st.ayar = { kapali: (d && d.kapali) || {} }; }
-    catch (e) { st.ayar = { kapali: {} }; }
+    try { const s = await Z.db().doc(`data/users/${Z.me().id}/ayar/bildirim`).get(); const d = s.exists ? s.data() : {}; st.ayar = { kapali: (d && d.kapali) || {}, acik: (d && d.acik) || {} }; }
+    catch (e) { st.ayar = { kapali: {}, acik: {} }; }
+    cihazDurum.izin = await izinDurumu();
     ayarYukle.bekliyor = false; panoCiz();
   }
+
+  /* ---------------- Cihaz bildirimleri ---------------- */
+  // Android uygulaması (Capacitor kabuğu) sunucunun sayfasını açar; Capacitor'ın kendi JS köprüsü yalnızca
+  // uygulamanın içindeki sayfaya eklenir, buraya eklenmez. Ama yerel köprü (window.androidBridge) bu sayfaya da
+  // açıktır: LocalNotifications eklentisini Capacitor'ın kendi ileti biçimiyle doğrudan çağırırız
+  // ({ callbackId, pluginId, methodName, options } -> { callbackId, success, data | error, save }).
+  // Eski APK'larda eklenti yoktur: çağrı hata döner, ayarlar "yeni sürümü yükle" der.
+  function androidKopru() {
+    const C = window.Capacitor;
+    if (C && C.Plugins && C.Plugins.LocalNotifications) return C.Plugins.LocalNotifications;
+    const br = window.androidBridge; if (!br || typeof br.postMessage !== "function") return null;
+    const bekleyen = new Map(); let no = Math.floor(Math.random() * 1e8);
+    const sonuc = r => {
+      const w = r && bekleyen.get(String(r.callbackId)); if (!w) return;
+      if (w.fn) { if (r.success) { try { w.fn(r.data); } catch (e) {} } }
+      else { bekleyen.delete(String(r.callbackId)); r.success ? w.res(r.data || {}) : w.rej(Object.assign(new Error((r.error && r.error.message) || "Android hatası"), r.error || {})); }
+      if (r.save === false) bekleyen.delete(String(r.callbackId));
+    };
+    try { br.onmessage = e => { try { sonuc(JSON.parse(e.data)); } catch (x) {} }; } catch (e) {}
+    window.Capacitor = window.Capacitor || {};
+    if (!window.Capacitor.fromNative) window.Capacitor.fromNative = sonuc; // eski köprü yolu (evaluateJavascript)
+    const gonder = (methodName, options, kayit) => { const callbackId = String(++no); bekleyen.set(callbackId, kayit); br.postMessage(JSON.stringify({ callbackId, pluginId: "LocalNotifications", methodName, options: options || {} })); };
+    const cagir = (m, o) => new Promise((res, rej) => { gonder(m, o, { res, rej }); setTimeout(() => rej(new Error("Android uygulaması yanıt vermedi")), 8000); });
+    return {
+      checkPermissions: () => cagir("checkPermissions"), requestPermissions: () => cagir("requestPermissions"),
+      schedule: o => cagir("schedule", o),
+      addListener: (eventName, fn) => { gonder("addListener", { eventName }, { fn }); return { remove() {} }; },
+    };
+  }
+  const UA = navigator.userAgent || "";
+  const CIHAZ = (() => {
+    const electron = /Electron/.test(UA), apk = /ZarMasasiApp/.test(UA);
+    const ios = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+    const ekli = (() => { try { return navigator.standalone === true || matchMedia("(display-mode: standalone)").matches; } catch (e) { return false; } })();
+    const push = !electron && !apk && window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+    const kopru = apk ? androidKopru() : null;
+    const yerelPlugin = () => kopru;
+    return { electron, apk, ios, ekli, push, yerelPlugin, ad: apk ? "Android uygulaması" : electron ? "Masaüstü uygulaması" : ios ? (ekli ? "iPhone (ana ekran)" : "iPhone Safari") : /Android/.test(UA) ? (ekli ? "Android (ana ekran)" : "Android tarayıcı") : "Tarayıcı" };
+  })();
+  const anlikLS = () => "zm-anlik-" + ((Z.me() || {}).id || "");
+  const cihazDurum = { abone: false, izin: "default", hata: "", sinaniyor: false };
+  const b64uDiz = s => { const p = "=".repeat((4 - (s.length % 4)) % 4), b = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+
+  async function izinDurumu() {
+    if (CIHAZ.apk) { const L = CIHAZ.yerelPlugin(); if (!L) return "yok"; try { const r = await L.checkPermissions(); return r.display === "granted" ? "granted" : r.display === "denied" ? "denied" : "default"; } catch (e) { return "yok"; } }
+    return "Notification" in window ? Notification.permission : "yok";
+  }
+  async function izinIste() {
+    if (CIHAZ.apk) { const L = CIHAZ.yerelPlugin(); if (!L) return "yok"; try { const r = await L.requestPermissions(); return r.display === "granted" ? "granted" : "denied"; } catch (e) { return "denied"; } }
+    if (!("Notification" in window)) return "yok";
+    if (Notification.permission !== "default") return Notification.permission;
+    try { return await Notification.requestPermission(); } catch (e) { return "denied"; }
+  }
+  async function swKayit() {
+    let r = await navigator.serviceWorker.getRegistration("/");
+    if (!r) r = await navigator.serviceWorker.register("/sw.js");
+    return navigator.serviceWorker.ready.then(x => x || r);
+  }
+  // Bu cihazı sunucuya bildir (Web Push aboneliği). sessiz: izin istemeden yalnızca mevcut aboneliği tazele.
+  async function pushAbone(sessiz) {
+    const reg = await swKayit();
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      if (sessiz && Notification.permission !== "granted") return false;
+      const { anahtar } = await Z.call("anlikAnahtar", {});
+      if (!anahtar) throw new Error("Sunucuda anlık bildirim kapalı");
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uDiz(anahtar) });
+    }
+    const j = sub.toJSON();
+    await Z.call("anlikAbone", { abonelik: { endpoint: j.endpoint, keys: j.keys }, cihaz: CIHAZ.ad });
+    return true;
+  }
+  // Bildirimleri aç (bir dokunuşla çağrılmalı: tarayıcılar izni ancak kullanıcı bir şeye basınca sorar).
+  async function cihazAc() {
+    cihazDurum.hata = "";
+    const izin = await izinIste(); cihazDurum.izin = izin;
+    if (izin !== "granted") { LS.set(anlikLS(), "0"); cihazDurum.hata = izin === "denied" ? "engelli" : ""; return false; }
+    if (CIHAZ.push) { try { await pushAbone(false); } catch (e) { cihazDurum.hata = e.message || String(e); LS.set(anlikLS(), "0"); return false; } }
+    LS.set(anlikLS(), "1"); cihazDurum.abone = true;
+    return true;
+  }
+  async function cihazKapat() {
+    LS.set(anlikLS(), "0"); cihazDurum.abone = false;
+    if (CIHAZ.push) { try { const reg = await navigator.serviceWorker.getRegistration("/"); const sub = reg && await reg.pushManager.getSubscription(); if (sub) { await Z.call("anlikBirak", { endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); } } catch (e) {} }
+  }
+  // Açılışta: izin verilmiş ve bu hesap için açılmışsa aboneliği sunucuyla eşitle (anahtar değişmiş olabilir).
+  async function cihazEsitle() {
+    cihazDurum.izin = await izinDurumu();
+    if (LS.get(anlikLS()) !== "1" || cihazDurum.izin !== "granted") { cihazDurum.abone = false; return; }
+    if (CIHAZ.push) { try { cihazDurum.abone = await pushAbone(true); } catch (e) { cihazDurum.abone = false; } }
+    else cihazDurum.abone = true;
+  }
+  // Sayfa açıkken (Electron, Android uygulaması, Web Push'u olmayan tarayıcı) bildirimi burada göster.
+  // Web Push'lu cihazda göstermeyiz: sayfa arka plandayken sunucu zaten push gönderir, iki kez çıkmasın.
+  let yerelNo = 1;
+  function yerel(baslik, metin, etiket, url, tikla) {
+    if (!cihazDurum.abone || CIHAZ.push) return;
+    if (!document.hidden && document.hasFocus()) return;
+    const L = CIHAZ.apk && CIHAZ.yerelPlugin();
+    if (L) { L.schedule({ notifications: [{ id: (Date.now() % 2000000000) + (yerelNo++), title: baslik, body: metin || "", extra: { url } }] }).catch(() => {}); return; }
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    try { const x = new Notification(baslik, { body: metin || "", tag: etiket, icon: "/mobil/ikon-192.png" }); x.onclick = () => { window.focus(); x.close(); tikla ? tikla() : (location.href = url); }; } catch (e) {}
+  }
+  // Görünürlük: sayfa önündeyken sunucu telefona ayrıca bildirim göndermez.
+  let sonGorunur = null;
+  function gorunurBildir(zorla) {
+    const g = !document.hidden;
+    if (!zorla && g === sonGorunur) return;
+    sonGorunur = g; Z.call("anlikDurum", { gorunur: g }).catch(() => {});
+  }
+
+  function cihazHtml() {
+    const d = cihazDurum, ac = d.abone && d.izin === "granted";
+    let ic = "";
+    if (CIHAZ.ios && !CIHAZ.ekli) {
+      ic = `<p class="zb-not">iPhone'da bildirim almak için önce Zar Masası'nı ana ekrana ekle (Safari > Paylaş > Ana Ekrana Ekle), sonra simgesinden açıp buradan izin ver. iOS 16.4 ya da daha yenisi gerekir.</p><a class="btn sm" href="/mobil#ekle">Nasıl eklenir?</a>`;
+    } else if (CIHAZ.apk && (!CIHAZ.yerelPlugin() || d.izin === "yok")) {
+      ic = `<p class="zb-not">Bildirimler için Android uygulamasının yeni sürümünü yükle (Ayarlar > Uygulama > Sürümler sayfası). Ya da Chrome'da siteyi açıp ana ekrana ekle: o zaman uygulama kapalıyken de bildirim gelir.</p>`;
+    } else if (!CIHAZ.push && !CIHAZ.electron && !CIHAZ.apk && !("Notification" in window)) {
+      ic = `<p class="zb-not">Bu tarayıcı bildirim desteklemiyor.</p>`;
+    } else {
+      const ne = CIHAZ.push ? "Bu cihaza bildirim gönder (site kapalıyken de gelir)" : CIHAZ.apk ? "Telefon bildirimi göster (uygulama açıkken ya da arka plandayken)" : CIHAZ.electron ? "Masaüstü bildirimi göster (uygulama açıkken)" : "Sekme arka plandayken masaüstü bildirimi göster";
+      ic = `<label><input type="checkbox" data-zb-cihaz${ac ? " checked" : ""}> ${ne}</label>`;
+      if (d.izin === "denied" || d.hata === "engelli") ic += `<p class="zb-not">${CIHAZ.apk ? "Telefon ayarlarında Zar Masası için bildirimlere izin ver." : "Tarayıcı bu site için bildirimleri engellemiş; adres çubuğundaki kilit simgesinden (site ayarları) açabilirsin."}</p>`;
+      else if (d.hata) ic += `<p class="zb-not">Açılamadı: ${esc(d.hata)}</p>`;
+      if (ac && CIHAZ.push) ic += `<button type="button" class="btn sm" data-zb-dene${d.sinaniyor ? " disabled" : ""}>Deneme bildirimi gönder</button>`;
+    }
+    return `<p class="zb-not" style="margin-top:8px"><b>Bu cihaz</b> · ${esc(CIHAZ.ad)}</p>${ic}`;
+  }
+
+  // İlk kez: kısa bir kart izin ister (tarayıcının kendi sorusu ancak "Aç"a basınca çıkar).
+  let soruEl = null;
+  async function izinSor() {
+    if (GOMULU || soruEl) return;
+    const me = Z.me(); if (!me || !me.id || !(Z.hesapli && Z.hesapli())) return;
+    if (LS.get(anlikLS()) === "1" || LS.get(anlikLS()) === "0") return; // zaten karar verilmiş
+    const ert = +(LS.get("zm-anlik-sorma") || 0); if (Date.now() < ert) return;
+    if (CIHAZ.ios && !CIHAZ.ekli) return; // iPhone Safari sekmesinde izin istenemez (önce ana ekrana eklenmeli)
+    if (CIHAZ.apk && !CIHAZ.yerelPlugin()) return;
+    if (!CIHAZ.push && !CIHAZ.electron && !CIHAZ.apk) return;
+    const izin = await izinDurumu();
+    if (izin === "denied" || izin === "yok") return;
+    if (izin === "granted") { if (await cihazAc()) return; }
+    if (SAYFA === "uygulama") { try { if (typeof G !== "undefined" && G && G.id) return; } catch (e) {} } // oyunun ortasında sorma
+    soruEl = document.createElement("div"); soruEl.className = "zb-soru";
+    const alt = document.querySelector("nav.alt"); // mobildeki alt sekme çubuğunun üstünde dursun
+    if (alt && alt.offsetHeight) soruEl.style.bottom = (alt.offsetHeight + 12) + "px"; soruEl.setAttribute("role", "dialog"); soruEl.setAttribute("aria-label", "Bildirimler");
+    soruEl.innerHTML = `<span class="zb-i" aria-hidden="true">🔔</span><div><b>Bildirimleri açalım mı?</b><p>Yeni mesajlar, FRP oturumları, sıra sende ve takvim hatırlatmaları ${CIHAZ.push ? "site kapalıyken de" : "uygulama arka plandayken"} bu cihaza gelsin. Hangi türlerin geleceğini Bildirimler > Ayarlar'dan seçebilirsin.</p>
+      <div class="zb-alt"><button type="button" class="btn pri sm" data-zb-soru-ac>Bildirimleri aç</button><button type="button" class="btn sm" data-zb-soru-sonra>Şimdi değil</button></div></div>`;
+    document.body.appendChild(soruEl);
+  }
+  function soruKapat() { if (soruEl) { soruEl.remove(); soruEl = null; } }
 
   /* ---------------- Gezinme ---------------- */
   function git(h) {
@@ -166,6 +328,12 @@
       if (window.zmProfilAc) window.zmProfilAc(h.id); // ayrı profil sayfası (web/profil)
       else location.href = "/profil?kisi=" + encodeURIComponent(h.id);
     }
+  }
+  // server/anlik.js adres() ile aynı (Android uygulamasında bildirime dokununca gidilecek yer).
+  function hedefAdres(h) {
+    if (!h) return "/mobil";
+    const id = encodeURIComponent(h.id || "");
+    return { tahta: "/oyunlar#" + id, oyun: "/#" + id, kisi: "/profil?kisi=" + id, dm: "/mobil#mesaj/" + id, grup: "/mobil#grup/" + id, takvim: "/takvim?oyun=" + id, etkinlik: "/profil#takvim" }[h.tur] || "/mobil";
   }
   function ac(sekme) { st.acik = true; if (sekme) st.sekme = sekme; if (st.sekme === "gonder") st.kisiler = null; panoCiz(); yerlestir(); }
   function kapat() { st.acik = false; panoCiz(); yerlestir(); }
@@ -189,15 +357,21 @@
     if (n.okundu) return;
     if (burada(n)) { if (n.tur === "sira") okundu(n.id); return; }
     if (!document.hidden) tost(n);
-    if (LS.get("zm-bildirim-masaustu") === "1" && "Notification" in window && Notification.permission === "granted" && (document.hidden || !document.hasFocus())) {
-      try { const x = new Notification(n.baslik, { body: n.metin || "", tag: n.id, icon: "/mobil/ikon-192.png" }); x.onclick = () => { window.focus(); okundu(n.id); git(n.hedef); x.close(); }; } catch (e) {}
-    }
+    yerel(n.baslik, n.metin, n.id, hedefAdres(n.hedef), () => { okundu(n.id); git(n.hedef); });
   }
   const okundu = id => Z.call("bildirimOkundu", id ? { bildirim: id } : {}).catch(() => {});
 
   /* ---------------- Olaylar ---------------- */
   document.addEventListener("click", async e => {
     if (e.target.closest("[data-zb-ac]")) { e.preventDefault(); st.acik ? kapat() : ac(); return; }
+    if (e.target.closest("[data-zb-soru-ac]")) { const ok = await cihazAc(); soruKapat(); tost({ baslik: ok ? "Bildirimler açık" : "Bildirimler açılamadı", metin: ok ? "Türleri Bildirimler > Ayarlar'dan seçebilirsin." : cihazDurum.hata === "engelli" ? "İzin verilmedi. Sonra Bildirimler > Ayarlar'dan açabilirsin." : cihazDurum.hata }); return; }
+    if (e.target.closest("[data-zb-soru-sonra]")) { LS.set("zm-anlik-sorma", String(Date.now() + 14 * 864e5)); soruKapat(); return; }
+    if (e.target.closest("[data-zb-dene]")) {
+      cihazDurum.sinaniyor = true; panoCiz();
+      try { await pushAbone(true); const r = await Z.call("anlikDene", {}); tost({ baslik: r.cihaz ? "Deneme bildirimi gönderildi" : "Bu hesapta kayıtlı cihaz yok", metin: r.cihaz ? "Birkaç saniye içinde gelmeli." : "" }); }
+      catch (err) { tost({ baslik: err.message }); }
+      cihazDurum.sinaniyor = false; panoCiz(); return;
+    }
     const dav = e.target.closest("[data-zb-davet]");
     if (dav) { e.preventDefault(); st.hedef = dav.dataset.zbDavet; st.yazi = ""; ac("gonder"); return; }
     if (!pano || !pano.contains(e.target)) { if (st.acik && !(tostEl && tostEl.contains(e.target))) kapat(); return; }
@@ -224,16 +398,17 @@
     if (t.dataset.zbKisi) { t.checked ? st.secili.add(t.dataset.zbKisi) : st.secili.delete(t.dataset.zbKisi); panoCiz(); return; }
     if (t.id === "zbHedef") { st.hedef = t.value; return; }
     if (t.dataset.zbTur) {
-      st.ayar.kapali[t.dataset.zbTur] = !t.checked; if (t.checked) delete st.ayar.kapali[t.dataset.zbTur];
-      try { await Z.db().doc(`data/users/${Z.me().id}/ayar/bildirim`).set({ kapali: st.ayar.kapali }); } catch (err) { tost({ baslik: err.message }); }
+      const k = t.dataset.zbTur;
+      if (t.dataset.zbVk !== undefined) { if (t.checked) st.ayar.acik[k] = true; else delete st.ayar.acik[k]; }
+      else { if (t.checked) delete st.ayar.kapali[k]; else st.ayar.kapali[k] = true; }
+      try { await Z.db().doc(`data/users/${Z.me().id}/ayar/bildirim`).set({ kapali: st.ayar.kapali, acik: st.ayar.acik }); } catch (err) { tost({ baslik: err.message }); }
       return;
     }
-    if (t.dataset.zbMasaustu !== undefined) {
-      if (t.checked) {
-        const izin = Notification.permission === "granted" ? "granted" : await Notification.requestPermission().catch(() => "denied");
-        LS.set("zm-bildirim-masaustu", izin === "granted" ? "1" : "0");
-      } else LS.set("zm-bildirim-masaustu", "0");
-      panoCiz();
+    if (t.dataset.zbCihaz !== undefined) {
+      t.disabled = true;
+      if (t.checked) { const ok = await cihazAc(); if (ok) tost({ baslik: "Bildirimler bu cihazda açık" }); }
+      else await cihazKapat();
+      soruKapat(); panoCiz();
     }
   });
   document.addEventListener("submit", async e => {
@@ -270,9 +445,33 @@
       ilk = false; st.yuklendi = true;
       yerlestir(); if (st.acik) panoCiz();
     }, () => {});
+    // Özel mesaj ve grup mesajları: Web Push'u olmayan uygulamalarda (masaüstü, Android) sayfa arka plandayken bildirim.
+    if (!CIHAZ.push) {
+      const sayac = new Map(); let ilkK = true;
+      Z.db().collection(`data/users/${me.id}/konusma`).onSnapshot(s => {
+        for (const c of s.docChanges()) {
+          if (c.type === "removed") { sayac.delete(c.doc.id); continue; }
+          const k = c.doc.data(), once = sayac.get(c.doc.id) || 0; sayac.set(c.doc.id, k.okunmamis || 0);
+          if (ilkK || k.benden || !(k.okunmamis > once)) continue;
+          const id = c.doc.id, url = (k.grup ? "/mobil#grup/" : "/mobil#mesaj/") + encodeURIComponent(id);
+          const goster = ad => yerel(ad, k.son || "", "dm-" + id, url, () => { location.href = SAYFA === "mobil" ? url.slice(6) : url; });
+          if (k.grup) goster(k.ad || "Grup");
+          else Z.call("profiles", { ids: [id] }).then(p => goster(((p || {})[id] || {}).kullanici || ((p || {})[id] || {}).name || "Yeni mesaj"), () => goster("Yeni mesaj"));
+        }
+        ilkK = false;
+      }, () => {});
+    }
+    // Cihaz bildirimleri: aboneliği eşitle, görünürlüğü bildir, gerekirse izin kartını göster.
+    cihazEsitle().then(() => setTimeout(izinSor, 2500)).catch(() => {});
+    gorunurBildir(true);
+    document.addEventListener("visibilitychange", () => gorunurBildir());
+    if (Z.baglaninca) Z.baglaninca(() => { gorunurBildir(true); if (CIHAZ.push && cihazDurum.abone) pushAbone(true).catch(() => {}); });
+    // Android uygulaması: bildirime dokununca ilgili sayfaya git.
+    const L = CIHAZ.apk && CIHAZ.yerelPlugin();
+    if (L && L.addListener) L.addListener("localNotificationActionPerformed", a => { const u = a && a.notification && a.notification.extra && a.notification.extra.url; if (u) location.href = u; });
     // Masa oyunları sayfasında açık masa değişince o masanın "sıra sende" bildirimi okundu sayılsın.
     window.addEventListener("hashchange", () => { for (const n of st.liste.values()) if (!n.okundu && burada(n) && n.tur === "sira") okundu(n.id); });
   }).catch(() => {});
 
-  window.ZM_BILDIRIM = { ac, kapat, yerlestir, davet: (tur, id) => { st.hedef = tur + ":" + id; ac("gonder"); } };
+  window.ZM_BILDIRIM = { ac, kapat, yerlestir, davet: (tur, id) => { st.hedef = tur + ":" + id; ac("gonder"); }, cihazAc, cihaz: () => ({ ...CIHAZ, ...cihazDurum }) };
 })();

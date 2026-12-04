@@ -17,6 +17,7 @@ const { kurRoller } = require("./roller");
 const { kurBotlar } = require("./botlar");
 const { kurDosyalar } = require("./dosyalar");
 const { kurBildirim } = require("./bildirim");
+const { kurAnlik } = require("./anlik");
 const { kurYedek } = require("./yedek");
 const { kurProfil } = require("./profil");
 const { kurRozetler } = require("./rozetler");
@@ -157,7 +158,9 @@ function createServer(opts = {}) {
   // Yükleme sınırları (dosya başına ve kişi başına toplam), "Yüklediklerim" ve profildeki oyunlar (server/dosyalar.js).
   const dosyalar = kurDosyalar({ store, roller, conns, kurallar, maxDosya: opts.maxDosya || process.env.ZM_MAX_DOSYA, kota: opts.kota || process.env.ZM_KOTA });
   // Bildirimler: sıra sende, oyun bitti, katılma istekleri, arkadaşlık ve kişiden kişiye (server/bildirim.js).
-  bildirim = kurBildirim({ store, conns, dosyalar, kurallar });
+  // Anlık bildirimler (Web Push, VAPID anahtarı ilk açılışta kendiliğinden üretilir): server/anlik.js.
+  const anlik = kurAnlik({ store, conns, ...(opts.pushGonderici ? { gonderici: opts.pushGonderici } : {}) });
+  bildirim = kurBildirim({ store, conns, dosyalar, kurallar, anlik });
   // Profil sayfası: kişinin forumda yazdıkları (server/profil.js).
   const profil = kurProfil({ store, kurallar });
   // Profil rozetleri ("İlk galibiyet", "10 oturum yönetti") ve genel arama (Ctrl+K).
@@ -543,11 +546,13 @@ function createServer(opts = {}) {
           default:
             if (kartMasa.OPS.has(m.op)) return reply(kartMasa.op(c, m)); // kart ve taş masaları, oyun atölyesi (server/kartmasa.js)
             if (kagit.OPS.has(m.op)) return reply(kagit.op(c, m)); // okey, 101, batak, pişti, papaz kaçtı (server/kagit.js)
+            if (m.op === "cikis") anlik.cikti(c); // çıkış yapan cihaz o hesabın bildirimlerini almasın
             if (hesap.OPS.has(m.op)) return reply(hesap.op(c, m)); // hesap, arkadaşlar, mesajlar, gruplar (server/hesap.js)
             if (botlar.OPS.has(m.op)) return reply(botlar.op(c, m)); // botlar (server/botlar.js)
             if (roller.OPS.has(m.op)) return reply(roller.op(c, m)); // yönetim: roller ve hesap açma (server/roller.js)
             if (dosyalar.OPS.has(m.op)) return reply(dosyalar.op(c, m)); // yüklediklerim, kota, profildeki oyunlar (server/dosyalar.js)
             if (bildirim.OPS.has(m.op)) return reply(bildirim.op(c, m)); // bildirimler (server/bildirim.js)
+            if (anlik.OPS.has(m.op)) return reply(anlik.op(c, m)); // anlık bildirim abonelikleri (server/anlik.js)
             if (yedek.OPS.has(m.op)) return reply(yedek.op(c, m)); // oyun yedekleri (server/yedek.js)
             if (profil.OPS.has(m.op)) return reply(profil.op(c, m)); // profil sayfası (server/profil.js)
             if (rozetler.OPS.has(m.op)) return reply(rozetler.op(c, m)); // profil rozetleri (server/rozetler.js)
@@ -749,7 +754,7 @@ function createServer(opts = {}) {
   }
 
   return {
-    server, store, ownerKey, hatalar,
+    server, store, ownerKey, hatalar, bildirim,
     listen(port = 7373, host = "0.0.0.0") { return new Promise((res, rej) => { server.once("error", rej); server.listen(port, host, () => res(server.address().port)); }); },
     async close() { clearInterval(yoklama); discord.kapat(); hesap.kapat(); botlar.kapat(); bildirim.kapat(); hatalar.flush(); for (const c of conns) c.ws.terminate(); wss.close(); await new Promise(r => server.close(r)); store.flush(); },
   };
