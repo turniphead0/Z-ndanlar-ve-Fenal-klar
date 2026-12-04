@@ -321,7 +321,9 @@ function createServer(opts = {}) {
         if (!fs.existsSync(f)) return send(res, 404, { code: "not_found" });
         return sunDosya(req, res, f, EXT_TYPES[path.extname(f)]);
       }
-      if (req.method === "GET" && p === "/api/info") return send(res, 200, { name, sistemler: SISTEM_AD, needsPassword: !!password, ai: !!anthropic, version: 1, forum: FORUM_KATEGORI, hesap: hesapModu, eposta: hesap.epostaAcik, maxDosya: dosyalar.MAX });
+      if (req.method === "GET" && p === "/api/info") return send(res, 200, { name, sistemler: SISTEM_AD, needsPassword: !!password, ai: !!anthropic, version: 1, forum: FORUM_KATEGORI, hesap: hesapModu, eposta: hesap.epostaAcik, maxDosya: dosyalar.MAX }, undefined,
+        // Android uygulaması (başka kökenden, http://localhost) sunucuya ulaşılıp ulaşılamadığını buradan anlar.
+        { "Cross-Origin-Resource-Policy": "cross-origin", "Access-Control-Allow-Origin": "*" });
       if (discordKomut.http(req, res, p, send)) return;
       if (hesap.http(req, res, p, send, ipOf)) return;
       // Bağlantı testi: sunucuya ulaşma süresini ve canlı bağlantıyı ölçer (sorun ararken).
