@@ -8,6 +8,10 @@
 // Odalar:  frp:<oyun>    yalnızca o oyunun DM'leri ve oyuncuları
 //          masa:<masa>   masa oyunu (tahta, kart, okey…): masayı açan, oturanlar ve izleyenler
 //          forum:<konu>  forum başlığı: giriş yapmış herkes
+//          dm:<a>_<b>    özel mesaj (iki arkadaş; kimlikler sıralı). Birbirini engellemiş ya da arkadaş olmayanlar giremez
+//          grup:<grup>   sohbet grubu: yalnızca grubun üyeleri
+// Özel mesaj ve grup odalarında ilk kişi girince ötekilerin açık bağlantılarına "sesCagri" gider (gelen arama);
+// oda boşalınca ya da kişi katılınca/reddedince "sesCagriBitti". Reddedilen özel aramada arayana "sesReddedildi".
 // Bir bağlantı aynı anda tek odadadır. Mesh bağlantıda herkes herkese ses gönderdiği için oda en çok
 // ODA_SINIRI kişidir.
 //
@@ -28,11 +32,13 @@ const crypto = require("crypto");
 
 const ODA_SINIRI = 8;
 const RIZA_SURUM = 1;
-const ODA = /^(frp|masa|forum):([A-Za-z0-9_-]{1,80})$/;
+const ODA = /^(frp|masa|forum|dm|grup):([A-Za-z0-9_-]{1,80})$/;
+const DM_ODA = /^(u-[0-9a-f]{8,})_(u-[0-9a-f]{8,})$/, GRUP_ID = /^gr-[0-9a-f]{12}$/;
+const ARAMA = /^(dm|grup):/;
 const hata = (code, message) => Object.assign(new Error(message), { code });
 
-function kurSesli({ store, conns, kurallar, opts = {} }) {
-  const OPS = new Set(["sesBilgi", "sesRiza", "sesKatil", "sesAyril", "sesDurum", "sesSinyal", "sesIzle", "sesIce"]);
+function kurSesli({ store, conns, kurallar, bildirim, opts = {} }) {
+  const OPS = new Set(["sesBilgi", "sesRiza", "sesKatil", "sesAyril", "sesDurum", "sesSinyal", "sesIzle", "sesIce", "sesReddet"]);
   const odalar = new Map(); // oda -> Set<bağlantı>
   const izleyenler = new Map(); // oda -> Set<bağlantı> (odaya girmeden kimlerin konuştuğunu görenler)
 
@@ -74,6 +80,19 @@ function kurSesli({ store, conns, kurallar, opts = {} }) {
       if (!b) throw hata("not_found", "Böyle bir masa yok");
       return b.ad || (b.tanim && b.tanim.ad) || "Masa";
     }
+    if (tur === "dm") {
+      const d = DM_ODA.exec(id);
+      if (!d || d[1] >= d[2] || (c.uid !== d[1] && c.uid !== d[2])) throw hata("permission_denied", "Bu sesli aramaya katılamazsın");
+      const o = c.uid === d[1] ? d[2] : d[1];
+      if ((store.get(`data/users/${c.uid}/arkadas/${o}`) || {}).durum !== "arkadas" || (kurallar && kurallar.engelVar(c.uid, o)))
+        throw hata("permission_denied", "Yalnızca arkadaşlarınla sesli konuşabilirsin");
+      return kisiAdi(o);
+    }
+    if (tur === "grup") {
+      const g = GRUP_ID.test(id) && store.get("_sys/grup/" + id);
+      if (!g || !g.uyeler || !g.uyeler[c.uid]) throw hata("not_found", "Böyle bir grup yok ya da üyesi değilsin");
+      return g.ad || "Grup";
+    }
     const t = store.get("forum/" + id);
     if (!t) throw hata("not_found", "Böyle bir forum başlığı yok");
     return t.baslik || "Forum";
@@ -89,12 +108,50 @@ function kurSesli({ store, conns, kurallar, opts = {} }) {
     for (const o of izleyenler.get(oda) || []) o.send({ ev: "sesOda", oda, uyeler: uyeler.filter(x => !engelli(o, x)).map(uyeOzet) });
   }
 
+  /* ---- Gelen arama (özel mesaj ve grup odaları) ---- */
+  const cagrilar = new Map(); // oda -> { kimden, t }  (oda açıkken; ilk giren arayandır)
+  // Odaya girebilecek kişiler (arayan hariç).
+  function aranacaklar(oda, kimden) {
+    const [tur, id] = [oda.slice(0, oda.indexOf(":")), oda.slice(oda.indexOf(":") + 1)];
+    let uidler = [];
+    if (tur === "dm") uidler = (DM_ODA.exec(id) || []).slice(1, 3);
+    else { const g = store.get("_sys/grup/" + id); uidler = g && g.uyeler ? Object.keys(g.uyeler) : []; }
+    return uidler.filter(u => u !== kimden && !(kurallar && kurallar.engelVar(u, kimden)));
+  }
+  const odadaMi = (oda, uid) => [...(odalar.get(oda) || [])].some(o => o.uid === uid);
+  function cagriOzet(oda, alici) {
+    const k = cagrilar.get(oda); if (!k) return null;
+    let ad; try { ad = odaDenetle({ uid: alici }, oda); } catch (e) { return null; }
+    return { oda, tur: oda.slice(0, oda.indexOf(":")), ad, kimden: k.kimden, kimdenAd: kisiAdi(k.kimden), t: k.t };
+  }
+  function cagriBaslat(oda, c) {
+    cagrilar.set(oda, { kimden: c.uid, t: Date.now() });
+    const alicilar = new Set(aranacaklar(oda, c.uid));
+    for (const o of conns) if (o.uid && alicilar.has(o.uid) && !odadaMi(oda, o.uid)) { const oz = cagriOzet(oda, o.uid); if (oz) o.send({ ev: "sesCagri", ...oz }); }
+    // Telefon/tarayıcı bildirimi (server/bildirim.js; açık sayfası olana push gitmez, orada zil kartı çalar).
+    const bil = typeof bildirim === "function" ? bildirim() : bildirim;
+    if (bil && typeof bil.cagri === "function") {
+      const tur = oda.slice(0, oda.indexOf(":")), id = oda.slice(oda.indexOf(":") + 1);
+      const g = tur === "grup" ? store.get("_sys/grup/" + id) : null;
+      for (const u of alicilar) try { bil.cagri(u, { kimden: c.uid, tur, id: tur === "dm" ? c.uid : id, ad: g ? g.ad : undefined }); } catch (e) {}
+    }
+  }
+  function cagriBitir(oda) {
+    const k = cagrilar.get(oda); if (!k) return;
+    cagrilar.delete(oda);
+    const alicilar = new Set(aranacaklar(oda, k.kimden));
+    for (const o of conns) if (o.uid && alicilar.has(o.uid)) o.send({ ev: "sesCagriBitti", oda });
+  }
+  // Bu kişinin öteki cihazlarında/sekmelerinde çalan aramayı sustur.
+  function cagriSustur(uid, oda, haric) { for (const o of conns) if (o.uid === uid && o !== haric) o.send({ ev: "sesCagriBitti", oda }); }
+
   function ayril(c) {
     const oda = c.ses && c.ses.oda;
     if (!oda) return;
     const s = odalar.get(oda);
     if (s) { s.delete(c); if (!s.size) odalar.delete(oda); }
     c.ses = null;
+    if (!odalar.has(oda)) cagriBitir(oda);
     duyur(oda);
   }
   function izlemeyiBirak(c) {
@@ -108,7 +165,21 @@ function kurSesli({ store, conns, kurallar, opts = {} }) {
 
   function op(c, m) {
     switch (m.op) {
-      case "sesBilgi": return { riza: rizaVar(c.uid), rizaSurum: RIZA_SURUM, turn: turnVar, sinir: ODA_SINIRI, oda: (c.ses && c.ses.oda) || null };
+      case "sesBilgi": {
+        // Süren aramalar (bağlanınca ya da sayfa açılınca "gelen arama" olarak gösterilir).
+        const surenler = [];
+        for (const oda of cagrilar.keys()) if (!odadaMi(oda, c.uid) && aranacaklar(oda, cagrilar.get(oda).kimden).includes(c.uid)) { const oz = cagriOzet(oda, c.uid); if (oz) surenler.push(oz); }
+        return { riza: rizaVar(c.uid), rizaSurum: RIZA_SURUM, turn: turnVar, sinir: ODA_SINIRI, oda: (c.ses && c.ses.oda) || null, cagrilar: surenler };
+      }
+      case "sesReddet": {
+        const oda = String(m.oda || "");
+        if (!ARAMA.test(oda)) throw hata("invalid_argument", "Geçersiz oda");
+        odaDenetle(c, oda);
+        cagriSustur(c.uid, oda, null);
+        // Özel aramada arayan "reddedildi" görür; grupta kimse haber almaz.
+        if (oda.startsWith("dm:")) for (const o of odalar.get(oda) || []) if (o.uid !== c.uid) o.send({ ev: "sesReddedildi", oda, by: c.uid, ad: kisiAdi(c.uid) });
+        return true;
+      }
       case "sesRiza": {
         if (m.kabul === true) { store.set("_sys/ses-riza/" + c.uid, { t: Date.now(), surum: RIZA_SURUM }); return { riza: true }; }
         // Rıza geri çekilince kişinin açık bağlantıları sesli sohbetten çıkar.
@@ -123,9 +194,11 @@ function kurSesli({ store, conns, kurallar, opts = {} }) {
         const s = odalar.get(oda) || new Set();
         if (s.size >= ODA_SINIRI) throw hata("oda_dolu", `Sesli sohbet dolu (en çok ${ODA_SINIRI} kişi)`);
         ayril(c);
+        const ilk = !s.size;
         s.add(c); odalar.set(oda, s);
         c.ses = { oda, sessiz: m.sessiz !== false, sinyal: [] };
         duyur(oda);
+        if (ARAMA.test(oda)) { if (ilk) cagriBaslat(oda, c); else cagriSustur(c.uid, oda, c); }
         return { oda, ad, ice: iceSunuculari(c.uid), turn: turnVar };
       }
       case "sesAyril": ayril(c); return true;
@@ -160,7 +233,8 @@ function kurSesli({ store, conns, kurallar, opts = {} }) {
   }
 
   // Yönetim paneli ve testler için: şu an hangi odada kaç kişi var.
-  const durum = () => [...odalar].map(([oda, s]) => ({ oda, kisi: s.size }));
+  // Özel mesaj ve grup odalarının kimliği gösterilmez (kimin kiminle konuştuğu yöneticiyi ilgilendirmez).
+  const durum = () => [...odalar].map(([oda, s]) => ({ oda: ARAMA.test(oda) ? oda.slice(0, oda.indexOf(":")) : oda, kisi: s.size }));
 
   return { OPS, op, kapandi, durum, RIZA_SURUM, ODA_SINIRI };
 }

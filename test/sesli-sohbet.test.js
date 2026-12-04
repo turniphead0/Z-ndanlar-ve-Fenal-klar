@@ -147,3 +147,78 @@ test("güvenlik başlığı mikrofona yalnızca kendi sayfalarımızda izin veri
     void srv;
   } finally { await bitir(); }
 });
+
+test("sesli sohbet: özel mesajda yalnızca iki arkadaş; gelen arama, reddetme ve arama bitişi", async () => {
+  const { kisi, bitir } = await kur();
+  try {
+    const a = await kisi("arayan"), b = await kisi("aranan"), b2 = await kisi("yabanci2");
+    for (const k of [a, b, b2]) await k.call("sesRiza", { kabul: true });
+    const oda = "dm:" + [a.id, b.id].sort().join("_");
+    // Arkadaş değillerken giremezler.
+    await assert.rejects(a.call("sesKatil", { oda }), e => e.code === "permission_denied");
+    await a.call("arkadasIstek", { kisi: b.id }); await b.call("arkadasKabul", { kisi: a.id });
+    // Sırası bozuk ya da başkasının odası geçersiz.
+    await assert.rejects(a.call("sesKatil", { oda: "dm:" + [a.id, b.id].sort().reverse().join("_") }), e => e.code === "permission_denied");
+    await assert.rejects(b2.call("sesKatil", { oda }), e => e.code === "permission_denied");
+    // Aranan gelen aramayı görür.
+    const r = await a.call("sesKatil", { oda });
+    assert.equal(r.ad, "aranan", "oda adı karşıdakinin adı");
+    const cagri = await b.bekle(m => m.ev === "sesCagri" && m.oda === oda);
+    assert.equal(cagri.kimden, a.id); assert.equal(cagri.ad, "arayan"); assert.equal(cagri.tur, "dm");
+    assert.ok(!a.olaylar.some(m => m.ev === "sesCagri"), "arayan kendine çağrı almaz");
+    assert.ok(!b2.olaylar.some(m => m.ev === "sesCagri"), "üçüncü kişi aramayı görmez");
+    // Sayfayı sonradan açan, süren aramayı sesBilgi ile alır.
+    assert.equal((await b.call("sesBilgi", {})).cagrilar[0].oda, oda);
+    assert.deepEqual((await b2.call("sesBilgi", {})).cagrilar, []);
+    // Reddet: arayan haber alır, aranan tarafta çalma susar.
+    await b.call("sesReddet", { oda });
+    await a.bekle(m => m.ev === "sesReddedildi" && m.by === b.id);
+    await b.bekle(m => m.ev === "sesCagriBitti" && m.oda === oda);
+    // Arayan ayrılınca arama biter.
+    b.olaylar.length = 0;
+    await a.call("sesAyril", {});
+    await b.bekle(m => m.ev === "sesCagriBitti" && m.oda === oda);
+    assert.deepEqual((await b.call("sesBilgi", {})).cagrilar, []);
+    // Yeniden ara, bu kez katıl: ikisi aynı odada.
+    await a.call("sesKatil", { oda });
+    await b.bekle(m => m.ev === "sesCagri" && m.oda === oda);
+    await b.call("sesKatil", { oda });
+    await a.bekle(m => m.ev === "ses" && m.oda === oda && m.uyeler.length === 2);
+    // Engellenince yeni arama kurulamaz.
+    await a.call("sesAyril", {}); await b.call("sesAyril", {});
+    await b.call("engelle", { kisi: a.id });
+    await assert.rejects(a.call("sesKatil", { oda }), e => e.code === "permission_denied");
+  } finally { await bitir(); }
+});
+
+test("sesli sohbet: grup odasına yalnızca üyeler girer, herkes gelen aramayı görür, yönetim odayı göremez", async () => {
+  const { srv, kisi, bitir } = await kur();
+  try {
+    const a = await kisi("kurucu"), b = await kisi("uye1"), c = await kisi("uye2"), d = await kisi("disari");
+    for (const k of [a, b, c, d]) await k.call("sesRiza", { kabul: true });
+    for (const k of [b, c]) { await a.call("arkadasIstek", { kisi: k.id }); await k.call("arkadasKabul", { kisi: a.id }); }
+    const g = await a.call("grupKur", { ad: "Cuma masası", uyeler: [b.id, c.id] });
+    const oda = "grup:" + g.id;
+    await assert.rejects(d.call("sesKatil", { oda }), e => e.code === "not_found");
+    assert.equal((await b.call("sesKatil", { oda })).ad, "Cuma masası");
+    for (const k of [a, c]) { const m = await k.bekle(x => x.ev === "sesCagri" && x.oda === oda); assert.equal(m.ad, "Cuma masası"); assert.equal(m.kimdenAd, "uye1"); }
+    assert.ok(!d.olaylar.some(m => m.ev === "sesCagri"));
+    // Grupta reddetmek kimseye haber vermez.
+    await c.call("sesReddet", { oda });
+    await new Promise(r => setTimeout(r, 100));
+    assert.ok(!b.olaylar.some(m => m.ev === "sesReddedildi"));
+    await a.call("sesKatil", { oda });
+    await b.bekle(m => m.ev === "ses" && m.oda === oda && m.uyeler.length === 2);
+    if (srv.sesli && srv.sesli.durum) assert.ok(srv.sesli.durum().every(x => !x.oda.includes(g.id)));
+  } finally { await bitir(); }
+});
+
+test("sesli sohbet: gelen aramada bildirim modülüne (varsa) her alıcı için haber verilir", async () => {
+  const { kurSesli } = require("../server/sesli");
+  const veri = new Map([["_sys/ses-riza/u-aaaaaaaa", { surum: 1 }], ["_sys/grup/gr-000000000001", { ad: "Masa", uyeler: { "u-aaaaaaaa": 1, "u-bbbbbbbb": 1 } }]]);
+  const store = { get: k => veri.get(k), set: (k, v) => veri.set(k, v), delete: k => veri.delete(k) };
+  const giden = [];
+  const s = kurSesli({ store, conns: new Set(), kurallar: { engelVar: () => false }, bildirim: () => ({ cagri: (kime, b) => giden.push([kime, b]) }) });
+  s.op({ uid: "u-aaaaaaaa", peer: "p1", send() {} }, { op: "sesKatil", oda: "grup:gr-000000000001" });
+  assert.deepEqual(giden, [["u-bbbbbbbb", { kimden: "u-aaaaaaaa", tur: "grup", id: "gr-000000000001", ad: "Masa" }]]);
+});

@@ -190,7 +190,7 @@ function createServer(opts = {}) {
     token: opts.discordToken ?? process.env.ZM_DISCORD_TOKEN, sorgu: opts.discordSorgu || require("./discord").fetchSorgu });
   if (discordKomut.acik && !opts.discordKayitYok) { const t = setTimeout(() => discordKomut.kaydet().catch(e => console.warn("[discord]", e.message)), 2000); if (t.unref) t.unref(); }
   // Sesli sohbet: odalar, açık rıza ve tarayıcılar arası bağlantı mesajları; ses sunucudan geçmez (server/sesli.js).
-  const sesli = kurSesli({ store, conns, kurallar, opts: { turn: opts.turn, turnSirri: opts.turnSirri, stun: opts.stun } });
+  const sesli = kurSesli({ store, conns, kurallar, bildirim: () => bildirim, opts: { turn: opts.turn, turnSirri: opts.turnSirri, stun: opts.stun } });
   botlar = kurBotlar({ store, conns, roller, kartMasa, kagit, sohbeteYaz: (gid, by, text) => sohbeteYaz(gid, by, text), yapayZeka, gecikme: opts.botGecikme });
 
   /* ---------------- HTTP ---------------- */
